@@ -59,6 +59,16 @@ function errorStatus(error,status){
  return 'UNKNOWN';
 }
 
+// A lost response must release the client without treating the request as rejected.
+async function bounded(work){
+ let timer;
+ try{
+  return await Promise.race([work(),new Promise(resolve=>{
+   timer=setTimeout(()=>resolve(null),12000);
+  })]);
+ }finally{clearTimeout(timer);}
+}
+
 function create({controller,cloudWritesEnabled=false}={}){
  if(typeof controller?.verifiedContext!=='function')throw Error('maternal_health:controller_required');
  const writesEnabled=cloudWritesEnabled===true;
@@ -71,7 +81,7 @@ function create({controller,cloudWritesEnabled=false}={}){
    if(!isUuid(familyId)||!ctx?.app||ctx.familyId!==familyId
      ||typeof actorUid!=='string'||!actorUid||actorUid!==ctx.actorUid)
     return outcome('PERMISSION_DENIED');
-   const session=await ctx.app.auth.getSession();
+   const session=await bounded(()=>ctx.app.auth.getSession());
    if(!session||session.error)return outcome('UNKNOWN');
    const active=session.data?.session;
    const ids=[session.data?.user?.id,active?.user?.id].filter(id=>id!=null);
@@ -79,7 +89,7 @@ function create({controller,cloudWritesEnabled=false}={}){
      ||!sameContext(ctx,controller.verifiedContext()))return outcome('PERMISSION_DENIED');
 
    const rpcFamilyId=familyId.toLowerCase();
-   const response=await ctx.app.rdb().rpc(name,{p_family_id:rpcFamilyId,...params});
+   const response=await bounded(()=>ctx.app.rdb().rpc(name,{p_family_id:rpcFamilyId,...params}));
    if(!sameContext(ctx,controller.verifiedContext()))return outcome('UNKNOWN');
    if(response?.error||Number(response?.status)>=400)
     return outcome(errorStatus(response.error,response.status));
