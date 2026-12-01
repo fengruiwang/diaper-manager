@@ -1,8 +1,9 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const Client=require('../sync/maternal-health-client.js');
-const Ops=require('../sync/maternal-health-operations.js');
+const healthDir=process.env.XIAOBAO_R1_STABLE_TEST==='1'?'../release-candidate/pages-v1.3.0-final/':'../sync/';
+const Client=require(healthDir+'maternal-health-client.js');
+const Ops=require(healthDir+'maternal-health-operations.js');
 const Contract=require('../sync/outbox-contract.js');
 const Durable=require('../sync/idb-outbox.js');
 const {deleteDocument,formatJin,profileInput}=require('../preview/v1.2.0/maternal-weight.js');

@@ -7,15 +7,19 @@ const http = require('node:http');
 const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
+const vm = require('node:vm');
 
 const root = path.resolve(__dirname, '..');
 const rc1Dir = 'release-candidate/pages-v1.3.0-rc1';
 const stableDir = 'release-candidate/pages-v1.3.0-final';
 const builder = 'scripts/build-pages-v130-final.cjs';
 const rc1Sha = '0c63dfa682f3df2de07b2315af18b108b8ebeccf';
-const businessSha = '734e8730cf8f263fd210cd8917c898db98b1d88b';
+const stableSha = '04aab625670b42fdfbd09666f4fc51b2c090ede2';
+const businessSha = '7b619d2267c7071e2e2cceb5a708e60d6ea4ecba';
 const git = (...args) => execFileSync('git', args, { cwd: root });
 const pinned = name => git('cat-file', 'blob', `${rc1Sha}:${rc1Dir}/${name}`);
+const prior = name => git('cat-file', 'blob', `${stableSha}:${stableDir}/${name}`);
+const reviewed = name => git('cat-file', 'blob', `${businessSha}:${name}`);
 const read = name => fs.readFileSync(path.join(root, stableDir, name));
 const html = read('index.html').toString('utf8');
 const files = [
@@ -24,31 +28,60 @@ const files = [
   'maternal-health-operations.js', 'maternal-weight.js', 'outbox-contract.js', 'pwa.js', 'sw.js', 'version.json',
   'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/icon.svg',
 ];
-const changes = {
-  'index.html': ['<title>小宝管家 V1.3.0 · 家庭云端管理</title>', '<title>小宝管家 V1.3.0 RC1 · 家庭云端管理</title>'],
-  'formal-controller.js': ['/* Standalone V1.3.0 stable full-write release.', '/* Standalone V1.2.0 stable full-write release.'],
-  'pwa.js': ['/* V1.3.0 stable PWA shell.', '/* V1.2.0 candidate PWA shell.'],
-  'sw.js': ['/* 小宝纸尿裤管家 PWA V1.3.0 stable release', '/* 小宝纸尿裤管家 PWA V1.3.0 RC1'],
-};
-
-test('Stable contains exactly the 20 RC1 assets with only the approved release labels changed', () => {
+test('Stable R1 has exactly 20 files and changes only the approved assets relative to Stable', () => {
   for (const dir of [stableDir, rc1Dir]) {
     const actual = fs.readdirSync(path.join(root, dir), { recursive: true }).map(name => name.replaceAll(path.sep, '/'));
     assert.deepEqual(actual.sort(), [...files, 'icons'].sort(), dir);
   }
   for (const name of files) {
-    const original = pinned(name);
-    assert.deepEqual(fs.readFileSync(path.join(root, rc1Dir, name)), original, `Modified RC1 file: ${name}`);
-    if (name === 'version.json') continue;
-    const stable = read(name);
-    if (!changes[name]) {
-      assert.deepEqual(stable, original, name);
-      continue;
-    }
-    const [label, rc1Label] = changes[name];
-    assert.ok(stable.includes(label), name);
-    assert.ok(Buffer.from(stable.toString('utf8').replace(label, rc1Label)).equals(original), `Unexpected change: ${name}`);
+    assert.deepEqual(fs.readFileSync(path.join(root, rc1Dir, name)), pinned(name), `Modified RC1 file: ${name}`);
   }
+  assert.deepEqual(files.filter(name => !read(name).equals(prior(name))).sort(), [
+    'formal-controller.js', 'index.html', 'maternal-health-client.js',
+    'maternal-health-operations.js', 'maternal-weight.js', 'sw.js', 'version.json',
+  ]);
+  const oldVersion = JSON.parse(prior('version.json'));
+  assert.deepEqual(JSON.parse(read('version.json')), {
+    ...oldVersion, source_sha: businessSha,
+    notes: oldVersion.notes + ' R1 修复妈妈健康待确认保存与顶部核验。',
+  });
+  assert.equal(html, prior('index.html').toString('utf8').replace(
+    `name="xiaobao-pages-candidate-source" content="${oldVersion.source_sha}"`,
+    `name="xiaobao-pages-candidate-source" content="${businessSha}"`,
+  ));
+  assert.equal(read('sw.js').toString('utf8'), prior('sw.js').toString('utf8').replace(
+    "'xiaobao-shell-v1.3.0'", "'xiaobao-shell-v1.3.0-r1'",
+  ));
+});
+
+test('packaged recovery code matches the reviewed changes and retains the prior Stable presentation', () => {
+  for (const file of ['maternal-health-client.js', 'maternal-health-operations.js']) {
+    assert.deepEqual(read(file), reviewed('sync/' + file), file);
+  }
+  const controller = reviewed('preview/v1.3.0/formal-controller.js').toString('utf8')
+    .replace('/* Standalone V1.2.0 stable full-write release.', '/* Standalone V1.3.0 stable full-write release.');
+  assert.equal(read('formal-controller.js').toString('utf8'), controller);
+  const weight = reviewed('preview/v1.2.0/maternal-weight.js').toString('utf8')
+    .replace("const recover=$('maternalWeightRecover');", "const refreshButton=$('maternalWeightRefresh'),recover=$('maternalWeightRecover');")
+    .replace('cancel.disabled=disabled;', 'cancel.disabled=refreshButton.disabled=disabled;')
+    .replace(' function recoverPending(){', " refreshButton.addEventListener('click',refreshCloudRecords);\n function recoverPending(){")
+    .replaceAll('请下拉刷新或重新进入妈妈健康。', '请点击「刷新云端记录」重试。');
+  assert.equal(read('maternal-weight.js').toString('utf8'), weight);
+  assert.match(html, /<button id="maternalWeightRefresh"[^>]*>/);
+});
+
+test('the packaged controller, panel and queue pass maternal header and recovery behavior tests', () => {
+  const env = { ...process.env, XIAOBAO_R1_STABLE_TEST: '1' };
+  delete env.NODE_TEST_CONTEXT;
+  const result = spawnSync(process.execPath, ['--test', '--test-reporter=tap',
+    'tests/t05-p2-01-mobile-pull-refresh.test.cjs',
+    'tests/t09-sync-01-maternal-health.test.cjs',
+    'tests/t09-weight-01-maternal-weight.test.cjs',
+  ], {
+    cwd: root, env, encoding: 'utf8',
+  });
+  assert.equal(result.status, 0, result.error?.message ?? result.stdout + result.stderr);
+  assert.match(result.stdout, /^# skipped 0$/m);
 });
 
 test('the isolated build is repeatable and --check only reads its output', t => {
@@ -88,7 +121,7 @@ test('the isolated build is repeatable and --check only reads its output', t => 
   assert.equal(fs.readFileSync(target('icons/extra.txt'), 'utf8'), 'synthetic extra');
 });
 
-test('Stable preserves the PWA identity, cache key, auth compatibility key and source metadata', () => {
+test('Stable preserves the PWA identity and auth key with the R1 cache key and source metadata', () => {
   const { version, channel, source_sha, released, notes } = JSON.parse(read('version.json'));
   assert.deepEqual({ version, channel, source_sha, released }, {
     version: '1.3.0', channel: 'stable', source_sha: businessSha, released: '2026-11-23',
@@ -100,11 +133,48 @@ test('Stable preserves the PWA identity, cache key, auth compatibility key and s
   assert.ok(html.includes(`<meta name="xiaobao-pages-candidate-source" content="${businessSha}" />`));
   const manifest = JSON.parse(read('manifest.webmanifest'));
   assert.deepEqual([manifest.id, manifest.start_url, manifest.scope, manifest.display], ['./', './', './', 'standalone']);
-  assert.match(read('sw.js').toString('utf8'), /const CACHE_NAME = 'xiaobao-shell-v1\.3\.0';/);
+  assert.match(read('sw.js').toString('utf8'), /const CACHE_NAME = 'xiaobao-shell-v1\.3\.0-r1';/);
   assert.match(read('formal-controller.js').toString('utf8'), /const OTP_STORAGE_KEY='xiaobao_v120_formal_otp_resend_until';/);
   for (const name of files.filter(file => !file.endsWith('.png'))) {
     assert.doesNotMatch(read(name).toString('utf8'), /\/xb-test\//i, name);
   }
+});
+
+test('R1 precaches the new shell and removes the old shell only on activation', async () => {
+  const listeners = new Map(), removed = [], opened = [];
+  const scope = 'https://example.invalid/diaper-manager/';
+  let precached, claimed = 0, skipped = 0;
+  vm.runInNewContext(read('sw.js').toString('utf8'), {
+    URL, Request,
+    self: {
+      registration: { scope },
+      addEventListener: (event, fn) => listeners.set(event, fn),
+      skipWaiting: () => { skipped++; },
+      clients: { claim: () => { claimed++; } },
+    },
+    caches: {
+      open: async name => {
+        opened.push(name);
+        return { addAll: requests => { precached = Array.from(requests, request => request.url); } };
+      },
+      keys: async () => ['xiaobao-shell-v1.3.0', 'xiaobao-shell-v1.3.0-r1', 'unrelated-cache'],
+      delete: async name => { removed.push(name); },
+    },
+  });
+  const dispatch = event => new Promise((resolve, reject) => {
+    listeners.get(event)({ waitUntil: promise => promise.then(resolve, reject) });
+  });
+  await dispatch('install');
+  assert.deepEqual(opened, ['xiaobao-shell-v1.3.0-r1']);
+  assert.deepEqual(precached.sort(), files.filter(file => !['.nojekyll', 'sw.js', 'version.json'].includes(file))
+    .map(file => scope + file).sort());
+  assert.deepEqual(removed, []);
+  assert.equal(skipped, 0);
+  listeners.get('message')({ data: { type: 'SKIP_WAITING' } });
+  assert.equal(skipped, 1);
+  await dispatch('activate');
+  assert.deepEqual(removed, ['xiaobao-shell-v1.3.0']);
+  assert.equal(claimed, 1);
 });
 
 test('every asset and HTML, manifest, and Service Worker reference serves HTTP 200 at the root and project subpath', async t => {

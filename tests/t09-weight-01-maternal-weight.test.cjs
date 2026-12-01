@@ -3,7 +3,9 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
-const weight=require('../preview/v1.2.0/maternal-weight.js');
+const stablePackage=process.env.XIAOBAO_R1_STABLE_TEST==='1';
+const weight=require(stablePackage?'../release-candidate/pages-v1.3.0-final/maternal-weight.js'
+ :'../preview/v1.2.0/maternal-weight.js');
 const client=require('../sync/maternal-health-client.js');
 
 const today='2026-11-21';
@@ -1447,7 +1449,8 @@ test('first maternal read reports loading and failure independently of the baby 
  f.setRead(async()=>{throw Error('synthetic read rejection');});
  await f.refreshCloudRecords();
  assert.equal(stage.textContent,'未关联宝宝资料');
- assert.match(feedback.textContent,/暂时无法读取.*下拉刷新或重新进入妈妈健康/);
+ assert.match(feedback.textContent,stablePackage?/暂时无法读取.*请点击「刷新云端记录」/
+  :/暂时无法读取.*下拉刷新或重新进入妈妈健康/);
  assert.equal(save.disabled,true);
  let resolve;
  f.setRead(()=>new Promise(done=>{resolve=done;}));

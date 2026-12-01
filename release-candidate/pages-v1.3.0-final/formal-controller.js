@@ -175,11 +175,14 @@ function create({host,doc,loginController,readModelFactory,primaryFactory,
   const bar=$('formalNotice');
   if(bar?.dataset)bar.dataset.syncPhase=phase;
  }
- function hasPendingPageReview(){
+ function hasPendingBusinessPageReview(){
   return Boolean(attached?.hasPendingReferenceReview?.()
    ||attached?.hasPendingDocumentReview?.()
    ||['purchase','consume','reverse','stocktake','quotes']
     .some(x=>attached?.hasPendingMinimalReview?.(x)));
+ }
+ function hasPendingPageReview(){
+  return hasPendingBusinessPageReview()||maternalWeight?.canRecoverPending?.()===true;
  }
  function syncButtonState(){
   const connected=host.navigator?.onLine!==false;
@@ -202,7 +205,8 @@ function create({host,doc,loginController,readModelFactory,primaryFactory,
    top.hidden=!scoped||!connected
     ||(pendingCountsVerified&&pendingCount===0&&!headerRecovery);
    top.disabled=!scoped||!connected||blocked
-    ||!pendingCountsVerified||(pendingCount===0&&!headerRecovery);
+    ||(!maternalWeight?.canRecoverPending?.()
+     &&(!pendingCountsVerified||(pendingCount===0&&!headerRecovery)));
   }
   if(count)count.textContent=pendingCountsVerified
    ?'待同步：'+pendingCount+' 项':'待同步：状态待核验';
@@ -2023,7 +2027,7 @@ function create({host,doc,loginController,readModelFactory,primaryFactory,
    host,storage:null,view:authView(),scriptLoader,
    deferChildReadToFormal:true
   });
-  maternalWeight=maternalWeightFactory?.(controller,refreshBabyDates);
+  maternalWeight=maternalWeightFactory?.(controller,refreshBabyDates,syncButtonState);
   restoreOtpCooldown();startOtpTicker();redrawConfirmButton();
   function on(id,fn){
    $(id)?.addEventListener('click',()=>{
@@ -2296,7 +2300,7 @@ function create({host,doc,loginController,readModelFactory,primaryFactory,
    const safe=(maternal,checkTop=true)=>{
     if(busy||refreshBusy||syncActionBusy
       ||(checkTop&&!atTop())
-      ||hasPendingPageReview()||attached?.hasActiveBusinessAction?.()
+      ||hasPendingBusinessPageReview()||attached?.hasActiveBusinessAction?.()
       ||$('formalResolveDocumentConflict')?.hidden===false
       ||$('formalResolveBatchConflict')?.hidden===false
       ||editing())return false;
@@ -2663,7 +2667,7 @@ function create({host,doc,loginController,readModelFactory,primaryFactory,
      if(epoch!==documentEpoch||actor!==account||family!==household)break;
      if(!before){if(node)node.textContent='队列状态待核验，请先检查网络及原请求';break;}
      remaining=before.outstanding;
-     if(remaining===0&&!hasPendingPageReview())break;
+     if(remaining===0&&!hasPendingBusinessPageReview())break;
      await processPendingOnce();
      if(epoch!==documentEpoch||actor!==account||family!==household)break;
      const after=await checkPending();
@@ -2682,7 +2686,7 @@ function create({host,doc,loginController,readModelFactory,primaryFactory,
       ?'部分操作存在数据冲突，请先处理冲突'
       :host.navigator?.onLine===false
        ?'网络中断，未完成操作已保留'
-      :final?.outstanding===0&&!hasPendingPageReview()
+      :final?.outstanding===0&&!hasPendingBusinessPageReview()
        ?'待同步操作已处理完成'
       :'已处理部分操作，仍有待核验记录';
     }
@@ -2694,7 +2698,18 @@ function create({host,doc,loginController,readModelFactory,primaryFactory,
     await checkPending().catch(()=>{});
    }
   }
-  on('formalSyncNow',submitPending);
+  on('formalSyncNow',async()=>{
+   if(syncActionBusy||refreshBusy||busy||host.navigator?.onLine===false)return;
+   const businessReady=()=>pendingCountsVerified&&(pendingCount>0||hasPendingBusinessPageReview());
+   if(!maternalWeight?.canRecoverPending?.()
+     ||(businessReady()&&!$('maternal-health')?.classList?.contains('active')))
+    return submitPending();
+   const epoch=documentEpoch,context=familyContext;
+   syncActionBusy=true;syncButtonState();
+   try{await maternalWeight.recoverPending();}
+   finally{syncActionBusy=false;syncButtonState();}
+   if(epoch===documentEpoch&&context===familyContext&&businessReady())return submitPending();
+  });
   on('formalSubmitPending',submitPending);
   on('formalSignOut',signOut);
   on('formalGateSignOut',signOut);
@@ -2706,7 +2721,7 @@ function create({host,doc,loginController,readModelFactory,primaryFactory,
      ||host.navigator?.onLine===false
      ||busy||refreshBusy||syncActionBusy
      ||!localInventoryBaselineReady||!pendingCountsVerified||pendingCount!==0
-     ||hasPendingPageReview()||attached?.hasActiveBusinessAction?.()
+     ||hasPendingBusinessPageReview()||attached?.hasActiveBusinessAction?.()
      ||$('formalResolveDocumentConflict')?.hidden===false
      ||$('formalResolveBatchConflict')?.hidden===false
      ||mobileDraft?.hasUnsaved?.())return false;
@@ -2794,7 +2809,7 @@ function create({host,doc,loginController,readModelFactory,primaryFactory,
    }
    // Do not overwrite a dirty form, a reference modal or an ongoing command.
    // This guard runs BEFORE fetchCloudLatest clears the full-read marker.
-   if(busy||refreshBusy||syncActionBusy||hasPendingPageReview()
+   if(busy||refreshBusy||syncActionBusy||hasPendingBusinessPageReview()
      ||attached?.hasActiveBusinessAction?.()
      ||$('formalResolveDocumentConflict')?.hidden===false
      ||$('formalResolveBatchConflict')?.hidden===false
@@ -2890,10 +2905,10 @@ function browserStart(){
   host:root,doc,scriptLoader:loader,
   purchaseOperatorApproved:()=>FORMAL_PURCHASE_ENABLED,
   loginController:root.XBM1PreviewModule,
-  maternalWeightFactory:(controller,refreshBabyDates)=>root.XBMaternalWeight.mount({
+  maternalWeightFactory:(controller,refreshBabyDates,onRecoveryStateChange)=>root.XBMaternalWeight.mount({
    doc,host:maternalBrowserHost(root),controller,
    clientFactory:root.XBMaternalHealthClient,operationsFactory:root.XBMaternalHealthOperations,
-   cloudWritesEnabled:true,refreshBabyDates,constipationFactory:root.XBMaternalConstipation?.mount
+   cloudWritesEnabled:true,refreshBabyDates,onRecoveryStateChange,constipationFactory:root.XBMaternalConstipation?.mount
   }),
   projection:root.XBPrimaryUIProjection,ui:root.XBM3UI,
   historyCache:root.XBPrimaryCloudReadModel.createHistoryCache(),

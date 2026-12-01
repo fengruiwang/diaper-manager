@@ -4,7 +4,8 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const Formal=require('../preview/v1.2.0/formal-controller.js');
-const Formal130=require('../preview/v1.3.0/formal-controller.js');
+const Formal130=require(process.env.XIAOBAO_R1_STABLE_TEST==='1'
+ ?'../release-candidate/pages-v1.3.0-final/formal-controller.js':'../preview/v1.3.0/formal-controller.js');
 const Actions=require('../sync/primary-formal-ui-actions.js');
 const Projection=require('../sync/primary-ui-projection.js');
 
