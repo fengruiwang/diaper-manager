@@ -2395,8 +2395,8 @@ restoreActiveTab();
  const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
  const SENDABLE=new Set(['pending','retry']);
  const OUTSTANDING=new Set(['pending','retry','conflict','blocked']);
- // Only confirmed, abandoned shared-document CAS conflicts may use this
- // terminal state; inventory and batch queues retain their original rules.
+ // Explicitly abandoned requests are terminal. Maternal pending/retry can
+ // also be abandoned by the user; other business queues keep their rules.
  const DOCUMENT_TYPES=new Set(['reference.patch','quote.upsert','quote.delete',
   'weight.upsert','weight.delete','profile.patch','settings.patch','maternal-health.upsert']);
  function fail(code){throw new Error('outbox_store:'+code);}
@@ -2806,6 +2806,33 @@ restoreActiveTab();
     };
    });
   }
+  // Explicit user abandonment, not a statement about the remote commit.
+  // All maternal pending/retry entries in this identity are archived atomically.
+  async function abandonMaternalPending(scopeInput){
+   const scope=scopeOf(scopeInput);
+   return run('readwrite',(store,complete,abort)=>{
+    const req=store.index('by_identity').getAll([scope.familyId,scope.actorUid]);
+    req.onerror=()=>abort(new Error('outbox_store:read_failed'));
+    req.onsuccess=()=>{
+     try{
+      const rows=(req.result||[]).filter(op=>op.type==='maternal-health.upsert'
+       &&SENDABLE.has(op.status));
+      const requestIds=rows.map(op=>op.id);
+      if(!rows.length){complete(requestIds);return;}
+      let written=0;
+      const abandonedAt=new Date().toISOString();
+      for(const op of rows){
+       checkIdentity(op,scope);
+       const updated={...op,status:'abandoned',abandonedAt,
+        abandonedReason:'user_discard_pending',error:'pending_abandoned'};
+       const put=store.put(updated);
+       put.onerror=()=>abort(new Error('outbox_store:write_failed'));
+       put.onsuccess=()=>{if(++written===rows.length)complete(requestIds);};
+      }
+     }catch(e){abort(e);}
+    };
+   });
+  }
   // Separate terminal path for an explicitly proven 027 batch CAS conflict.
   // Only a batch_client that checked the remote receipt and fresh revisions
   // may invoke this; the store atomically rechecks the immutable local shape.
@@ -3152,7 +3179,7 @@ restoreActiveTab();
     };
    },[STORE,SNAPSHOTS]);
   }
-  return Object.freeze({enqueue,get,list,ready,recordResult,recordDeltaAck,recordReverseAck,recordStocktakeAck,abandonSingleStocktakeConflict,abandonDocumentConflict,abandonStocktakeBatchConflict,stats,initializeInventory,readInventory,updateVerifiedInventory,applyVerifiedBatchInventory,commitInventory,reconciliationIds,reconcileInventory});
+  return Object.freeze({enqueue,get,list,ready,recordResult,recordDeltaAck,recordReverseAck,recordStocktakeAck,abandonSingleStocktakeConflict,abandonDocumentConflict,abandonMaternalPending,abandonStocktakeBatchConflict,stats,initializeInventory,readInventory,updateVerifiedInventory,applyVerifiedBatchInventory,commitInventory,reconciliationIds,reconcileInventory});
  }
  const api=Object.freeze({create,DB_NAME,DB_VERSION});
  if(root)root.XBDurableOutbox=api;

@@ -1876,7 +1876,7 @@ if(!stablePackage){
   const {mount}=require('../preview/v1.3.0/maternal-constipation.js');
   const f=await mountedWeights([first],{constipationFactory:mount});
   const b=name=>f.get('maternalConstipation'+name);
-  const set=(name,value)=>{b(name).value=value;b(name).handlers.change();};
+  const set=(name,value)=>{b(name).value=value;b(name).handlers.change?.();};
   const fill=()=>{set('DidDefecate','true');set('Count','1');set('StoolType','4');};
   const submit=()=>b('Form').handlers.submit({preventDefault(){}});
   fill();f.setOutcome('UNKNOWN');
