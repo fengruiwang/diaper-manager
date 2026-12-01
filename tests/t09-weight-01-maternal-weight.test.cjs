@@ -970,7 +970,8 @@ for(const cloudRead of ['failure','timeout']){
   const refreshing=f.open();
   if(cloudRead==='timeout')t.mock.timers.tick(12000);
   assert.equal(await refreshing,'failure');
-  assert.match(f.status.textContent,/云端读取失败.*请先核验原请求/);
+  assert.match(f.status.textContent,stablePackage?/云端读取失败.*请先核验原请求/
+   :/云端读取失败.*核验并继续原保存.*放弃本次保存/);
   assert.equal(recover.hidden,false);
   assert.equal(recover.disabled,false);
   for(const id of ['maternalWeightSave','maternalProfileSave','maternalConstipationSave'])

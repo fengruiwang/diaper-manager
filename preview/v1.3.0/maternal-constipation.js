@@ -91,7 +91,7 @@ const blockedMessages={
  'queue-timeout':'本地保存队列核验超时，请重新刷新。',
  refresh:'请先刷新云端记录，读取成功后才能录入。',
  storage:'当前浏览器暂不能保存，请检查浏览器存储。',
- pending:'请先核验待确认保存。',
+ pending:'请先核验待确认保存，或在上方云端同步中放弃本次保存后恢复使用。',
  working:'正在处理妈妈健康操作…',
  disabled:'当前环境未开放排便记录保存。'
 };
