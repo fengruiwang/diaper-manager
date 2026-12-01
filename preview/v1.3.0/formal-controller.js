@@ -2694,7 +2694,11 @@ function create({host,doc,loginController,readModelFactory,primaryFactory,
     await checkPending().catch(()=>{});
    }
   }
-  on('formalSyncNow',submitPending);
+  on('formalSyncNow',()=>{
+   if($('maternal-health')?.classList?.contains('active')&&maternalWeight?.canRecoverPending?.())
+    return maternalWeight.recoverPending();
+   return submitPending();
+  });
   on('formalSubmitPending',submitPending);
   on('formalSignOut',signOut);
   on('formalGateSignOut',signOut);

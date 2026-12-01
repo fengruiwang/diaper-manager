@@ -151,7 +151,7 @@ const messages={
  REVISION_CONFLICT:'另一端已更新数据。本次未保存，请刷新云端记录后核对并重新保存。',
  REQUEST_ID_CONFLICT:'原保存请求与云端回执不一致。请刷新记录后核对。',
  INVALID_INPUT:'体重记录未通过保存校验，请检查输入后重试。',
- COMMITTED_NEEDS_REFRESH:'云端已确认保存，历史记录暂未刷新。请下拉刷新或重新进入妈妈健康。',
+ COMMITTED_NEEDS_REFRESH:'云端已确认保存，历史记录尚未核验。请再次核验待确认保存。',
  COMMITTED_QUEUE_UNVERIFIED:'云端已确认保存，本地回执尚未核验，请继续核验原保存请求。',
  QUEUE_WRITE_FAILED:'本地入队失败，尚未提交云端，请检查浏览器存储后重试。',
  QUEUE_UNVERIFIED:'本地队列状态未确认，请刷新后核验原保存请求。',
@@ -610,9 +610,10 @@ function mount({doc,host,controller,clientFactory,operationsFactory,refreshBabyD
   trendPeriod=button.dataset.period;
   renderTrend(stageRecords());
  });
- recover.addEventListener('click',()=>{
+ function recoverPending(){
   if(canRecover())return run('正在核验原保存请求…',send);
- });
+ }
+ recover.addEventListener('click',recoverPending);
  cancel.addEventListener('click',()=>{resetForm();controls();});
  archive.addEventListener('click',()=>run('正在核验旧冲突请求…',async started=>{
   const result=await operations.abandonConflict({requestId:conflict.requestId,
@@ -641,7 +642,7 @@ function mount({doc,host,controller,clientFactory,operationsFactory,refreshBabyD
   if(scope&&panel.classList.contains('active'))void refresh();
  }
  setBabyDates(null);resetForm();render();
- return {setContext,setBabyDates,refreshCloudRecords,
+ return {setContext,setBabyDates,refreshCloudRecords,canRecoverPending:canRecover,recoverPending,
   canPullRefresh:()=>Boolean(scope&&current(scope)&&!busy&&!editId&&!weightDirty&&!profileDirty
     &&!constipation?.hasDraft())};
 }

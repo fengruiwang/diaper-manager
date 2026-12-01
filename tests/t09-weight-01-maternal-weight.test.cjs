@@ -1076,6 +1076,26 @@ test('bowel save distinguishes enqueue rejection, unknown receipts, and post-ACK
  assert.equal(b('Save').disabled,true);
 });
 
+test('the maternal verification button restores bowel controls after reopening with a pending save',async()=>{
+ const {mount}=require('../preview/v1.3.0/maternal-constipation.js');
+ const original={requestId:'original-bowel-request',nextBody:{schemaVersion:1,items:[recordedBowel]}};
+ const f=await mountedWeights([recordedBowel],{constipationFactory:mount,reopenedRequest:original});
+ const history=()=>f.get('maternalConstipationHistory').querySelectorAll('button');
+ const save=f.get('maternalConstipationSave'),recover=f.get('maternalWeightRecover');
+ assert.equal(save.disabled,true);
+ assert.equal(history().length,2);
+ assert.ok(history().every(button=>button.disabled));
+ assert.equal(recover.disabled,false);
+ await recover.handlers.click();
+ assert.deepEqual(f.sentIds,[original.requestId]);
+ assert.deepEqual(f.queued,[]);
+ assert.equal(recover.hidden,true);
+ assert.equal(save.disabled,false);
+ assert.equal(history().length,2);
+ assert.ok(history().every(button=>!button.disabled));
+ assert.equal(f.canPullRefresh(),true);
+});
+
 test('an incomplete legacy bowel record can save a note and only upgrades after explicit completion',async()=>{
  const {mount}=require('../preview/v1.3.0/maternal-constipation.js');
  const {validBody}=require('../sync/maternal-health-client.js');

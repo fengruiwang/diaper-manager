@@ -115,17 +115,19 @@ function create({controller,client,host=root,cloudWritesEnabled=false,
   const {id:requestId,expectedRevision}=op;
   if(!sameScope(scope,ack)||ack.requestId!==requestId||ack.revision!==expectedRevision+1)
    return outcome('UNKNOWN',{requestId});
-  try{await outbox.recordResult(scope,requestId,{kind:'accepted',receiptId:requestId});}
-  catch(_){
-   return sameScope(scope,identity())?outcome('COMMITTED_QUEUE_UNVERIFIED',{requestId,revision:ack.revision})
-    :outcome('SCOPE_CHANGED');
-  }
-  // An older receipt proves the save, while the fresh read supplies the current document.
+  // Keep the original request retryable until the confirmed revision is readable.
+  // A retry will check the same receipt before it can send anything.
   let document;
   try{document=await client.read(scope);}catch(_){/* The ACK still confirms the save. */}
   if(!sameScope(scope,identity()))return outcome('SCOPE_CHANGED');
   if(document?.status!=='READ_VERIFIED'||!sameScope(scope,document)||document.revision<ack.revision)
    return outcome('COMMITTED_NEEDS_REFRESH',{requestId,revision:ack.revision});
+  try{await outbox.recordResult(scope,requestId,{kind:'accepted',receiptId:requestId});}
+  catch(_){
+   return sameScope(scope,identity())?outcome('COMMITTED_QUEUE_UNVERIFIED',{requestId,revision:ack.revision})
+    :outcome('SCOPE_CHANGED');
+  }
+  if(!sameScope(scope,identity()))return outcome('SCOPE_CHANGED');
   return outcome('COMMITTED',{requestId,revision:ack.revision,document});
  }
 

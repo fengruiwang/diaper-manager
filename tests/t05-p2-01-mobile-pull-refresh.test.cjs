@@ -349,6 +349,20 @@ test('V1.3 maternal top pull shares one refresh and shows standalone feedback wi
  assert.match(feedback.textContent,/失败/);
 });
 
+test('V1.3 top verification delegates pending maternal saves to the panel recovery',async()=>{
+ let recoveries=0;
+ const h=harness({formal:Formal130,maternal:{
+  setContext(){},canRecoverPending:()=>true,
+  recoverPending:async()=>{recoveries++;},
+ }});
+ assert.equal(await h.app.start(),'ready');
+ h.selectPanel('maternal-health');
+ h.listeners.get('formalSyncNow:click')();
+ await until(()=>recoveries===1);
+ assert.equal(h.submitted,0);
+ assert.equal(h.uuidCalls,0);
+});
+
 test('V1.3 maternal gesture rejects invalid swipes and drops feedback after an account switch',async()=>{
  let finish,pulls=0,draft=false;
  const h=harness({formal:Formal130,maternal:{

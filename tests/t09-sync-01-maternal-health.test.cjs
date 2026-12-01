@@ -543,7 +543,7 @@ test('switching account during a receipt check never replays the previous accoun
  assert.equal((await f.ops.pending()).pending,1);
 });
 
-test('explicit write denial keeps the request; a later confirmed save can require a fresh read',async()=>{
+test('write denial and a failed readback keep the original request recoverable after reopening',async()=>{
  const f=fixture();
  const queued=await f.ops.queue({baseline:await f.client.read(A),nextBody:body(51.75)});
  f.intercept((name,_args,next)=>name==='xb_put_maternal_health'
@@ -554,7 +554,41 @@ test('explicit write denial keeps the request; a later confirmed save can requir
  f.intercept((name,_args,next)=>name==='xb_read_maternal_health'
   ?{error:{code:'503'}}:next());
  assert.deepEqual(await f.ops.send(),{status:'COMMITTED_NEEDS_REFRESH',requestId:queued.requestId,revision:1});
- assert.equal((await f.ops.pending()).acked,1);
+ assert.equal((await f.ops.pending()).pending,1);
+ f.intercept(null);
+ const reopened=f.make();
+ const writes=f.calls.filter(call=>call.name==='xb_put_maternal_health').length;
+ const recovered=await reopened.ops.send();
+ assert.equal(recovered.requestId,queued.requestId);
+ assert.equal(recovered.status,'COMMITTED');
+ assert.deepEqual(recovered.document.body,body(51.75));
+ assert.equal((await reopened.ops.pending()).outstanding,0);
+ assert.equal(f.calls.filter(call=>call.name==='xb_put_maternal_health').length,writes);
+ assert.equal(f.generated,1);
+});
+
+test('a stalled receipt read releases recovery and keeps the original UUID',async t=>{
+ t.mock.timers.enable({apis:['setTimeout']});
+ const f=fixture();
+ const {requestId}=await f.ops.queue({baseline:await f.client.read(A),nextBody:body(51.75)});
+ let enterReceipt;
+ const checking=new Promise(resolve=>{enterReceipt=resolve;});
+ f.intercept(name=>{
+  assert.equal(name,'xb_check_maternal_health_request');
+  enterReceipt();
+  return new Promise(()=>{});
+ });
+ const recovering=f.ops.send();
+ await checking;
+ t.mock.timers.tick(12000);
+ assert.deepEqual(await recovering,{status:'UNKNOWN',requestId});
+ assert.equal((await f.ops.pending()).pending,1);
+ assert.equal(f.calls.filter(call=>call.name==='xb_put_maternal_health').length,0);
+ f.intercept(null);
+ assert.equal((await f.ops.send()).status,'COMMITTED');
+ assert.equal((await f.ops.pending()).outstanding,0);
+ assert.deepEqual(f.calls.filter(call=>call.name==='xb_put_maternal_health')
+  .map(call=>call.args.p_request_id),[requestId]);
  assert.equal(f.generated,1);
 });
 
