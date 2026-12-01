@@ -697,3 +697,105 @@ if(!stablePackage){
   assert.deepEqual(f.docs.get(familyId),{revision:1,body:body(53)});
  });
 }
+
+if(!stablePackage){
+ for(const previous of ['pending','retry']){
+  for(const alreadySaved of [false,true]){
+   test('R2-B abandons '+previous+' without any RPC, cloud committed='+alreadySaved,async()=>{
+    const f=fixture();
+    const baseline=await f.client.read(A);
+    const {requestId}=await f.ops.queue({baseline,nextBody:body(51)});
+    if(alreadySaved)assert.equal((await f.client.put({...A,requestId,expectedRevision:0,nextBody:body(51)})).status,'COMMITTED');
+    const storage=Durable.create({indexedDB:f.indexedDB,contract:Contract,dbName:Ops.DB_NAME});
+    if(previous==='retry')await storage.recordResult(A,requestId,{kind:'timeout'});
+    const original=await storage.get(A,requestId);
+    f.intercept(()=>{throw Error('all RPC unavailable');});
+    const before=f.calls.length;
+    assert.equal((await f.ops.abandonPending()).status,'CONFIRMATION_REQUIRED');
+    f.host.navigator.onLine=false;
+    const result=await f.ops.abandonPending({userConfirmed:true});
+    assert.deepEqual(result,{status:'ABANDONED',requestIds:[requestId]});
+    assert.equal(f.calls.length,before);
+    const retained=await storage.get(A,requestId);
+    assert.equal(retained.status,'abandoned');
+    assert.equal(retained.id,original.id);
+    assert.deepEqual(retained.payload,original.payload);
+    assert.equal(retained.expectedRevision,original.expectedRevision);
+    assert.equal(retained._signature,original._signature);
+    assert.equal(retained.abandonedReason,'user_discard_pending');
+    assert.equal((await f.ops.pending()).outstanding,0);
+    f.host.navigator.onLine=true;
+    const reopened=f.make();
+    assert.equal((await reopened.ops.send()).status,'EMPTY');
+    assert.equal(f.calls.length,before);
+    f.intercept(null);
+    const latest=await reopened.client.read(A);
+    assert.equal(latest.revision,alreadySaved?1:0);
+    assert.deepEqual(latest.body,alreadySaved?body(51):EMPTY);
+    // A new weight save, then a new bowel save use the latest cloud baseline.
+    const nextWeight=body(52);
+    const weightQueued=await reopened.ops.queue({baseline:latest,nextBody:nextWeight});
+    assert.notEqual(weightQueued.requestId,requestId);
+    assert.equal((await reopened.ops.send()).status,'COMMITTED');
+    const bowel={id:'new-bowel',kind:'constipation',date:'2026-11-22'};
+    const weightBaseline=await reopened.client.read(A);
+    const nextBody={...weightBaseline.body,items:[...weightBaseline.body.items,bowel]};
+    assert.equal((await reopened.ops.queue({baseline:weightBaseline,nextBody})).status,'QUEUED');
+    assert.equal((await reopened.ops.send()).status,'COMMITTED');
+    assert.deepEqual((await reopened.client.read(A)).body,nextBody);
+    assert.equal((await storage.get(A,requestId)).status,'abandoned');
+    assert.equal(f.calls.filter(call=>call.name==='xb_put_maternal_health'&&call.args.p_request_id===requestId).length,alreadySaved?1:0);
+   });
+  }
+ }
+ test('R2-B archives only scoped maternal pending/retry and retains other history and business queues',async()=>{
+  const f=fixture();
+  const storage=Durable.create({indexedDB:f.indexedDB,contract:Contract,dbName:Ops.DB_NAME});
+  const business=Durable.create({indexedDB:f.indexedDB,contract:Contract,dbName:'xiaobao-primary-documents-v120'});
+  const create=(scope,n,type='maternal-health.upsert')=>Contract.createOperation({
+   ...scope,id:'a1300000-0000-4000-8000-'+String(n).padStart(12,'0'),type,
+   expectedRevision:0,payload:type==='maternal-health.upsert'?{nextBody:body(51)}:{value:1},
+   createdAt:'2026-11-21T00:00:00Z'});
+  const pending=create(A,101),retry=create(A,102),acked=create(A,103),conflict=create(A,104),
+   otherActor=create(B,105),otherFamilyOp=create({...A,familyId:otherFamily},106),
+   otherType=create(A,107,'profile.patch'),businessOp=create(A,108,'profile.patch');
+  for(const op of [pending,retry,acked,conflict,otherActor,otherFamilyOp,otherType])await storage.enqueue(op);
+  await business.enqueue(businessOp);
+  await storage.recordResult(A,retry.id,{kind:'timeout'});
+  await storage.recordResult(A,acked.id,{kind:'accepted',receiptId:acked.id});
+  await storage.recordResult(A,conflict.id,{kind:'conflict'});
+  assert.deepEqual((await f.ops.abandonPending({userConfirmed:true})).requestIds,[pending.id,retry.id]);
+  for(const [op,status] of [[pending,'abandoned'],[retry,'abandoned'],[acked,'acked'],
+   [conflict,'conflict'],[otherActor,'pending'],[otherFamilyOp,'pending'],[otherType,'pending']])
+   assert.equal((await storage.get(op,op.id)).status,status);
+  assert.equal((await business.get(A,businessOp.id)).status,'pending');
+  assert.equal(f.calls.length,0);
+  assert.deepEqual((await f.ops.abandonPending({userConfirmed:true})).requestIds,[]);
+ });
+ test('R2-B failed local abandonment preserves retryability and can be repeated',async()=>{
+  const f=fixture();
+  const {requestId}=await f.ops.queue({baseline:await f.client.read(A),nextBody:body(51)});
+  f.indexedDB.failNextWrite('put');
+  assert.equal((await f.ops.abandonPending({userConfirmed:true})).status,'QUEUE_UNVERIFIED');
+  assert.equal((await f.ops.pending()).pending,1);
+  assert.deepEqual((await f.ops.abandonPending({userConfirmed:true})).requestIds,[requestId]);
+  assert.equal((await f.ops.pending()).abandoned,1);
+  assert.equal(f.calls.filter(call=>call.name==='xb_put_maternal_health').length,0);
+ });
+ test('R2-B another window abandoning during receipt lookup prevents a later PUT',async()=>{
+  const f=fixture();
+  const {requestId}=await f.ops.queue({baseline:await f.client.read(A),nextBody:body(51)});
+  let enter,release;
+  const entered=new Promise(resolve=>{enter=resolve;});
+  f.intercept((name,_args,next)=>{
+   if(name!=='xb_check_maternal_health_request')return next();
+   return new Promise(resolve=>{release=()=>resolve(next());enter();});
+  });
+  const sending=f.ops.send();
+  await entered;
+  assert.deepEqual((await f.make().ops.abandonPending({userConfirmed:true})).requestIds,[requestId]);
+  release();
+  assert.equal((await sending).status,'EMPTY');
+  assert.equal(f.calls.filter(call=>call.name==='xb_put_maternal_health').length,0);
+ });
+}

@@ -75,6 +75,23 @@ function create({controller,client,host=root,cloudWritesEnabled=false,
   }catch(_){return outcome('QUEUE_UNVERIFIED');}
  }
 
+ // The user may stop future submissions without knowing whether the cloud
+ // committed a prior attempt. This is local only, including when offline.
+ async function abandonPending({userConfirmed=false}={}){
+  if(userConfirmed!==true)return outcome('CONFIRMATION_REQUIRED');
+  const scope=identity();
+  if(!scope)return outcome('PERMISSION_DENIED');
+  if(busy)return outcome('BUSY');
+  busy=true;
+  try{
+   const requestIds=await outbox.abandonMaternalPending(scope);
+   return sameScope(scope,identity())
+    ?outcome(requestIds.length?'ABANDONED':'EMPTY',{requestIds})
+    :outcome('SCOPE_CHANGED');
+  }catch(_){return outcome('QUEUE_UNVERIFIED',{diagnostic:'queue:abandon-failed'});}
+  finally{busy=false;}
+ }
+
  // The caller passes the complete next document and its displayed read baseline.
  async function queue({baseline,nextBody}={}){
   if(!enabled)return outcome('WRITES_DISABLED');
@@ -162,6 +179,11 @@ function create({controller,client,host=root,cloudWritesEnabled=false,
     return outcome(prior.status==='PERMISSION_DENIED'?'PERMISSION_DENIED':'UNKNOWN',
      {requestId,diagnostic:diagnose('receipt',prior)});
    if(!online())return outcome('OFFLINE',{requestId});
+   // Another open window may have abandoned the request during receipt lookup.
+   const latest=await outbox.get(scope,requestId);
+   if(!sameScope(scope,identity()))return outcome('SCOPE_CHANGED');
+   if(!latest||!['pending','retry'].includes(latest.status))return outcome('EMPTY');
+   if(!online())return outcome('OFFLINE',{requestId});
 
    const saved=await client.put({...request,expectedRevision:op.expectedRevision,
     nextBody:op.payload.nextBody});
@@ -180,7 +202,7 @@ function create({controller,client,host=root,cloudWritesEnabled=false,
   }catch(_){return requestId?outcome('UNKNOWN',{requestId,diagnostic:'queue:operation-failed'}):outcome('QUEUE_UNVERIFIED');}
   finally{busy=false;}
  }
- return Object.freeze({queue,send,pending,conflicts,abandonConflict});
+ return Object.freeze({queue,send,pending,conflicts,abandonConflict,abandonPending});
 }
 
 const api=Object.freeze({create,DB_NAME});

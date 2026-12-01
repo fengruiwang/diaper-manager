@@ -37,7 +37,7 @@ test('V1.3.0 local preview adds maternal health to the five intact stable busine
     'buyNow', 'historyList', 'saveStocks', 'growthChart', 'growthHistory', 'saveWeight',
     'saveProfile', 'savePlans', 'formalGetCloudLatest',
     'maternalWeightForm', 'maternalWeightChart', 'maternalWeightRows', 'maternalWeightSave',
-    'maternalWeightRecover', 'maternalWeightArchive', 'maternalHealthBack',
+    'maternalWeightRecover', 'maternalWeightAbandon', 'maternalWeightArchive', 'maternalHealthBack',
     'maternalPullFeedback',
   ]) {
     assert.ok(tags.includes('id="' + id + '"'), 'Missing DOM ID ' + id);
@@ -88,7 +88,7 @@ test('R2-05 keeps the maternal profile and sync controls above both categories',
   };
   includesIds(common, ['maternalProfileForm', 'maternalProfileStage', 'maternalProfileDue',
     'maternalProfileDelivery', 'maternalProfileSave', 'maternalProfileStatus',
-    'maternalWeightRecover', 'maternalWeightArchive', 'maternalHealthBack', 'maternalWeightStatus']);
+    'maternalWeightRecover', 'maternalWeightAbandon', 'maternalWeightArchive', 'maternalHealthBack', 'maternalWeightStatus']);
   includesIds(weight, ['maternalWeightForm', 'maternalWeightPregnancy', 'maternalWeightPostpartum',
     'maternalWeightPeriods', 'maternalWeightLatest', 'maternalWeightDelta', 'maternalWeightChart',
     'maternalWeightRows']);

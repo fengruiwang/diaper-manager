@@ -87,7 +87,7 @@ async function mountedWeights(items,{legacy=false,profile,extensions={},autoRead
  const chart=get('maternalWeightChart');
  const history=get('maternalWeightTable');
  const jin=get('maternalWeightJin');
- const prompts=[],queued=[],sentIds=[];
+ const prompts=[],queued=[],sentIds=[],abandonedIds=[];
  const periods=new Map(['day','week','month','all'].map(period=>{
   const button=element('button');
   button.dataset.period=period;
@@ -137,6 +137,12 @@ async function mountedWeights(items,{legacy=false,profile,extensions={},autoRead
     }
     return result;
    },
+   abandonPending:async({userConfirmed})=>{
+    assert.equal(userConfirmed,true);
+    const requestIds=pending&&request?[request.requestId]:[];
+    abandonedIds.push(...requestIds);pending=0;request=null;
+    return {status:requestIds.length?'ABANDONED':'EMPTY',requestIds};
+   },
    send:async()=>{
     sends++;
     sentIds.push(request?.requestId);
@@ -153,7 +159,7 @@ async function mountedWeights(items,{legacy=false,profile,extensions={},autoRead
  });
  panel.setContext(scope);
  if(autoRead)await panel.refreshCloudRecords();
- return {get,status,statusWrites,rows,chart,history,jin,prompts,queued,sentIds,
+ return {get,status,statusWrites,rows,chart,history,jin,prompts,queued,sentIds,abandonedIds,
   get sends(){return sends;},
   get reads(){return reads;},get revision(){return snapshot.revision;},
   periods,selectPeriod:period=>periods.get(period).handlers.click(),
@@ -1813,3 +1819,77 @@ if(!stablePackage)test('R2 confirmed receipt clears pending but both save button
  assert.equal(weightSave.disabled,false);assert.equal(bowelSave.disabled,false);
  assert.deepEqual(f.sentIds,[original.requestId]);assert.deepEqual(f.queued,[]);
 });
+
+if(!stablePackage){
+ for(const firstReadFails of [false,true]){
+  test('R2-B abandon reopened request and restore all save controls, first refresh fails='+firstReadFails,async()=>{
+   const {mount}=require('../preview/v1.3.0/maternal-constipation.js');
+   const original={requestId:'old-unknown-request',nextBody:{schemaVersion:1,items:[second]}};
+   const f=await mountedWeights([first],{constipationFactory:mount,reopenedRequest:original});
+   const abandon=f.get('maternalWeightAbandon'),recover=f.get('maternalWeightRecover');
+   const saves=['maternalWeightSave','maternalConstipationSave','maternalProfileSave'].map(f.get);
+   assert.equal(abandon.hidden,false);assert.equal(abandon.disabled,false);
+   assert.ok(saves.every(save=>save.disabled));
+   f.setConfirm(false);
+   await abandon.handlers.click();
+   assert.deepEqual(f.abandonedIds,[]);assert.equal(abandon.hidden,false);
+   f.setConfirm(true);
+   const latest={status:'READ_VERIFIED',revision:6,body:{schemaVersion:1,items:[first,recordedBowel]}};
+   f.setRead(async()=>firstReadFails?{status:'UNKNOWN',diagnostic:'rpc-error'}:latest);
+   await abandon.handlers.click();
+   assert.deepEqual(f.abandonedIds,[original.requestId]);
+   assert.deepEqual(f.sentIds,[]);assert.deepEqual(f.queued,[]);
+   assert.equal(abandon.hidden,true);assert.equal(recover.hidden,true);
+   assert.match(f.status.textContent,/已放弃原待确认保存/);
+   assert.equal(f.prompts.length,2);
+   assert.match(f.prompts[1],/云端已有记录不受影响.*此前已发出的请求可能仍会完成/);
+   assert.ok(saves.every(save=>save.disabled===firstReadFails));
+   if(firstReadFails){
+    f.setRead(async()=>latest);
+    await f.refreshCloudRecords();
+   }
+   assert.ok(saves.every(save=>!save.disabled));
+   await f.open();
+   assert.deepEqual(f.sentIds,[]);
+   assert.equal(abandon.hidden,true);
+   assert.ok(saves.every(save=>!save.disabled));
+  });
+ }
+ test('R2-B abandoning an active weight save clears its request and form before the next save',async()=>{
+  const f=await mountedWeights([first]);
+  f.jin.value='105';f.setOutcome('UNKNOWN');
+  await f.submit();
+  assert.equal(f.get('maternalWeightAbandon').hidden,false);
+  const original=f.sentIds[0];
+  await f.get('maternalWeightAbandon').handlers.click();
+  assert.deepEqual(f.abandonedIds,[original]);
+  assert.equal(f.jin.value,'');
+  assert.equal(f.get('maternalWeightSave').disabled,false);
+  f.jin.value='106';f.setOutcome('COMMITTED');
+  await f.submit();
+  assert.equal(f.queued.length,2);
+  assert.notEqual(f.sentIds[1],original);
+  assert.equal(f.get('maternalWeightSave').disabled,false);
+ });
+ test('R2-B abandoning an active bowel save clears its form and permits a new save',async()=>{
+  const {mount}=require('../preview/v1.3.0/maternal-constipation.js');
+  const f=await mountedWeights([first],{constipationFactory:mount});
+  const b=name=>f.get('maternalConstipation'+name);
+  const set=(name,value)=>{b(name).value=value;b(name).handlers.change();};
+  const fill=()=>{set('DidDefecate','true');set('Count','1');set('StoolType','4');};
+  const submit=()=>b('Form').handlers.submit({preventDefault(){}});
+  fill();f.setOutcome('UNKNOWN');
+  await submit();
+  assert.equal(f.get('maternalWeightAbandon').hidden,false);
+  const original=f.sentIds[0];
+  await f.get('maternalWeightAbandon').handlers.click();
+  assert.deepEqual(f.abandonedIds,[original]);
+  assert.equal(b('DidDefecate').value,'');
+  assert.equal(b('Save').disabled,false);
+  fill();f.setOutcome('COMMITTED');
+  await submit();
+  assert.equal(f.queued.length,2);
+  assert.notEqual(f.sentIds[1],original);
+  assert.equal(b('Save').disabled,false);
+ });
+}
