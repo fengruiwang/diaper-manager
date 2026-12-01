@@ -205,7 +205,7 @@ function mountCategories(doc){
  select(0);
 }
 
-function mount({doc,host,controller,clientFactory,operationsFactory,refreshBabyDates,
+function mount({doc,host,controller,clientFactory,operationsFactory,refreshBabyDates,onRecoveryStateChange,
  constipationFactory,cloudWritesEnabled=false}){
  const $=id=>doc.getElementById(id);
  const panel=$('maternal-health'),form=$('maternalWeightForm');
@@ -292,6 +292,7 @@ function mount({doc,host,controller,clientFactory,operationsFactory,refreshBabyD
    :queueState!=='verified'?'storage'
    :!cloudWritesEnabled?'disabled':'';
   constipation?.controls(bowelBlock);
+  onRecoveryStateChange?.();
  }
  function resetForm(){
   editId=draftRequest=null;

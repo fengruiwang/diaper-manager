@@ -42,7 +42,7 @@ function harness({session=true,connectResult=null,offline=false,formal=Formal,ma
   baselineCount=0,loginCount=0,clears=0,currentBaselineStatus=baselineStatus,
   cacheReads=0,uuidCalls=0,activePanel='overview';
  let businessBusy=false,actionCallbacks=null,clockOffset=0,
-  pollCount=0,pollFail=false,pollResponse=null,pendingOut=0,
+  pollCount=0,pollFail=false,pollResponse=null,pendingOut=0,flushes=0,
   activatedPrimary=null;
  const timers=new Map();let nextTimerId=0;
  const time=()=>Date.now()+clockOffset;
@@ -158,7 +158,7 @@ function harness({session=true,connectResult=null,offline=false,formal=Formal,ma
  };
  const app=formal.create({
   host,doc,loginController:{create:()=>login},
-  maternalWeightFactory:maternal?()=>maternal:undefined,
+  maternalWeightFactory:typeof maternal==='function'?maternal:maternal?()=>maternal:undefined,
   readModelFactory:()=>({read:async()=>{
    readCount++;await pause('read');
    if(failRead)throw failRead instanceof Error?failRead:Error('synthetic cloud read failure');
@@ -207,6 +207,10 @@ function harness({session=true,connectResult=null,offline=false,formal=Formal,ma
     },
     pending:async()=>({status:'PRIMARY_QUEUE_COUNTS_VERIFIED',
      outstanding:pendingOut}),
+    async flush(){
+     flushes++;pendingOut=0;
+     return {status:'PRIMARY_CLOUD_SYNCED_VERIFIED'};
+    },
     read:async()=>({status:'PRIMARY_CLOUD_READ_VERIFIED',
      inventory:cloudModel(scope).inventory,revisions:cloudModel(scope).revisions})
    };
@@ -257,6 +261,7 @@ function harness({session=true,connectResult=null,offline=false,formal=Formal,ma
   consumeBaseline(){return actionCallbacks?.readConsumeBaseline?.();},
   get loginCount(){return loginCount;},
   get submitted(){return submitted;},
+  get flushes(){return flushes;},
   get uuidCalls(){return uuidCalls;},
   selectPanel(id){
    activePanel=id;
@@ -349,16 +354,57 @@ test('V1.3 maternal top pull shares one refresh and shows standalone feedback wi
  assert.match(feedback.textContent,/失败/);
 });
 
-test('V1.3 top verification delegates pending maternal saves to the panel recovery',async()=>{
- let recoveries=0;
- const h=harness({formal:Formal130,maternal:{
-  setContext(){},canRecoverPending:()=>true,
-  recoverPending:async()=>{recoveries++;},
+test('V1.3 top verification follows asynchronous maternal queue state and still processes inventory',async()=>{
+ const original='a1300000-0000-4000-8000-000000000001',checked=[];
+ let pendingId=null,notify,complete;
+ const h=harness({formal:Formal130,maternal:(_controller,_refresh,onRecoveryStateChange)=>{
+  notify=onRecoveryStateChange;
+  return {setContext(){},canRecoverPending:()=>Boolean(pendingId),
+   async recoverPending(){
+    checked.push(pendingId);
+    if(await new Promise(resolve=>{complete=resolve;}))pendingId=null;
+    notify();
+   }};
  }});
- assert.equal(await h.app.start(),'ready');
+ await ready(h);
+ const top=h.item('formalSyncNow');
  h.selectPanel('maternal-health');
- h.listeners.get('formalSyncNow:click')();
- await until(()=>recoveries===1);
+ await until(()=>top.hidden);
+ await Promise.resolve();
+ pendingId=original;notify();
+ assert.equal(top.hidden,false);
+ assert.equal(top.disabled,false);
+ const click=()=>h.listeners.get('formalSyncNow:click')();
+ click();
+ await until(()=>checked.length===1);
+ assert.equal(top.disabled,true);
+ complete(false);
+ await until(()=>!top.disabled);
+ assert.equal(top.hidden,false);
+ click();
+ await until(()=>checked.length===2);
+ complete(true);
+ await until(()=>top.hidden);
+ assert.deepEqual(checked,[original,original]);
+ assert.equal(h.flushes,0);
+
+ h.setPendingCount(1);
+ h.listeners.get('formalRefresh:click')();
+ await until(()=>!top.hidden&&!top.disabled);
+ pendingId=original;notify();
+ click();
+ await until(()=>checked.length===3);
+ complete(false);
+ await until(()=>h.flushes===1&&!top.disabled);
+ assert.equal(top.hidden,false);
+
+ h.setPendingCount(1);notify();
+ h.selectPanel('overview');
+ h.listeners.get('formalRefresh:click')();
+ await until(()=>h.item('formalPendingCount').textContent.includes('1')&&!top.disabled);
+ click();
+ await until(()=>h.flushes===2);
+ assert.equal(checked.length,3);
  assert.equal(h.submitted,0);
  assert.equal(h.uuidCalls,0);
 });

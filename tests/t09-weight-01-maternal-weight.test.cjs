@@ -54,7 +54,7 @@ test('deletion removes only the matching weight ID and preserves the immutable s
 });
 
 async function mountedWeights(items,{legacy=false,profile,extensions={},autoRead=true,
- refreshBabyDates,constipationFactory,reopenedRequest=null,categoryTabs=false}={}){
+ refreshBabyDates,constipationFactory,reopenedRequest=null,categoryTabs=false,onRecoveryStateChange}={}){
  const nodes=new Map(),statusWrites=[];
  function element(tag){
   return {
@@ -120,7 +120,7 @@ async function mountedWeights(items,{legacy=false,profile,extensions={},autoRead
  const panel=weight.mount({
   doc,host:{crypto:{randomUUID:()=> 'new-record'}},
   controller:{verifiedContext:()=>scope},cloudWritesEnabled:true,
-  refreshBabyDates,constipationFactory,
+  refreshBabyDates,constipationFactory,onRecoveryStateChange,
   clientFactory:{validConstipation:require('../sync/maternal-health-client.js').validConstipation,
    create:()=>({read:context=>{reads++;return read(context);}})},
   operationsFactory:{create:()=>({
@@ -167,6 +167,7 @@ async function mountedWeights(items,{legacy=false,profile,extensions={},autoRead
   setBeforeSend:next=>{beforeSend=next;},
   open:()=>handlers['maternal-health-open'](),setRead:next=>{read=next;},
   refreshCloudRecords:panel.refreshCloudRecords,canPullRefresh:panel.canPullRefresh,
+  canRecoverPending:panel.canRecoverPending,
   setBabyDates:panel.setBabyDates,
   switchScope:(actorUid,familyId)=>{
    scope=actorUid?{...scope,app:scope?.app||{},actorUid,familyId}:null;panel.setContext(scope);
@@ -1079,15 +1080,28 @@ test('bowel save distinguishes enqueue rejection, unknown receipts, and post-ACK
 test('the maternal verification button restores bowel controls after reopening with a pending save',async()=>{
  const {mount}=require('../preview/v1.3.0/maternal-constipation.js');
  const original={requestId:'original-bowel-request',nextBody:{schemaVersion:1,items:[recordedBowel]}};
- const f=await mountedWeights([recordedBowel],{constipationFactory:mount,reopenedRequest:original});
+ const availability=[];
+ let f;
+ f=await mountedWeights([recordedBowel],{constipationFactory:mount,reopenedRequest:original,autoRead:false,
+  onRecoveryStateChange:()=>{if(f)availability.push(f.canRecoverPending());}});
  const history=()=>f.get('maternalConstipationHistory').querySelectorAll('button');
  const save=f.get('maternalConstipationSave'),recover=f.get('maternalWeightRecover');
+ assert.equal(f.canRecoverPending(),false);
+ await f.open();
+ assert.equal(availability.at(-1),true);
  assert.equal(save.disabled,true);
  assert.equal(history().length,2);
  assert.ok(history().every(button=>button.disabled));
  assert.equal(recover.disabled,false);
+ f.setOutcome('UNKNOWN');
  await recover.handlers.click();
- assert.deepEqual(f.sentIds,[original.requestId]);
+ assert.equal(availability.at(-1),true);
+ assert.equal(recover.disabled,false);
+ assert.equal(save.disabled,true);
+ f.setOutcome('COMMITTED');
+ await recover.handlers.click();
+ assert.deepEqual(f.sentIds,[original.requestId,original.requestId]);
+ assert.equal(availability.at(-1),false);
  assert.deepEqual(f.queued,[]);
  assert.equal(recover.hidden,true);
  assert.equal(save.disabled,false);
