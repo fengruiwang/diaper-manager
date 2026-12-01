@@ -145,6 +145,8 @@ async function mountedWeights(items,{legacy=false,profile,extensions={},autoRead
     pending=0;
     if(outcome==='REVISION_CONFLICT')return {status:outcome,requestId:request.requestId};
     snapshot={...snapshot,revision:snapshot.revision+1,body:request.nextBody};
+    if(outcome==='COMMITTED_NEEDS_REFRESH')return {status:outcome,requestId:request.requestId,
+     revision:snapshot.revision,diagnostic:'read:rpc-error'};
     return {status:outcome,requestId:request.requestId,document:snapshot};
    },
   })},
@@ -1789,4 +1791,25 @@ test('health client distinguishes missing RPCs for the undeployed preview',async
   rdb:()=>({rpc:async()=>({error:{code:'PGRST202'}})})};
  const service=client.create({controller:{verifiedContext:()=>({familyId,actorUid,app})}});
  assert.equal((await service.read({familyId,actorUid})).status,'UNAVAILABLE');
+});
+
+if(!stablePackage)test('R2 confirmed receipt clears pending but both save buttons wait for a fresh baseline',async()=>{
+ const {mount}=require('../preview/v1.3.0/maternal-constipation.js');
+ const original={requestId:'original-weight-request',nextBody:{schemaVersion:1,items:[first,second]}};
+ const f=await mountedWeights([first],{constipationFactory:mount,reopenedRequest:original});
+ const weightSave=f.get('maternalWeightSave'),bowelSave=f.get('maternalConstipationSave');
+ const recover=f.get('maternalWeightRecover');
+ assert.equal(weightSave.disabled,true);assert.equal(bowelSave.disabled,true);
+ f.setOutcome('COMMITTED_NEEDS_REFRESH');
+ await recover.handlers.click();
+ assert.equal(recover.hidden,true);
+ assert.match(f.status.textContent,/云端已确认保存.*read:rpc-error/);
+ assert.equal(weightSave.disabled,true);assert.equal(bowelSave.disabled,true);
+ f.setRead(async()=>({status:'READ_VERIFIED',revision:5,body:{schemaVersion:1,items:[first]}}));
+ await f.refreshCloudRecords();
+ assert.equal(weightSave.disabled,true);assert.equal(bowelSave.disabled,true);
+ f.setRead(async()=>({status:'READ_VERIFIED',revision:6,body:original.nextBody}));
+ await f.refreshCloudRecords();
+ assert.equal(weightSave.disabled,false);assert.equal(bowelSave.disabled,false);
+ assert.deepEqual(f.sentIds,[original.requestId]);assert.deepEqual(f.queued,[]);
 });

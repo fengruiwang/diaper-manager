@@ -1,7 +1,8 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const healthDir=process.env.XIAOBAO_R1_STABLE_TEST==='1'?'../release-candidate/pages-v1.3.0-final/':'../sync/';
+const stablePackage=process.env.XIAOBAO_R1_STABLE_TEST==='1';
+const healthDir=stablePackage?'../release-candidate/pages-v1.3.0-final/':'../sync/';
 const Client=require(healthDir+'maternal-health-client.js');
 const Ops=require(healthDir+'maternal-health-operations.js');
 const Contract=require('../sync/outbox-contract.js');
@@ -312,7 +313,11 @@ test('A and B share profile changes with CAS conflict and original receipt recov
   if(lost&&name==='xb_check_maternal_health_request')throw Error('synthetic disconnection');
   return call();
  });
- assert.deepEqual(await f.ops.send(),{status:'UNKNOWN',requestId:queued.requestId});
+ {
+  const result=await f.ops.send();
+  assert.equal(result.status,'UNKNOWN');assert.equal(result.requestId,queued.requestId);
+  if(!stablePackage)assert.match(result.diagnostic,/put:.*receipt:/);
+ }
  f.intercept(null);
  const recovered=await f.make().ops.send();
  assert.equal(recovered.status,'COMMITTED');
@@ -430,7 +435,11 @@ test('lost save response recovers after reload with the original receipt and the
   if(lost&&name==='xb_check_maternal_health_request')throw Error('receipt temporarily unreachable');
   return next();
  });
- assert.deepEqual(await f.ops.send(),{status:'UNKNOWN',requestId:queued.requestId});
+ {
+  const result=await f.ops.send();
+  assert.equal(result.status,'UNKNOWN');assert.equal(result.requestId,queued.requestId);
+  if(!stablePackage)assert.match(result.diagnostic,/put:.*receipt:/);
+ }
  assert.equal((await f.ops.pending()).retry,1);
  assert.deepEqual(await f.ops.queue({baseline:a,nextBody:body(51.75)}),
   {status:'PENDING_REQUEST',requestId:queued.requestId});
@@ -549,20 +558,32 @@ test('write denial and a failed readback keep the original request recoverable a
  const queued=await f.ops.queue({baseline:await f.client.read(A),nextBody:body(51.75)});
  f.intercept((name,_args,next)=>name==='xb_put_maternal_health'
   ?{error:{code:'42501'}}:next());
- assert.deepEqual(await f.ops.send(),{status:'PERMISSION_DENIED',requestId:queued.requestId});
+ const denied=await f.ops.send();
+ assert.equal(denied.status,'PERMISSION_DENIED');assert.equal(denied.requestId,queued.requestId);
+ if(!stablePackage)assert.equal(denied.diagnostic,'put:rpc-error');
  assert.equal((await f.ops.pending()).pending,1);
  assert.equal(f.docs.size,0);
  f.intercept((name,_args,next)=>name==='xb_read_maternal_health'
   ?{error:{code:'503'}}:next());
- assert.deepEqual(await f.ops.send(),{status:'COMMITTED_NEEDS_REFRESH',requestId:queued.requestId,revision:1});
- assert.equal((await f.ops.pending()).pending,1);
+ const confirmed=await f.ops.send();
+ assert.equal(confirmed.status,'COMMITTED_NEEDS_REFRESH');
+ assert.equal(confirmed.requestId,queued.requestId);assert.equal(confirmed.revision,1);
+ assert.equal((await f.ops.pending()).pending,stablePackage?1:0);
  f.intercept(null);
  const reopened=f.make();
  const writes=f.calls.filter(call=>call.name==='xb_put_maternal_health').length;
  const recovered=await reopened.ops.send();
- assert.equal(recovered.requestId,queued.requestId);
- assert.equal(recovered.status,'COMMITTED');
- assert.deepEqual(recovered.document.body,body(51.75));
+ if(stablePackage){
+  assert.equal(recovered.requestId,queued.requestId);
+  assert.equal(recovered.status,'COMMITTED');
+  assert.deepEqual(recovered.document.body,body(51.75));
+ }else{
+  assert.equal(confirmed.diagnostic,'read:rpc-error');
+  assert.equal(recovered.status,'EMPTY');
+  const refreshed=await reopened.client.read(A);
+  assert.equal(refreshed.revision,1);
+  assert.deepEqual(refreshed.body,body(51.75));
+ }
  assert.equal((await reopened.ops.pending()).outstanding,0);
  assert.equal(f.calls.filter(call=>call.name==='xb_put_maternal_health').length,writes);
  assert.equal(f.generated,1);
@@ -574,19 +595,26 @@ test('a stalled receipt read releases recovery and keeps the original UUID',asyn
  const {requestId}=await f.ops.queue({baseline:await f.client.read(A),nextBody:body(51.75)});
  let enterReceipt;
  const checking=new Promise(resolve=>{enterReceipt=resolve;});
- f.intercept(name=>{
-  assert.equal(name,'xb_check_maternal_health_request');
+ f.intercept((name,_args,next)=>{
+  if(name!=='xb_check_maternal_health_request')return next();
   enterReceipt();
   return new Promise(()=>{});
  });
  const recovering=f.ops.send();
  await checking;
  t.mock.timers.tick(12000);
- assert.deepEqual(await recovering,{status:'UNKNOWN',requestId});
- assert.equal((await f.ops.pending()).pending,1);
- assert.equal(f.calls.filter(call=>call.name==='xb_put_maternal_health').length,0);
- f.intercept(null);
- assert.equal((await f.ops.send()).status,'COMMITTED');
+ const result=await recovering;
+ if(stablePackage){
+  assert.deepEqual(result,{status:'UNKNOWN',requestId});
+  assert.equal((await f.ops.pending()).pending,1);
+  assert.equal(f.calls.filter(call=>call.name==='xb_put_maternal_health').length,0);
+  f.intercept(null);
+  assert.equal((await f.ops.send()).status,'COMMITTED');
+ }else{
+  assert.equal(result.status,'COMMITTED');assert.equal(result.requestId,requestId);
+  f.intercept(null);
+  assert.equal((await f.ops.send()).status,'EMPTY');
+ }
  assert.equal((await f.ops.pending()).outstanding,0);
  assert.deepEqual(f.calls.filter(call=>call.name==='xb_put_maternal_health')
   .map(call=>call.args.p_request_id),[requestId]);
@@ -599,3 +627,73 @@ test('outbox contract registers health writes with a required revision',()=>{
  assert.throws(()=>Contract.createOperation(input),/revision_required/);
  assert.equal(Contract.createOperation({...input,expectedRevision:0}).status,'pending');
 });
+
+if(!stablePackage){
+ for(const failure of ['rpc-error','malformed','missing-rpc']){
+  for(const alreadySaved of [false,true]){
+   test('R2 same UUID replay: '+failure+', committed='+alreadySaved,async()=>{
+    const f=fixture();
+    const baseline=await f.client.read(A);
+    const {requestId}=await f.ops.queue({baseline,nextBody:body(51.75)});
+    if(alreadySaved){
+     const original={...A,requestId,expectedRevision:0,nextBody:body(51.75)};
+     assert.equal((await f.client.put(original)).status,'COMMITTED');
+    }
+    f.intercept((name,_args,next)=>{
+     if(name!=='xb_check_maternal_health_request')return next();
+     return failure==='rpc-error'?{error:{code:'503'}}
+      :failure==='missing-rpc'?{error:{code:'42883'}}:{data:{family_id:familyId}};
+    });
+    const reopened=f.make();
+    const result=await reopened.ops.send();
+    assert.equal(result.status,'COMMITTED');
+    assert.equal(result.requestId,requestId);assert.equal(result.revision,1);
+    assert.deepEqual(result.document.body,body(51.75));
+    assert.equal((await reopened.ops.pending()).outstanding,0);
+    assert.equal(f.generated,1);
+    const puts=f.calls.filter(call=>call.name==='xb_put_maternal_health');
+    assert.equal(puts.length,alreadySaved?2:1);
+    assert.ok(puts.every(call=>call.args.p_request_id===requestId));
+    assert.deepEqual(f.docs.get(familyId),{revision:1,body:body(51.75)});
+   });
+  }
+ }
+ test('R2 normalizes safe bigint revision strings without accepting a different receipt identity',async()=>{
+  const f=fixture();
+  f.intercept((_name,_args,next)=>{
+   const response=next();
+   if(response.data?.revision!==undefined)response.data.revision=String(response.data.revision);
+   return response;
+  });
+  const baseline=await f.client.read(A);
+  assert.equal(baseline.revision,0);
+  const {requestId}=await f.ops.queue({baseline,nextBody:body(52)});
+  assert.equal((await f.ops.send()).status,'COMMITTED');
+  assert.equal((await f.client.checkRequest({...A,requestId})).revision,1);
+ });
+ test('R2 reports receipt and put failure, retains the original and later recovers',async()=>{
+  const f=fixture();
+  const {requestId}=await f.ops.queue({baseline:await f.client.read(A),nextBody:body(52)});
+  f.intercept(()=>({error:{code:'503'}}));
+  const result=await f.ops.send();
+  assert.equal(result.status,'UNKNOWN');
+  assert.equal(result.diagnostic,'put:rpc-error / receipt:rpc-error');
+  assert.equal((await f.ops.pending()).retry,1);
+  f.intercept(null);
+  assert.equal((await f.make().ops.send()).status,'COMMITTED');
+  assert.equal(f.generated,1);
+  assert.ok(f.calls.filter(call=>call.name==='xb_put_maternal_health')
+   .every(call=>call.args.p_request_id===requestId));
+ });
+ test('R2 receipt outage with a newer cloud baseline moves the old request to conflict',async()=>{
+  const f=fixture();
+  const {requestId}=await f.ops.queue({baseline:await f.client.read(A),nextBody:body(52)});
+  f.docs.set(familyId,{revision:1,body:body(53)});
+  f.intercept((name,_args,next)=>name==='xb_check_maternal_health_request'?{error:{code:'503'}}:next());
+  assert.equal((await f.ops.send()).status,'REVISION_CONFLICT');
+  const counts=await f.ops.pending();
+  assert.equal(counts.pending+counts.retry,0);
+  assert.equal((await f.ops.conflicts()).items[0].requestId,requestId);
+  assert.deepEqual(f.docs.get(familyId),{revision:1,body:body(53)});
+ });
+}

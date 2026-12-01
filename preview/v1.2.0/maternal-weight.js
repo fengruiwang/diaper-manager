@@ -151,13 +151,14 @@ const messages={
  REVISION_CONFLICT:'另一端已更新数据。本次未保存，请刷新云端记录后核对并重新保存。',
  REQUEST_ID_CONFLICT:'原保存请求与云端回执不一致。请刷新记录后核对。',
  INVALID_INPUT:'体重记录未通过保存校验，请检查输入后重试。',
- COMMITTED_NEEDS_REFRESH:'云端已确认保存，历史记录尚未核验。请再次核验待确认保存。',
+ COMMITTED_NEEDS_REFRESH:'云端已确认保存，历史请求已结束。请刷新云端记录或重新进入妈妈健康后继续保存。',
  COMMITTED_QUEUE_UNVERIFIED:'云端已确认保存，本地回执尚未核验，请继续核验原保存请求。',
  QUEUE_WRITE_FAILED:'本地入队失败，尚未提交云端，请检查浏览器存储后重试。',
  QUEUE_UNVERIFIED:'本地队列状态未确认，请刷新后核验原保存请求。',
  PENDING_REQUEST:'有待确认的保存，请先核验原请求。',
  UNKNOWN:'保存结果未确认。请核验待确认保存，原请求已保留。'
 };
+const diagnosticMessage=result=>result?.diagnostic?'（诊断：'+result.diagnostic+'）':'';
 const queueMessages={
  timeout:'本地保存队列核验超时，请重新刷新。',
  storage:'当前浏览器暂不能保存，请检查浏览器存储。'
@@ -230,7 +231,7 @@ function mount({doc,host,controller,clientFactory,operationsFactory,refreshBabyD
  try{operations=operationsFactory?.create({host,controller,client,cloudWritesEnabled});}
  catch(_){/* Reading is available when persistent browser storage is unavailable. */}
  let scope=null,snapshot=null,canSave=false,busy=false,pending=false,conflict=null;
- let queueState='idle';
+ let queueState='idle',minimumRevision=0;
  let reading=false;
  let editId=null,draftRequest=null,deletionRequest=null;
  let weightDirty=false;
@@ -446,7 +447,8 @@ function mount({doc,host,controller,clientFactory,operationsFactory,refreshBabyD
     :await readWithin(()=>client?.read(started));
    if(!current(started))return;
    reading=false;
-   canSave=result?.status==='READ_VERIFIED'&&(!snapshot||result.revision>=snapshot.revision);
+   canSave=result?.status==='READ_VERIFIED'&&result.revision>=minimumRevision
+    &&(!snapshot||result.revision>=snapshot.revision);
    if(canSave&&profileStatus&&profileRead==='loading')profileStatus.textContent='';
    profileRead=canSave?'ready':'failed';
    if(canSave){snapshot=result;render();}
@@ -462,7 +464,7 @@ function mount({doc,host,controller,clientFactory,operationsFactory,refreshBabyD
    const healthReady=canSave&&!queueIssue;
    const unavailable=['UNAVAILABLE','PERMISSION_DENIED'].includes(result?.status)?messages[result.status]+' ':'';
    const healthMessage=!canSave
-    ?unavailable+'云端读取失败，请重新刷新。'+(queueIssue?' '+queueIssue
+    ?unavailable+'云端读取失败，请重新刷新。'+diagnosticMessage(result)+(queueIssue?' '+queueIssue
      :pending?' '+messages.PENDING_REQUEST:'')
     :queueIssue?'妈妈健康档案已读取。'+queueIssue
     :pending?messages.PENDING_REQUEST
@@ -491,7 +493,9 @@ function mount({doc,host,controller,clientFactory,operationsFactory,refreshBabyD
    :result.status==='EMPTY'?'没有待确认的保存请求。'
    :messages[result.status]||'本次保存未确认，请刷新记录或核验原请求。';
   if(['UNAVAILABLE','PERMISSION_DENIED','OFFLINE'].includes(result.status))message='云端提交未完成。'+message;
+  message+=diagnosticMessage(result);
   if(committed){
+   if(Number.isSafeInteger(result.revision))minimumRevision=Math.max(minimumRevision,result.revision);
    const editRemoved=editId&&result.status==='COMMITTED'
     &&!result.document.body.items.some(item=>item.id===editId&&item.kind==='weight');
    if(savedProfile){profileDirty=false;profileRequest=null;}
@@ -629,7 +633,7 @@ function mount({doc,host,controller,clientFactory,operationsFactory,refreshBabyD
  function setContext(next){
   if(!scope&&!next||same(scope,next))return;
   scope=next?{...next}:null;
-  snapshot=null;canSave=busy=reading=pending=false;conflict=null;queueState='idle';
+  snapshot=null;canSave=busy=reading=pending=false;conflict=null;queueState='idle';minimumRevision=0;
   trendPeriod='all';
   setBabyDates(null);
   deletionRequest=null;

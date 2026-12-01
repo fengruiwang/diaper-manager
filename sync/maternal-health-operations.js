@@ -9,6 +9,9 @@ const DB_NAME='xiaobao-maternal-health-v130';
 const TYPE='maternal-health.upsert';
 const outcome=(status,fields={})=>Object.freeze({status,...fields});
 const sameScope=(scope,other)=>scope.familyId===other?.familyId&&scope.actorUid===other?.actorUid;
+const receiptRetryable=result=>result?.status==='UNAVAILABLE'||(result?.status==='UNKNOWN'
+ &&['rpc-error','rpc-timeout','rpc-format','receipt-format'].includes(result.diagnostic));
+const diagnose=(phase,result)=>phase+':'+(result?.diagnostic||result?.status||'unknown');
 const isConflict=op=>op?.type===TYPE&&op.status==='conflict'
  &&op.error==='conflict'&&op.receipt===null;
 
@@ -114,20 +117,21 @@ function create({controller,client,host=root,cloudWritesEnabled=false,
  async function confirm(scope,op,ack){
   const {id:requestId,expectedRevision}=op;
   if(!sameScope(scope,ack)||ack.requestId!==requestId||ack.revision!==expectedRevision+1)
-   return outcome('UNKNOWN',{requestId});
-  // Keep the original request retryable until the confirmed revision is readable.
-  // A retry will check the same receipt before it can send anything.
-  let document;
-  try{document=await client.read(scope);}catch(_){/* The ACK still confirms the save. */}
-  if(!sameScope(scope,identity()))return outcome('SCOPE_CHANGED');
-  if(document?.status!=='READ_VERIFIED'||!sameScope(scope,document)||document.revision<ack.revision)
-   return outcome('COMMITTED_NEEDS_REFRESH',{requestId,revision:ack.revision});
+   return outcome('UNKNOWN',{requestId,diagnostic:'receipt:identity-or-revision'});
+  // A verified SQL receipt is proof of commit, independently of document readback.
+  // Retain the original queue entry, but stop treating it as pending.
   try{await outbox.recordResult(scope,requestId,{kind:'accepted',receiptId:requestId});}
   catch(_){
    return sameScope(scope,identity())?outcome('COMMITTED_QUEUE_UNVERIFIED',{requestId,revision:ack.revision})
     :outcome('SCOPE_CHANGED');
   }
   if(!sameScope(scope,identity()))return outcome('SCOPE_CHANGED');
+  let document;
+  try{document=await client.read(scope);}catch(_){/* The ACK still confirms the save. */}
+  if(!sameScope(scope,identity()))return outcome('SCOPE_CHANGED');
+  if(document?.status!=='READ_VERIFIED'||!sameScope(scope,document)||document.revision<ack.revision)
+   return outcome('COMMITTED_NEEDS_REFRESH',{requestId,revision:ack.revision,
+    diagnostic:diagnose('read',document?.status==='READ_VERIFIED'?{diagnostic:'baseline-mismatch'}:document)});
   return outcome('COMMITTED',{requestId,revision:ack.revision,document});
  }
 
@@ -150,8 +154,13 @@ function create({controller,client,host=root,cloudWritesEnabled=false,
    const prior=await client.checkRequest(request);
    if(!sameScope(scope,identity()))return outcome('SCOPE_CHANGED');
    if(prior.status==='COMMITTED')return await confirm(scope,op,prior);
-   if(prior.status!=='NO_RECEIPT'||!sameScope(scope,prior)||prior.requestId!==requestId)
-    return outcome(prior.status==='PERMISSION_DENIED'?'PERMISSION_DENIED':'UNKNOWN',{requestId});
+   const noReceipt=prior.status==='NO_RECEIPT'&&sameScope(scope,prior)&&prior.requestId===requestId;
+   // If the lookup itself fails, replay only the immutable original UUID, revision
+   // and body. SQL 028 checks the original actor/revision/body before duplicate ACK.
+   // Never replay on a session, family or explicit receipt-identity mismatch.
+   if(!noReceipt&&!receiptRetryable(prior))
+    return outcome(prior.status==='PERMISSION_DENIED'?'PERMISSION_DENIED':'UNKNOWN',
+     {requestId,diagnostic:diagnose('receipt',prior)});
    if(!online())return outcome('OFFLINE',{requestId});
 
    const saved=await client.put({...request,expectedRevision:op.expectedRevision,
@@ -162,13 +171,13 @@ function create({controller,client,host=root,cloudWritesEnabled=false,
     await outbox.recordResult(scope,requestId,{kind:'conflict'});
     return outcome(saved.status,{requestId});
    }
-   if(saved.status!=='UNKNOWN')return outcome(saved.status,{requestId});
+   if(saved.status!=='UNKNOWN')return outcome(saved.status,{requestId,diagnostic:diagnose('put',saved)});
    const receipt=await client.checkRequest(request);
    if(!sameScope(scope,identity()))return outcome('SCOPE_CHANGED');
    if(receipt.status==='COMMITTED')return await confirm(scope,op,receipt);
    await outbox.recordResult(scope,requestId,{kind:'timeout'});
-   return outcome('UNKNOWN',{requestId});
-  }catch(_){return requestId?outcome('UNKNOWN',{requestId}):outcome('QUEUE_UNVERIFIED');}
+   return outcome('UNKNOWN',{requestId,diagnostic:diagnose('put',saved)+' / '+diagnose('receipt',receipt)});
+  }catch(_){return requestId?outcome('UNKNOWN',{requestId,diagnostic:'queue:operation-failed'}):outcome('QUEUE_UNVERIFIED');}
   finally{busy=false;}
  }
  return Object.freeze({queue,send,pending,conflicts,abandonConflict});

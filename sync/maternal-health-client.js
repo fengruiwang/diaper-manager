@@ -5,6 +5,8 @@ const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]
 const isUuid=value=>typeof value==='string'&&UUID.test(value);
 const isObject=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
 const validRevision=value=>Number.isSafeInteger(value)&&value>=0;
+const revisionValue=value=>typeof value==='string'&&/^(0|[1-9]\d*)$/.test(value)
+ ?Number(value):value;
 const kinds=new Set(['weight','constipation','postpartum_recovery']);
 const symptomLevels=new Set(['none','mild','moderate','severe']);
 const waterRanges=new Set(['lt_500','500_999','1000_1499','1500_1999','2000_plus']);
@@ -76,28 +78,34 @@ function create({controller,cloudWritesEnabled=false}={}){
   &&ctx.actorUid===current.actorUid;
 
  async function rpc({familyId,actorUid},name,params,decode){
+  let stage='session';
   try{
    const ctx=controller.verifiedContext();
    if(!isUuid(familyId)||!ctx?.app||ctx.familyId!==familyId
      ||typeof actorUid!=='string'||!actorUid||actorUid!==ctx.actorUid)
-    return outcome('PERMISSION_DENIED');
+    return outcome('PERMISSION_DENIED',{diagnostic:'session-scope'});
    const session=await bounded(()=>ctx.app.auth.getSession());
-   if(!session||session.error)return outcome('UNKNOWN');
+   if(!session||session.error)return outcome('UNKNOWN',{diagnostic:'session-unavailable'});
    const active=session.data?.session;
    const ids=[session.data?.user?.id,active?.user?.id].filter(id=>id!=null);
    if(!active||!ids.length||ids.some(id=>id!==ctx.actorUid)
-     ||!sameContext(ctx,controller.verifiedContext()))return outcome('PERMISSION_DENIED');
+     ||!sameContext(ctx,controller.verifiedContext()))return outcome('PERMISSION_DENIED',{diagnostic:'session-scope'});
 
    const rpcFamilyId=familyId.toLowerCase();
+   stage='rpc';
    const response=await bounded(()=>ctx.app.rdb().rpc(name,{p_family_id:rpcFamilyId,...params}));
-   if(!sameContext(ctx,controller.verifiedContext()))return outcome('UNKNOWN');
-   if(response?.error||Number(response?.status)>=400)
-    return outcome(errorStatus(response.error,response.status));
+   if(!sameContext(ctx,controller.verifiedContext()))return outcome('UNKNOWN',{diagnostic:'session-scope'});
+   if(!response)return outcome('UNKNOWN',{diagnostic:'rpc-timeout'});
+   if(response.error||Number(response.status)>=400)
+    return outcome(errorStatus(response.error,response.status),{diagnostic:'rpc-error'});
    const data=Array.isArray(response?.data)&&response.data.length===1
     ?response.data[0]:response?.data;
-   if(!isObject(data)||data.family_id!==rpcFamilyId)return outcome('UNKNOWN');
-   return decode(data,{familyId,actorUid});
-  }catch(error){return outcome(errorStatus(error));}
+   if(!isObject(data)||data.family_id===undefined)return outcome('UNKNOWN',{diagnostic:'rpc-format'});
+   if(data.family_id!==rpcFamilyId)return outcome('UNKNOWN',{diagnostic:'rpc-scope'});
+   const normalized={...data};
+   if(data.revision!==undefined)normalized.revision=revisionValue(data.revision);
+   return decode(normalized,{familyId,actorUid});
+  }catch(error){return outcome(errorStatus(error),{diagnostic:stage==='session'?'session-unavailable':'rpc-error'});}
  }
 
  function read(scope={}){
@@ -105,7 +113,7 @@ function create({controller,cloudWritesEnabled=false}={}){
    validRevision(data.revision)&&validBody(data.body)
      &&(data.revision!==0||data.body.items.length===0)
     ?outcome('READ_VERIFIED',{...who,revision:data.revision,body:data.body})
-    :outcome('UNKNOWN'));
+    :outcome('UNKNOWN',{diagnostic:'read-format'}));
  }
 
  function put(input={}){
@@ -122,7 +130,7 @@ function create({controller,cloudWritesEnabled=false}={}){
   },(data,who)=>data.saved===true&&data.request_id===id
     &&data.revision===expectedRevision+1&&typeof data.duplicate==='boolean'
    ?outcome('COMMITTED',{...who,requestId,revision:data.revision,duplicate:data.duplicate})
-   :outcome('UNKNOWN'));
+   :outcome('UNKNOWN',{diagnostic:'put-format'}));
  }
 
  function checkRequest(input={}){
@@ -130,12 +138,13 @@ function create({controller,cloudWritesEnabled=false}={}){
   if(!isUuid(requestId))return Promise.resolve(outcome('INVALID_INPUT'));
   const id=requestId.toLowerCase();
   return rpc(input,'xb_check_maternal_health_request',{p_request_id:id},(data,who)=>{
-   if(data.request_id!==id)return outcome('UNKNOWN');
+   if(data.request_id===undefined)return outcome('UNKNOWN',{diagnostic:'receipt-format'});
+   if(data.request_id!==id)return outcome('UNKNOWN',{diagnostic:'receipt-identity'});
    if(data.status==='NO_RECEIPT'&&data.revision===undefined)
     return outcome('NO_RECEIPT',{...who,requestId});
    if(data.status==='COMMITTED'&&validRevision(data.revision)&&data.revision>0)
     return outcome('COMMITTED',{...who,requestId,revision:data.revision});
-   return outcome('UNKNOWN');
+   return outcome('UNKNOWN',{diagnostic:'receipt-format'});
   });
  }
  return Object.freeze({read,put,checkRequest,cloudWritesEnabled:writesEnabled});
