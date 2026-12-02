@@ -9,6 +9,7 @@ on:
       - 'scripts/build-pages-v130-candidate.cjs'
       - 'scripts/build-pages-v130-final.cjs'
       - 'scripts/test-pages-v130-r3-browser.cjs'
+      - 'scripts/check-pages-v130-online.py'
       - 'tests/m3-formal-entry.test.cjs'
       - 'tests/helpers/pages-package.cjs'
       - 'tests/helpers/supplement-year.cjs'
