@@ -56,7 +56,7 @@ test('deletion removes only the matching weight ID and preserves the immutable s
 });
 
 async function mountedWeights(items,{legacy=false,profile,extensions={},autoRead=true,
- refreshBabyDates,constipationFactory,reopenedRequest=null,categoryTabs=false,onRecoveryStateChange}={}){
+ refreshBabyDates,constipationFactory,supplementsFactory,reopenedRequest=null,categoryTabs=false,onRecoveryStateChange}={}){
  const nodes=new Map(),statusWrites=[];
  function element(tag){
   return {
@@ -95,7 +95,7 @@ async function mountedWeights(items,{legacy=false,profile,extensions={},autoRead
  }));
  get('maternalWeightPeriods').querySelectorAll=()=>[...periods.values()];
  if(categoryTabs){
-  const tabs=['Weight','Bowel'].map(label=>{
+  const tabs=(supplementsFactory?['Weight','Bowel','Supplement']:['Weight','Bowel']).map(label=>{
    const tab=get('maternal'+label+'Tab');
    tab.setAttribute('aria-controls','maternal'+label+'Category');
    return tab;
@@ -122,7 +122,7 @@ async function mountedWeights(items,{legacy=false,profile,extensions={},autoRead
  const panel=weight.mount({
   doc,host:{crypto:{randomUUID:()=> 'new-record'}},
   controller:{verifiedContext:()=>scope},cloudWritesEnabled:true,
-  refreshBabyDates,constipationFactory,onRecoveryStateChange,
+  refreshBabyDates,constipationFactory,supplementsFactory,onRecoveryStateChange,
   clientFactory:{validConstipation:require(packageTest.r2?packageTest.dir+'/maternal-health-client.js':'../sync/maternal-health-client.js').validConstipation,
    create:()=>({read:context=>{reads++;return read(context);}})},
   operationsFactory:{create:()=>({
@@ -1928,3 +1928,23 @@ if(!stablePackage){
   assert.equal(f.status.textContent,'云端数据已同步。');
  });
 }
+
+if(!packageTest.dir)test('T11-02 third category routes pull refresh independently and leaves health drafts and save controls intact',async()=>{
+ let pulls=0,selected=0,contexts=0,active;
+ const f=await mountedCategories([first],{supplementsFactory:({doc})=>{
+  active=()=>doc.getElementById('maternalSupplementCategory').hidden===false;
+  return {active,onSelect(){if(active())selected++;},setContext(){contexts++;},
+   canPullRefresh:()=>true,refresh:async()=>{pulls++;return 'success';}};
+ }});
+ const initialReads=f.reads;
+ f.get('maternalWeightJin').value='103';f.get('maternalWeightForm').handlers.input();
+ f.get('maternalBowelTab').handlers.keydown({key:'ArrowRight',preventDefault(){}});
+ assert.equal(selected,1);assert.equal(f.get('maternalSupplementCategory').hidden,false);
+ assert.equal(f.get('maternalWeightCategory').hidden,true);
+ assert.equal(f.canPullRefresh(),true);assert.equal(await f.refreshCloudRecords(),'success');
+ assert.equal(pulls,1);assert.equal(f.reads,initialReads);
+ f.get('maternalWeightTab').handlers.click();
+ assert.equal(f.get('maternalWeightJin').value,'103');assert.equal(f.canPullRefresh(),false);
+ assert.equal(f.get('maternalWeightSave').disabled,false);
+ f.switchScope('new-actor','new-family');assert.equal(contexts,2);
+});

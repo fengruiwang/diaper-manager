@@ -177,7 +177,7 @@ async function readWithin(work){
  finally{clearTimeout(timer);}
 }
 
-function mountCategories(doc){
+function mountCategories(doc,onSelect){
  const tablist=doc.getElementById('maternalCategoryTabs');
  if(!tablist)return;
  const tabs=Array.from(tablist.querySelectorAll('[data-maternal-category]'));
@@ -190,6 +190,7 @@ function mountCategories(doc){
    tab.tabIndex=selected?0:-1;
    categories[i].hidden=!selected;
   });
+  onSelect?.();
  }
  tabs.forEach((tab,index)=>{
   tab.addEventListener('click',()=>select(index));
@@ -207,11 +208,12 @@ function mountCategories(doc){
 }
 
 function mount({doc,host,controller,clientFactory,operationsFactory,refreshBabyDates,onRecoveryStateChange,
- constipationFactory,cloudWritesEnabled=false}){
+ constipationFactory,supplementsFactory,cloudWritesEnabled=false}){
  const $=id=>doc.getElementById(id);
  const panel=$('maternal-health'),form=$('maternalWeightForm');
  if(!panel||!form)return;
- mountCategories(doc);
+ const supplements=supplementsFactory?.({doc,host,controller,cloudWritesEnabled});
+ mountCategories(doc,()=>supplements?.onSelect());
  const date=$('maternalWeightDate'),jin=$('maternalWeightJin');
  const time=$('maternalWeightTime'),note=$('maternalWeightNote');
  const save=$('maternalWeightSave'),cancel=$('maternalWeightCancel');
@@ -617,7 +619,7 @@ function mount({doc,host,controller,clientFactory,operationsFactory,refreshBabyD
   if(previous||profile.prePregnancyWeightKg!==null)nextBody.maternalProfile={...previous,...profile};
   return run('正在保存妈妈健康档案…',started=>saveDocument(started,nextBody,{profileSave:true}),profileStatus);
  });
- const refreshCloudRecords=()=>refresh({babyDates:true});
+ const refreshCloudRecords=()=>supplements?.active()?supplements.refresh():refresh({babyDates:true});
  pregnancyButton?.addEventListener('click',()=>selectStage('pregnancy'));
  postpartumButton?.addEventListener('click',()=>selectStage('postpartum'));
  for(const button of periodButtons)button.addEventListener('click',()=>{
@@ -673,11 +675,15 @@ function mount({doc,host,controller,clientFactory,operationsFactory,refreshBabyD
   if(current(started))status.textContent=result.status==='ABANDONED'
    ?'旧冲突请求已归档。':'旧请求尚未归档，请下拉刷新或重新进入妈妈健康后重试。';
  }));
- doc.addEventListener('maternal-health-open',()=>refresh({background:true}));
+ doc.addEventListener('maternal-health-open',()=>{
+  refresh({background:true});
+  supplements?.onSelect();
+ });
 
  function setContext(next){
   if(!scope&&!next||same(scope,next))return;
   scope=next?{...next}:null;
+  supplements?.setContext(next);
   snapshot=null;canSave=busy=reading=pending=false;conflict=null;queueState='idle';minimumRevision=0;
   trendPeriod='all';
   setBabyDates(null);
@@ -693,7 +699,7 @@ function mount({doc,host,controller,clientFactory,operationsFactory,refreshBabyD
  }
  setBabyDates(null);resetForm();render();
  return {setContext,setBabyDates,refreshCloudRecords,canRecoverPending:canRecover,recoverPending,
-  canPullRefresh:()=>Boolean(scope&&current(scope)&&!busy&&!editId&&!weightDirty&&!profileDirty
+  canPullRefresh:()=>supplements?.active()?supplements.canPullRefresh():Boolean(scope&&current(scope)&&!busy&&!editId&&!weightDirty&&!profileDirty
     &&!constipation?.hasDraft())};
 }
 

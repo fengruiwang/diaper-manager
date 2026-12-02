@@ -144,10 +144,11 @@ test('R2-05 internal tabs use reciprocal ARIA and stay isolated from the root na
   const tablist = tags.match(/<div id="maternalCategoryTabs"[^>]*>[\s\S]*?<\/div>/)?.[0] ?? '';
   assert.match(tablist, /role="tablist" aria-label="妈妈健康分类"/);
   assert.doesNotMatch(tablist, /\bdata-tab=|class="(?:[^"]* )?tab(?: |")/);
-  assert.equal(Array.from(tablist.matchAll(/role="tab"/g)).length, 2);
+  assert.equal(Array.from(tablist.matchAll(/role="tab"/g)).length, 3);
   for (const [name, category, selected, tabIndex, hidden] of [
     ['Weight', 'weight', true, 0, ''],
     ['Bowel', 'bowel', false, -1, ' hidden'],
+    ['Supplement', 'supplement', false, -1, ' hidden'],
   ]) {
     assert.match(tablist, new RegExp('id="maternal' + name + 'Tab"[^>]*role="tab" data-maternal-category="'
       + category + '" aria-controls="maternal' + name + 'Category" aria-selected="' + selected
@@ -187,7 +188,8 @@ test('V1.3.0 loads existing sync and weight scripts before its write-enabled for
     '/m1-controller.js', '/sync/outbox-contract.js', '/sync/idb-outbox.js',
     '/sync/maternal-health-client.js', '/sync/maternal-health-operations.js',
     '/preview/v1.2.0/maternal-weight.js', '/preview/v1.3.0/maternal-constipation.js',
-    '/preview/v1.3.0/formal-controller.js',
+    '/sync/maternal-supplements-model.js', '/sync/maternal-supplements.js',
+    '/preview/v1.3.0/maternal-supplement-management.js', '/preview/v1.3.0/formal-controller.js',
   ];
   assert.deepEqual(externalScripts(preview).map(src => new URL(src, pageUrl).pathname), files);
   for (const file of files) {
