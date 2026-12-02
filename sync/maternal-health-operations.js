@@ -20,7 +20,7 @@ function create({controller,client,host=root,cloudWritesEnabled=false,
  const validate=document?.validBody??validBody;
  if(typeof controller?.verifiedContext!=='function'||!client?.read||!client?.put||!client?.checkRequest)
   throw Error('maternal_health:dependencies_required');
- const outbox=outboxFactory.create({indexedDB:host?.indexedDB,contract,dbName:document?.dbName??DB_NAME});
+ const outbox=outboxFactory.create({indexedDB:host?.indexedDB,contract,dbName:document?.dbName??DB_NAME,compactSupplementAck:document?.compactSupplementAck===true});
  const enabled=cloudWritesEnabled===true&&client.cloudWritesEnabled===true;
  const online=()=>host.navigator?.onLine!==false;
  let busy=false;

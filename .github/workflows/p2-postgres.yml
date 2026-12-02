@@ -55,4 +55,5 @@ jobs:
             -v "$GITHUB_WORKSPACE:/work:ro" -w /work postgres:16 \
             psql -X -h 127.0.0.1 -U postgres -d xb_p2_contract -v ON_ERROR_STOP=1 \
               -f cloudbase/sql/029_xb_maternal_supplements_DRAFT_DO_NOT_DEPLOY.sql \
-              -f tests/postgres/t11_maternal_supplements_contract.sql
+              -f tests/postgres/t11_maternal_supplements_contract.sql \
+              -f tests/postgres/t11_supplement_year.sql

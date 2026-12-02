@@ -1,7 +1,8 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
-const Model=require('../sync/maternal-supplements-model.js');
-const UI=require('../preview/v1.3.0/maternal-supplement-management.js');
+const packageTest=require('./helpers/pages-package.cjs');
+const Model=require(packageTest.r3?packageTest.dir+'/maternal-supplements-model.js':'../sync/maternal-supplements-model.js');
+const UI=require(packageTest.r3?packageTest.dir+'/maternal-supplement-management.js':'../preview/v1.3.0/maternal-supplement-management.js');
 const now='2026-12-02T01:00:00Z',day='2026-12-02',id='default-calcium';
 const initialized=()=>Model.initialize(Model.emptyBody(),now);
 const input=(body,which=id,patch={})=>{
@@ -331,4 +332,14 @@ test('T11-04 custom and edit reject future Beijing time but accept present and p
  f.intake('edit-record',f.body.records[0].id);f.$('RecordTime').value='23:00';await f.submitRecord();
  assert.equal(f.writes.length,1);assert.match(f.$('Status').textContent,/晚于当前北京时间/);
  f.$('RecordDate').value='2026-12-01';await f.submitRecord();assert.equal(f.writes.length,2);assert.equal(f.body.records[0].time,'23:00:00');
+});
+
+test('T11-05A old-plan-only record uses neutral unknown target state, not unmet',async()=>{
+ let body=configured();
+ body=Model.addRecord(body,{id:'old-only',supplementId:id,time:'08:00:00'},now);
+ body=Model.setPlan(body,id,{brand:'新产品',targetCount:2},{id:'changed-plan',when:'today',now});
+ const f=fixture({body});await f.enter();f.click('HistoryView');
+ const row=f.$('WeekRows').innerHTML.match(/<tr><th scope="row">钙剂<\/th>(.*?)<\/tr>/s)[1];
+ assert.match(row,/class="supp-unknown" title="其他方案有记录，当前次数目标暂无法判断"[^>]*>1<\/span>/);
+ assert.doesNotMatch(row,/supp-partial/);
 });

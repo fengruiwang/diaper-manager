@@ -10,6 +10,10 @@ on:
       - 'scripts/build-pages-v130-final.cjs'
       - 'tests/pages-v130-candidate.test.cjs'
       - 'tests/pages-v130-final.test.cjs'
+      - 'tests/pages-v130-r3.test.cjs'
+      - 'sync/**'
+      - 'preview/**'
+      - 'tests/t11*.test.cjs'
       - '.github/workflows/pages-v130-candidate.yml'
       - '.gitattributes'
   workflow_dispatch:
@@ -39,6 +43,8 @@ jobs:
           node scripts/build-pages-v130-final.cjs --check
       - name: Run Stable package tests
         run: node --test tests/pages-v130-final.test.cjs
+      - name: Verify temporary R3 integration (no tracked output)
+        run: node --test tests/pages-v130-r3.test.cjs
       - name: Archive verified candidate
         uses: actions/upload-artifact@v4
         with:

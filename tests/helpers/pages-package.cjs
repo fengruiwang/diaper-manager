@@ -2,8 +2,9 @@
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const {execFileSync}=require('node:child_process');
 const r1=process.env.XIAOBAO_R1_STABLE_TEST==='1';
-const r2=process.env.XIAOBAO_R2_STABLE_TEST==='1';
-let dir=r2?path.resolve(__dirname,'../../release-candidate/pages-v1.3.0-final'):null;
+const r3=Boolean(process.env.XIAOBAO_R3_TEST_DIR);
+const r2=r3||process.env.XIAOBAO_R2_STABLE_TEST==='1';
+let dir=r3?path.resolve(process.env.XIAOBAO_R3_TEST_DIR):r2?path.resolve(__dirname,'../../release-candidate/pages-v1.3.0-final'):null;
 if(r1){
  dir=fs.mkdtempSync(path.join(os.tmpdir(),'xiaobao-r1-test-'));
  for(const name of ["growth.js","formal-controller.js","maternal-weight.js","maternal-constipation.js","maternal-health-client.js","maternal-health-operations.js","idb-outbox.js","outbox-contract.js"]){
@@ -11,4 +12,4 @@ if(r1){
  }
  process.on('exit',()=>fs.rmSync(dir,{recursive:true,force:true}));
 }
-module.exports={r1,r2,dir};
+module.exports={r1,r2,r3,dir};

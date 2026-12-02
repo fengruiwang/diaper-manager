@@ -169,6 +169,7 @@ function mount({doc,host,controller,syncFactory,cloudWritesEnabled=false,now=()=
  function historyCell(s){
   if(!s.hasRecords)return s.enabled?['empty','—','无记录']:['inactive','·','未启用或未创建，无记录'];
   if(s.countTarget===null)return ['free',String(s.actualCount),'无固定目标'];
+  if(s.countComplete===null)return ['unknown',String(s.actualCount),'其他方案有记录，当前次数目标暂无法判断'];
   return s.countComplete===true?['met',String(s.actualCount),'达到次数目标']:['partial',String(s.actualCount),'有记录，当前方案次数尚未达到目标'];
  }
  function renderHistory(){

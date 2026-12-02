@@ -3,6 +3,24 @@
 -- Depends on 001 shared foundation. Application roles use the family-scoped RPCs.
 BEGIN;
 
+-- PostgreSQL 11+ provides sha256(bytea); avoid the PG16-only pg_input_is_valid.
+-- These private helpers retain date/timestamp cast validation on older versions.
+CREATE FUNCTION xb_private.xb_supplement_valid_date(p_value text)
+RETURNS boolean LANGUAGE plpgsql STABLE SET search_path = pg_catalog AS $$
+BEGIN
+ RETURN p_value::date IS NOT NULL;
+EXCEPTION WHEN data_exception THEN RETURN false;
+END;
+$$;
+CREATE FUNCTION xb_private.xb_supplement_valid_timestamp(p_value text)
+RETURNS boolean LANGUAGE plpgsql STABLE SET search_path = pg_catalog AS $$
+BEGIN
+ RETURN p_value::timestamptz IS NOT NULL;
+EXCEPTION WHEN data_exception THEN RETURN false;
+END;
+$$;
+REVOKE ALL ON FUNCTION xb_private.xb_supplement_valid_date(text), xb_private.xb_supplement_valid_timestamp(text) FROM PUBLIC, anon, authenticated;
+
 CREATE TABLE public.xb_maternal_supplements_documents (
  family_id uuid PRIMARY KEY REFERENCES public.families(id) ON DELETE RESTRICT,
  payload jsonb NOT NULL CHECK (jsonb_typeof(payload) = 'object'),
@@ -124,9 +142,9 @@ BEGIN
     OR (v_item->>'order')::numeric <> trunc((v_item->>'order')::numeric)
    ELSE true END)
    OR jsonb_typeof(v_item->'createdAt') IS DISTINCT FROM 'string'
-   OR NOT pg_input_is_valid(v_item->'createdAt' #>> '{}','timestamptz')
+   OR NOT xb_private.xb_supplement_valid_timestamp(v_item->'createdAt' #>> '{}')
    OR jsonb_typeof(v_item->'updatedAt') IS DISTINCT FROM 'string'
-   OR NOT pg_input_is_valid(v_item->'updatedAt' #>> '{}','timestamptz')
+   OR NOT xb_private.xb_supplement_valid_timestamp(v_item->'updatedAt' #>> '{}')
    OR jsonb_typeof(v_item->'availability') IS DISTINCT FROM 'array' THEN
    RAISE EXCEPTION 'invalid_maternal_supplements_record' USING ERRCODE = '22023';
   END IF;
@@ -135,10 +153,10 @@ BEGIN
    IF jsonb_typeof(v_availability) IS DISTINCT FROM 'object'
     OR jsonb_typeof(v_availability->'date') IS DISTINCT FROM 'string'
    OR (v_availability->'date' #>> '{}') !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
-   OR NOT pg_input_is_valid(v_availability->'date' #>> '{}', 'date')
+   OR NOT xb_private.xb_supplement_valid_date(v_availability->'date' #>> '{}')
     OR jsonb_typeof(v_availability->'enabled') IS DISTINCT FROM 'boolean'
     OR jsonb_typeof(v_availability->'createdAt') IS DISTINCT FROM 'string'
-   OR NOT pg_input_is_valid(v_availability->'createdAt' #>> '{}','timestamptz') THEN
+   OR NOT xb_private.xb_supplement_valid_timestamp(v_availability->'createdAt' #>> '{}') THEN
     RAISE EXCEPTION 'invalid_maternal_supplements_record' USING ERRCODE = '22023';
    END IF;
   END LOOP;
@@ -155,9 +173,9 @@ BEGIN
     WHERE s.item->>'id'=v_item->>'supplementId')
    OR jsonb_typeof(v_item->'effectiveDate') IS DISTINCT FROM 'string'
    OR (v_item->'effectiveDate' #>> '{}') !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
-   OR NOT pg_input_is_valid(v_item->'effectiveDate' #>> '{}', 'date')
+   OR NOT xb_private.xb_supplement_valid_date(v_item->'effectiveDate' #>> '{}')
    OR jsonb_typeof(v_item->'createdAt') IS DISTINCT FROM 'string'
-   OR NOT pg_input_is_valid(v_item->'createdAt' #>> '{}','timestamptz')
+   OR NOT xb_private.xb_supplement_valid_timestamp(v_item->'createdAt' #>> '{}')
    OR jsonb_typeof(v_item->'brand') IS DISTINCT FROM 'string'
    OR char_length(v_item->'brand' #>> '{}') > 200
    OR jsonb_typeof(v_item->'spec') IS DISTINCT FROM 'string'
@@ -192,7 +210,7 @@ BEGIN
      WHERE p.item->>'id'=v_item->>'planId' AND p.item->>'supplementId'=v_item->>'supplementId')))
    OR jsonb_typeof(v_item->'date') IS DISTINCT FROM 'string'
    OR (v_item->'date' #>> '{}') !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
-   OR NOT pg_input_is_valid(v_item->'date' #>> '{}', 'date')
+   OR NOT xb_private.xb_supplement_valid_date(v_item->'date' #>> '{}')
    OR jsonb_typeof(v_item->'time') IS DISTINCT FROM 'string'
    OR v_item->>'time' !~ '^([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]$'
    OR (CASE WHEN jsonb_typeof(v_item->'quantity') = 'number' THEN
@@ -208,9 +226,9 @@ BEGIN
    OR jsonb_typeof(v_item->'note') IS DISTINCT FROM 'string'
    OR char_length(v_item->'note' #>> '{}') > 500
    OR jsonb_typeof(v_item->'createdAt') IS DISTINCT FROM 'string'
-   OR NOT pg_input_is_valid(v_item->'createdAt' #>> '{}','timestamptz')
+   OR NOT xb_private.xb_supplement_valid_timestamp(v_item->'createdAt' #>> '{}')
    OR jsonb_typeof(v_item->'updatedAt') IS DISTINCT FROM 'string'
-   OR NOT pg_input_is_valid(v_item->'updatedAt' #>> '{}','timestamptz') THEN
+   OR NOT xb_private.xb_supplement_valid_timestamp(v_item->'updatedAt' #>> '{}') THEN
    RAISE EXCEPTION 'invalid_maternal_supplements_record' USING ERRCODE = '22023';
   END IF;
  END LOOP;

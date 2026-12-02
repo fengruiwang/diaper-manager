@@ -158,6 +158,7 @@ body[data-formal-maternal-only="true"] .wrap .tabs{grid-template-columns:repeat(
 #maternal-health .supp-week td span,#maternal-health .supp-legend span{display:inline-block;border-radius:5px;padding:3px 4px}
 #maternal-health .supp-met{background:#e6f7ef;color:#246d4e}
 #maternal-health .supp-partial{background:#fff3dc;color:#80561b}
+#maternal-health .supp-unknown{background:#f0eef6;color:#625d76;border:1px dashed #aaa3bb}
 #maternal-health .supp-free{background:#eef1fa;color:#475779}
 #maternal-health .supp-empty,#maternal-health .supp-inactive{color:#747e8f}
 #maternal-health #maternalSupplementHistoryPanel .supp-detail{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap}
@@ -748,7 +749,7 @@ body[data-formal-state="ready"] #formalNotice[data-pull-phase="failure"]::before
           </div>
           <h4>最近七天 · 实际服用次数</h4>
           <div class="supp-week-wrap"><table class="supp-week" aria-label="最近七天服用次数"><thead id="maternalSupplementWeekHead"></thead><tbody id="maternalSupplementWeekRows"></tbody></table></div>
-          <p class="fine supp-legend"><span class="supp-met">达标</span> <span class="supp-partial">有记录、未达目标</span> <span class="supp-free">无固定目标</span> <span class="supp-empty">— 无记录</span> <span class="supp-inactive">· 未启用或未创建</span></p>
+          <p class="fine supp-legend"><span class="supp-met">达标</span> <span class="supp-partial">有记录、未达目标</span> <span class="supp-unknown">其他方案有记录、当前目标暂无法判断</span> <span class="supp-free">无固定目标</span> <span class="supp-empty">— 无记录</span> <span class="supp-inactive">· 未启用或未创建</span></p>
           <p class="fine">无记录不代表未服用；仅依据已记录次数统计。</p>
           <div class="supp-heading"><h3 class="section-title">当日方案及统计</h3><span id="maternalSupplementHistoryGoals" class="fine"></span></div>
           <div id="maternalSupplementHistoryPlans"></div>

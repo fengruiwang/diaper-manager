@@ -1,10 +1,12 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const Model=require('../sync/maternal-supplements-model.js');
-const Supplement=require('../sync/maternal-supplements.js');
-const HealthClient=require('../sync/maternal-health-client.js');
-const HealthOps=require('../sync/maternal-health-operations.js');
+const packageTest=require('./helpers/pages-package.cjs');
+const sync=packageTest.r3?packageTest.dir+'/':'../sync/';
+const Model=require(sync+'maternal-supplements-model.js');
+const Supplement=require(sync+'maternal-supplements.js');
+const HealthClient=require(sync+'maternal-health-client.js');
+const HealthOps=require(sync+'maternal-health-operations.js');
 const start='2026-12-02T01:00:00.000Z';
 const at=(day,time='01:00:00')=>'2026-12-'+String(day).padStart(2,'0')+'T'+time+'Z';
 const calcium='default-calcium';
@@ -313,4 +315,57 @@ test('T11-01 original supplement UUID retry survives receipt outage and confirme
  const puts=f.calls.filter(c=>c.name==='xb_put_maternal_supplements'&&c.args.p_request_id===requestId);
  assert.equal(puts.length,2);assert.deepEqual(puts[0].args,puts[1].args);
  f.intercept(null);assert.deepEqual((await f.supp.read()).body,candidate);
+});
+
+test('T11-05A compact only supplement ACK payload and signature, preserve retry and confirmed failure semantics',async()=>{
+ const f=fixture();
+ let baseline=await f.supp.read();assert.equal((await f.supp.initialize(baseline,start)).status,'COMMITTED');
+ const rows=f.indexedDB.databases.get(Supplement.DB_NAME).get('operations');
+ assert.ok([...rows.values()].every(r=>r.status==='acked'&&!('payload' in r)&&!('_signature' in r)&&r.receipt===r.id));
+ baseline=await f.supp.read();const candidate=record(baseline.body,'compact-r',2);
+ const q=await f.supp.queue({baseline,nextBody:candidate});
+ const before=structuredClone(f.indexedDB.databases.get(Supplement.DB_NAME).get('operations').get(q.requestId));
+ f.indexedDB.failNextWrite('put');
+ const confirmed=await f.supp.send();assert.equal(confirmed.status,'COMMITTED_QUEUE_UNVERIFIED');assert.equal(confirmed.revision,2);
+ assert.deepEqual(f.indexedDB.databases.get(Supplement.DB_NAME).get('operations').get(q.requestId),before);
+ assert.equal((await f.reopen().send()).status,'COMMITTED');
+ const ack=f.indexedDB.databases.get(Supplement.DB_NAME).get('operations').get(q.requestId);
+ assert.equal(ack.status,'acked');assert.equal(ack.id,before.id);assert.equal(ack.expectedRevision,before.expectedRevision);
+ assert.equal(ack.receipt,q.requestId);assert.ok(!('payload' in ack)&&!('_signature' in ack));
+ assert.equal((await f.reopen().send()).status,'EMPTY');
+ const h=await f.healthClient.read(A);await f.healthOps.queue({baseline:h,nextBody:healthBody});await f.healthOps.send();
+ const health=[...f.indexedDB.databases.get(HealthOps.DB_NAME).get('operations').values()][0];
+ assert.equal(health.status,'acked');assert.deepEqual(health.payload.nextBody,healthBody);assert.ok(health._signature);
+});
+test('T11-05A 365-day data and representative monthly queue storage measurement',async()=>{
+ const {performance}=require('node:perf_hooks'),begin=performance.now();
+ const {body,end,ids}=require('./helpers/supplement-year.cjs')(Model);
+ const bytes=x=>Buffer.byteLength(JSON.stringify(x),'utf8');
+ assert.equal(body.records.length,2920);assert.equal(body.supplements.length,6);assert.equal(body.plans.length,78);
+ assert.ok(Model.validBody(body));
+ const generatedMs=performance.now()-begin;
+ const f=fixture();let baseline=await f.supp.read();
+ let beforeBytes=0,afterBytes=0;
+ const beginQueue=performance.now();
+ for(let month=1;month<=12;month++){
+  const nextBody={...body,records:body.records.slice(0,Math.round(2920*month/12))};
+  const q=await f.supp.queue({baseline,nextBody});assert.equal(q.status,'QUEUED');
+  const pending=f.indexedDB.databases.get(Supplement.DB_NAME).get('operations').get(q.requestId);
+  // Reconstruct the exact legacy ACK shape from this actual pending row.
+  beforeBytes+=bytes({...pending,status:'acked',receipt:pending.id,error:null});
+  const committed=await f.supp.send();assert.equal(committed.status,'COMMITTED');
+  const row=f.indexedDB.databases.get(Supplement.DB_NAME).get('operations').get(q.requestId);
+  afterBytes+=bytes(row);baseline=committed.document;
+ }
+ assert.deepEqual(baseline.body,body);assert.ok(afterBytes<beforeBytes/100);
+ const queueMs=performance.now()-beginQueue;
+ const opStart=performance.now(),now='2026-12-02T12:00:00Z';
+ let next=Model.addRecord(body,{id:'new-year-record',supplementId:ids[0]},now);
+ next=Model.editRecord(next,'new-year-record',{quantity:1.125,note:'edited'},now);
+ assert.equal(next.records.at(-1).quantity,1.125);
+ next=Model.deleteRecord(next,'new-year-record');assert.deepEqual(next,body);
+ assert.equal(ids.flatMap(id=>Model.recentStatistics(next,id,end)).length,42);
+ console.log('T11-05A_YEAR_METRICS '+JSON.stringify({records:body.records.length,plans:body.plans.length,
+  documentUtf8Bytes:bytes(body),sampleAckRows:12,legacyAckJsonBytes:beforeBytes,compactAckJsonBytes:afterBytes,
+  generatedMs:Math.round(generatedMs),queueMs:Math.round(queueMs),addEditDeleteWeekMs:Math.round(performance.now()-opStart)}));
 });

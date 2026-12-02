@@ -1929,7 +1929,7 @@ if(!stablePackage){
  });
 }
 
-if(!packageTest.dir)test('T11-02 third category routes pull refresh independently and leaves health drafts and save controls intact',async()=>{
+if(!packageTest.dir||packageTest.r3)test('T11-02 third category routes pull refresh independently and leaves health drafts and save controls intact',async()=>{
  let pulls=0,selected=0,contexts=0,active;
  const f=await mountedCategories([first],{supplementsFactory:({doc})=>{
   active=()=>doc.getElementById('maternalSupplementCategory').hidden===false;
@@ -1949,7 +1949,7 @@ if(!packageTest.dir)test('T11-02 third category routes pull refresh independentl
  f.switchScope('new-actor','new-family');assert.equal(contexts,2);
 });
 
-if(!packageTest.dir)test('T11-03 supplement pull refresh also reads health and baby dates, reports partial failures independently',async()=>{
+if(!packageTest.dir||packageTest.r3)test('T11-03 supplement pull refresh also reads health and baby dates, reports partial failures independently',async()=>{
  let pulls=0,dates=0,phase='failure';
  const f=await mountedCategories([first],{refreshBabyDates:async()=>{dates++;return true;},supplementsFactory:({doc})=>({
   active:()=>doc.getElementById('maternalSupplementCategory').hidden===false,

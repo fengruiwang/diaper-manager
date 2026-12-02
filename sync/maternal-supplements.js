@@ -6,7 +6,7 @@ const Model=cjs?require('./maternal-supplements-model.js'):root.XBMaternalSupple
 const Client=cjs?require('./maternal-health-client.js'):root.XBMaternalHealthClient;
 const Operations=cjs?require('./maternal-health-operations.js'):root.XBMaternalHealthOperations;
 const DB_NAME='xiaobao-maternal-supplements-v130';
-const document=Object.freeze({dbName:DB_NAME,validBody:Model.validBody,
+const document=Object.freeze({dbName:DB_NAME,compactSupplementAck:true,validBody:Model.validBody,
  isEmpty:body=>!body.initialized,rpcNames:Object.freeze({
   read:'xb_read_maternal_supplements',put:'xb_put_maternal_supplements',receipt:'xb_check_maternal_supplements_request'})});
 function create(options={}){
