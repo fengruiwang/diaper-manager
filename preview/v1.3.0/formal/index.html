@@ -144,6 +144,25 @@ body[data-formal-maternal-only="true"] .wrap .tabs{grid-template-columns:repeat(
 #maternal-health #maternalSupplementDailyPanel .supp-count{font-size:18px;font-weight:800;color:var(--deep)}
 #maternal-health #maternalSupplementDailyPanel .supp-detail{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap}
 #maternal-health #maternalSupplementDailyPanel .supp-detail p{margin:3px 0}
+#maternal-health #maternalSupplementViewTabs{margin:10px 0}
+#maternal-health #maternalSupplementViewTabs .btn{flex:1}
+#maternal-health .supp-date-nav{align-items:flex-end;flex-wrap:nowrap}
+#maternal-health .supp-date-nav .field{flex:1;min-width:0}
+#maternal-health .supp-date-nav input{width:100%}
+#maternal-health .supp-week-wrap{overflow-x:auto}
+#maternal-health .supp-week{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px}
+#maternal-health .supp-week th:first-child{width:24%;overflow-wrap:anywhere;text-align:left}
+#maternal-health .supp-week th,#maternal-health .supp-week td{padding:4px 1px;text-align:center;border-bottom:1px solid var(--line)}
+#maternal-health .supp-week button{background:transparent;border:0;padding:7px 0;width:100%;color:var(--deep);font-size:11px}
+#maternal-health .supp-week button[aria-pressed="true"]{background:#efedff;border-radius:6px;font-weight:800}
+#maternal-health .supp-week td span,#maternal-health .supp-legend span{display:inline-block;border-radius:5px;padding:3px 4px}
+#maternal-health .supp-met{background:#e6f7ef;color:#246d4e}
+#maternal-health .supp-partial{background:#fff3dc;color:#80561b}
+#maternal-health .supp-free{background:#eef1fa;color:#475779}
+#maternal-health .supp-empty,#maternal-health .supp-inactive{color:#747e8f}
+#maternal-health #maternalSupplementHistoryPanel .supp-detail{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap}
+#maternal-health #maternalSupplementHistoryPanel .supp-detail p{margin:3px 0}
+
 
 @media(max-width:480px){#maternal-health .maternal-category-tabs{width:100%}#maternal-health .maternal-category-tab{flex:1;min-width:0;padding:8px 6px;font-size:13px}}
 
@@ -692,11 +711,11 @@ body[data-formal-state="ready"] #formalNotice[data-pull-phase="failure"]::before
             <button id="maternalSupplementArchive" class="btn ghost sm" type="button" hidden>放弃旧冲突请求</button>
           </div>
         </div>
-        <div id="maternalSupplementDailyPanel" class="card maternal-card">
-          <div class="supp-heading"><h3 class="section-title">今日服用</h3><span id="maternalSupplementTodayDate" class="fine"></span></div>
-          <dl class="maternal-trend-stats"><div><dt>今日记录次数</dt><dd id="maternalSupplementTodayCount">—</dd></div><div><dt>常用补剂次数目标达成</dt><dd id="maternalSupplementTodayGoals">—</dd></div></dl>
-          <div class="maternal-actions"><button id="maternalSupplementHistoryAdd" type="button" class="btn secondary" disabled>自定义记录 / 历史补记</button></div>
-          <form id="maternalSupplementRecordForm" class="supp-editor" novalidate hidden>
+        <div id="maternalSupplementViewTabs" class="maternal-actions" role="group" aria-label="补剂记录视图">
+          <button id="maternalSupplementTodayView" class="btn secondary" type="button" aria-pressed="true">今日记录</button>
+          <button id="maternalSupplementHistoryView" class="btn ghost" type="button" aria-pressed="false">历史统计</button>
+        </div>
+          <form id="maternalSupplementRecordForm" class="card maternal-card supp-editor" novalidate hidden>
             <h3 id="maternalSupplementRecordHeading" class="section-title">自定义服用记录</h3>
             <div class="maternal-fields">
               <label class="field">补剂<select id="maternalSupplementRecordItem" required></select></label>
@@ -712,9 +731,29 @@ body[data-formal-state="ready"] #formalNotice[data-pull-phase="failure"]::before
             <p class="fine" id="maternalSupplementRecordHint"></p>
             <div class="maternal-actions"><button id="maternalSupplementRecordSave" class="btn" type="submit" disabled>保存服用记录</button><button id="maternalSupplementRecordCancel" class="btn ghost" type="button">取消</button></div>
           </form>
+        <div id="maternalSupplementDailyPanel" class="card maternal-card">
+          <div class="supp-heading"><h3 class="section-title">今日服用</h3><span id="maternalSupplementTodayDate" class="fine"></span></div>
+          <dl class="maternal-trend-stats"><div><dt>今日记录次数</dt><dd id="maternalSupplementTodayCount">—</dd></div><div><dt>常用补剂次数目标达成</dt><dd id="maternalSupplementTodayGoals">—</dd></div></dl>
+          <div class="maternal-actions"><button id="maternalSupplementHistoryAdd" type="button" class="btn secondary" disabled>自定义记录 / 历史补记</button></div>
           <section class="supp-group"><h4>每日常用</h4><div id="maternalSupplementTodayDaily"></div></section>
           <details id="maternalSupplementOccasionalDetails" class="supp-group"><summary id="maternalSupplementOccasionalSummary">偶尔服用</summary><div id="maternalSupplementTodayOccasional"></div></details>
           <section class="supp-group"><h4>今日服用明细</h4><div id="maternalSupplementTodayRecords"></div></section>
+        </div>
+        <div id="maternalSupplementHistoryPanel" class="card maternal-card" hidden>
+          <div class="supp-heading"><h3 class="section-title">历史统计</h3><button id="maternalSupplementHistoryToday" class="btn ghost sm" type="button">回到今天</button></div>
+          <div class="maternal-actions supp-date-nav">
+            <button id="maternalSupplementHistoryPrev" type="button" class="btn ghost sm">上一天</button>
+            <label class="field">查询日期<input id="maternalSupplementHistoryDate" type="date"></label>
+            <button id="maternalSupplementHistoryNext" type="button" class="btn ghost sm">下一天</button>
+          </div>
+          <h4>最近七天 · 实际服用次数</h4>
+          <div class="supp-week-wrap"><table class="supp-week" aria-label="最近七天服用次数"><thead id="maternalSupplementWeekHead"></thead><tbody id="maternalSupplementWeekRows"></tbody></table></div>
+          <p class="fine supp-legend"><span class="supp-met">达标</span> <span class="supp-partial">有记录、未达目标</span> <span class="supp-free">无固定目标</span> <span class="supp-empty">— 无记录</span> <span class="supp-inactive">· 未启用或未创建</span></p>
+          <p class="fine">无记录不代表未服用；仅依据已记录次数统计。</p>
+          <div class="supp-heading"><h3 class="section-title">当日方案及统计</h3><span id="maternalSupplementHistoryGoals" class="fine"></span></div>
+          <div id="maternalSupplementHistoryPlans"></div>
+          <div class="supp-heading"><h3 class="section-title">当日服用明细</h3><button id="maternalSupplementHistoryBackfill" type="button" class="btn secondary sm" disabled>补记本日</button></div>
+          <div id="maternalSupplementHistoryRecords"></div>
         </div>
         <div id="maternalSupplementManagePanel" class="card maternal-card" hidden>
           <div class="supp-heading"><h3 class="section-title">补剂管理</h3><div class="maternal-actions"><button id="maternalSupplementAdd" class="btn sm" type="button" disabled>新增补剂</button><button id="maternalSupplementBack" class="btn ghost sm" type="button">返回</button></div></div>

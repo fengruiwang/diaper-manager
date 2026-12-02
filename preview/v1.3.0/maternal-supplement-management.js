@@ -1,4 +1,4 @@
-/* T11-02 management and T11-03 daily intake, shared document lifecycle. */
+/* T11-02–04 supplement management, daily intake and historical views. */
 (function(root){
 'use strict';
 const cjs=typeof module!=='undefined'&&module.exports;
@@ -80,6 +80,7 @@ function mount({doc,host,controller,syncFactory,cloudWritesEnabled=false,now=()=
  let scope=null,baseline=null,busy=false,ready=false,pending=false,conflict=null,queueOK=false;
  let managing=false,editing=null,editingOpen=false;
  let recordOpen=false,recordId=null,minimumRevision=0,confirmedNeedsRead=false;
+ let view='today',historyDate=null;
  const active=()=>!panel.hidden&&doc.getElementById('maternal-health')?.classList.contains('active');
  const current=s=>scope===s&&scopeSame(s,controller.verifiedContext());
  const writable=()=>Boolean(scope&&current(scope)&&service&&ready&&queueOK&&!pending&&!busy&&cloudWritesEnabled&&baseline?.body.initialized);
@@ -115,7 +116,7 @@ function mount({doc,host,controller,syncFactory,cloudWritesEnabled=false,now=()=
   (disabled||!writable()||recordOpen||editingOpen?' disabled':'')+'>'+esc(label)+'</button>';
  function renderDaily(){
   const at=now(),today=Model.beijing(at).date;
-  $('DailyPanel').hidden=managing;
+  $('DailyPanel').hidden=managing||view!=='today';
   $('TodayDate').textContent=today;
   $('HistoryAdd').disabled=!writable()||recordOpen;
   $('RecordForm').hidden=!recordOpen;
@@ -145,17 +146,78 @@ function mount({doc,host,controller,syncFactory,cloudWritesEnabled=false,now=()=
    return '<article class="supp-row"><strong>'+esc(s.name)+'</strong><p class="fine">'+esc(describe(p))+'</p><p class="supp-count">'+esc(count+old)+'</p>'+
     '<p>'+esc(stats.hasRecords?'今日数量：'+summary:'今日尚未记录')+'</p>'+
     (target?'<p class="fine">'+esc(target)+'</p>':'')+'<p class="fine">'+esc(lastText)+'</p>'+
-    '<div class="maternal-actions">'+recordButton('quick',s.id,p?.defaultQuantity!=null?'记录一次（'+amount(p.defaultQuantity,p.unit)+'）':'记录一次')+
+    '<div class="maternal-actions">'+recordButton('quick',s.id,p?.defaultQuantity!=null?'记录一次（'+amount(p.defaultQuantity,p.unit)+'）':'记录一次',false,' data-plan-id="'+esc(p?.id??'')+'"')+
     recordButton('custom',s.id,'自定义记录')+recordButton('undo',s.id,'撤销最近一次',!stats.latest,' data-record-id="'+esc(stats.latest?.id??'')+'"')+'</div></article>';
   }
   $('TodayDaily').innerHTML=groups.daily.map(card).join('')||'<p class="fine">暂无每日常用补剂</p>';
   $('TodayOccasional').innerHTML=groups.occasional.map(card).join('')||'<p class="fine">暂无偶尔服用补剂</p>';
-  $('TodayRecords').innerHTML=records.map(r=>{
-   const s=body.supplements.find(s=>s.id===r.supplementId);
+  $('TodayRecords').innerHTML=recordDetails(body,records,'今日尚未记录');
+ }
+ function recordDetails(body,records,empty,history=false){
+  return records.map(r=>{
+   const s=body.supplements.find(s=>s.id===r.supplementId),p=body.plans.find(p=>p.id===r.planId);
+   const planHint=history?'<p class="fine">'+esc(p?'原方案：'+p.effectiveDate+' · '+categoryLabel(p.category)+'；'+describe(p):'无关联历史方案')+'</p>':'';
    return '<article class="supp-row supp-detail"><div><strong>'+esc(r.time+' '+s.name+' · '+amount(r.quantity,r.unit))+'</strong>'+
-    (product(r)?'<p class="fine">'+esc(product(r))+'</p>':'')+(r.note?'<p class="fine">'+esc(r.note)+'</p>':'')+
+    (product(r)?'<p class="fine">'+esc(product(r))+'</p>':'')+(r.note?'<p class="fine">'+esc(r.note)+'</p>':'')+planHint+
     '</div><div class="maternal-actions">'+recordButton('edit-record',r.id,'编辑')+recordButton('delete-record',r.id,'删除')+'</div></article>';
-  }).join('')||'<p class="fine">今日尚未记录</p>';
+  }).join('')||'<p class="fine">'+esc(empty)+'</p>';
+ }
+ function historyRows(body,days){
+  return Model.listSupplements(body,days.at(-1)).filter(s=>days.some(day=>
+   Model.planAt(body,s.id,day)||Model.enabledAt(body,s.id,day)||Model.recordsAt(body,s.id,day).length));
+ }
+ function historyCell(s){
+  if(!s.hasRecords)return s.enabled?['empty','—','无记录']:['inactive','·','未启用或未创建，无记录'];
+  if(s.countTarget===null)return ['free',String(s.actualCount),'无固定目标'];
+  return s.countComplete===true?['met',String(s.actualCount),'达到次数目标']:['partial',String(s.actualCount),'有记录，当前方案次数尚未达到目标'];
+ }
+ function renderHistory(){
+  const today=Model.beijing(now()).date;
+  if(!historyDate||historyDate>today)historyDate=today;
+  $('ViewTabs').hidden=managing;
+  $('TodayView').className='btn '+(view==='today'?'secondary':'ghost');
+  $('HistoryView').className='btn '+(view==='history'?'secondary':'ghost');
+  $('TodayView').setAttribute?.('aria-pressed',String(view==='today'));
+  $('HistoryView').setAttribute?.('aria-pressed',String(view==='history'));
+  for(const key of ['TodayView','HistoryView','HistoryDate','HistoryPrev','HistoryNext','HistoryToday'])
+   $(key).disabled=busy||recordOpen;
+  $('HistoryNext').disabled=busy||recordOpen||historyDate>=today;
+  $('HistoryToday').disabled=busy||recordOpen||historyDate===today;
+  $('HistoryPanel').hidden=managing||view!=='history';
+  $('HistoryDate').value=historyDate;$('HistoryDate').max=today;
+  $('HistoryBackfill').disabled=!writable()||recordOpen;
+  const body=baseline?.body.initialized?baseline.body:null;
+  if(!body){
+   $('WeekHead').innerHTML=$('WeekRows').innerHTML=$('HistoryPlans').innerHTML=$('HistoryRecords').innerHTML='';
+   $('HistoryGoals').textContent='';return;
+  }
+  const days=Array.from({length:7},(_,i)=>Model.addDays(historyDate,i-6));
+  $('WeekHead').innerHTML='<tr><th scope="col">补剂</th>'+days.map(day=>'<th scope="col"><button type="button" data-history-day="'+day+'" aria-label="'+day+'" aria-pressed="'+(day===historyDate)+'"'+(busy||recordOpen?' disabled':'')+'>'+day.slice(5)+'</button></th>').join('')+'</tr>';
+  const rows=historyRows(body,days);
+  $('WeekRows').innerHTML=rows.map(s=>'<tr><th scope="row">'+esc(s.name)+'</th>'+
+   Model.recentStatistics(body,s.id,historyDate).map(stats=>{
+    const [style,value,label]=historyCell(stats);
+    return '<td><span class="supp-'+style+'" title="'+esc(label)+'" aria-label="'+esc(value+'，'+label)+'">'+value+'</span></td>';
+   }).join('')+'</tr>').join('')||'<tr><td colspan="8">该期间暂无补剂配置或记录</td></tr>';
+  const selected=historyRows(body,[historyDate]).map(s=>({s,stats:Model.dayStatistics(body,s.id,historyDate),p:Model.planAt(body,s.id,historyDate)}));
+  const goals=selected.filter(({stats})=>stats.countTarget!==null);
+  $('HistoryGoals').textContent=goals.length?'次数目标达成 '+goals.filter(({stats})=>stats.countComplete===true).length+' / '+goals.length:'未设置次数目标';
+  $('HistoryPlans').innerHTML=selected.map(({s,stats,p})=>{
+   const qty=stats.quantities.map(q=>[product(q),q.quantity===null?(q.knownQuantity===null?'数量未记录':amount(q.knownQuantity,q.unit)+'（部分数量未记录）'):amount(q.quantity,q.unit)].filter(Boolean).join('：')).join('；');
+   const count=stats.actualCount+' 次'+(stats.countTarget===null?'':' · 当前方案 '+stats.planCount+' / '+stats.countTarget+' 次')+(stats.otherCount?'（其他方案 '+stats.otherCount+' 次）':'');
+   const target=stats.quantityTarget===null?'计划数量未设置或不适用':'计划数量 '+amount(stats.quantityTarget,p.unit)+' · '+(stats.quantityComplete===null?'无法比较':stats.quantityComplete?'已记录数量达到目标':'已记录数量尚未达到目标');
+   const plan=p?'方案 '+p.effectiveDate+' 生效 · '+categoryLabel(p.category)+'；'+describe(p):'该日无适用方案';
+   return '<article class="supp-row"><strong>'+esc(s.name)+' · '+(stats.enabled?'已启用':'未启用')+'</strong><p class="fine">'+esc(plan)+'</p><p>'+esc(count)+'</p><p>'+esc(stats.hasRecords?'实际数量：'+qty:'当日无记录')+'</p><p class="fine">'+esc(target)+'</p></article>';
+  }).join('')||'<p class="fine">该日暂无补剂配置或记录</p>';
+  $('HistoryRecords').innerHTML=recordDetails(body,Model.recordsAt(body,null,historyDate),'当日无记录',true);
+ }
+ function chooseHistory(day){
+  if(busy||recordOpen)return;
+  const today=Model.beijing(now()).date;
+  try{if(!day||day>today||Model.addDays(day,0)!==day)throw Error();historyDate=day;}
+  catch(_){message('请选择有效历史日期，不可选择未来日期。');}
+  render();
+
  }
  function resetRecord(){
   recordOpen=false;recordId=null;
@@ -171,14 +233,14 @@ function mount({doc,host,controller,syncFactory,cloudWritesEnabled=false,now=()=
    $('RecordHint').textContent=p?'使用 '+p.effectiveDate+' 生效的历史方案，可修改实际服用信息。':'该日期无适用方案，可手工填写实际信息。';
   }catch(_){$('RecordHint').textContent='请选择有效的服用日期。';}
  }
- function openRecord(supplementId,record=null){
+ function openRecord(supplementId,record=null,selectedDate=null){
   if(!writable()||managing)return;
   const local=Model.beijing(now()),body=baseline.body;
   recordOpen=true;recordId=record?.id??null;
   $('RecordHeading').textContent=record?'编辑服用记录':'自定义记录 / 历史补记';
   $('RecordItem').innerHTML=Model.listSupplements(body,local.date).map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name+(s.enabled?'':'（已停用）'))+'</option>').join('');
   $('RecordItem').value=record?.supplementId??supplementId??Model.listSupplements(body,local.date).find(s=>s.enabled)?.id??body.supplements[0]?.id??'';
-  $('RecordDate').value=record?.date??local.date;$('RecordTime').value=record?.time??local.time;
+  $('RecordDate').value=record?.date??selectedDate??local.date;$('RecordTime').value=record?.time??local.time;
   $('RecordNote').value=record?.note??'';
   if(record){
    $('RecordQuantity').value=record.quantity??'';$('RecordUnit').value=record.unit??'';
@@ -194,6 +256,7 @@ function mount({doc,host,controller,syncFactory,cloudWritesEnabled=false,now=()=
   let time=$('RecordTime').value;
   if(/^\d{2}:\d{2}$/.test(time))time+=':00';
   if(!date||date>local.date||!time)throw Error('请选择实际服用日期及时间，不可记录未来日期。');
+  if(date===local.date&&time>local.time)throw Error('实际服用时间不能晚于当前北京时间。');
   return {date,time,quantity:raw?Number(raw):null,unit:$('RecordUnit').value.trim()||null,
    brand:$('RecordBrand').value.trim(),spec:$('RecordSpec').value.trim(),note:$('RecordNote').value};
  }
@@ -229,7 +292,7 @@ function mount({doc,host,controller,syncFactory,cloudWritesEnabled=false,now=()=
      button(s.enabled?'disable':'enable',s.enabled?'停用':'重新启用')+'</div></article>';
    }).join(''):'<p class="fine">暂无补剂</p>';
   }
-  renderDaily();
+  renderDaily();renderHistory();
  }
  function resetEditor(){
   editing=null;editingOpen=false;form.hidden=true;
@@ -315,7 +378,7 @@ function mount({doc,host,controller,syncFactory,cloudWritesEnabled=false,now=()=
  function setContext(next){
   if(!scope&&!next||scopeSame(scope,next))return;
   scope=next?{...next}:null;
-  baseline=null;busy=ready=pending=queueOK=false;conflict=null;managing=false;minimumRevision=0;confirmedNeedsRead=false;resetEditor();resetRecord();$('OccasionalDetails').open=false;
+  baseline=null;busy=ready=pending=queueOK=false;conflict=null;managing=false;view='today';historyDate=null;minimumRevision=0;confirmedNeedsRead=false;resetEditor();resetRecord();$('OccasionalDetails').open=false;
   message(next?'尚未读取家庭补剂配置。':'等待家庭账号验证完成。');render();
   if(scope&&active())void refresh();
  }
@@ -340,6 +403,17 @@ function mount({doc,host,controller,syncFactory,cloudWritesEnabled=false,now=()=
    void save(next);
   }catch(_){message('补剂配置已变化，请下拉刷新。');}
  });
+ $('TodayView').addEventListener('click',()=>{if(!busy&&!recordOpen){view='today';render();}});
+ $('HistoryView').addEventListener('click',()=>{if(!busy&&!recordOpen){view='history';historyDate=Model.beijing(now()).date;render();}});
+ $('HistoryDate').addEventListener('change',()=>chooseHistory($('HistoryDate').value));
+ $('HistoryPrev').addEventListener('click',()=>chooseHistory(Model.addDays(historyDate,-1)));
+ $('HistoryNext').addEventListener('click',()=>chooseHistory(Model.addDays(historyDate,1)));
+ $('HistoryToday').addEventListener('click',()=>chooseHistory(Model.beijing(now()).date));
+ $('WeekHead').addEventListener('click',event=>{
+  const button=event.target?.closest?.('[data-history-day]');
+  if(button&&!button.disabled)chooseHistory(button.dataset.historyDay);
+ });
+ $('HistoryBackfill').addEventListener('click',()=>openRecord(null,null,historyDate));
  $('HistoryAdd').addEventListener('click',()=>openRecord(null));
  $('RecordCancel').addEventListener('click',()=>{if(!busy){resetRecord();render();}});
  $('RecordDate').addEventListener('change',fillRecordPlan);
@@ -353,28 +427,33 @@ function mount({doc,host,controller,syncFactory,cloudWritesEnabled=false,now=()=
    void save(next,'服用记录');
   }catch(error){message(error.message.startsWith('supplements:')?'请检查实际服用日期、时间、数量及补剂。':error.message);}
  });
- $('DailyPanel').addEventListener('click',event=>{
+ function intake(event,history=false){
   const button=event.target?.closest?.('[data-intake-action]');
   if(!button||button.disabled||!writable()||recordOpen||managing)return;
   const {intakeAction:action,intakeId:id,recordId:shownRecordId}=button.dataset;
-  const at=now(),today=Model.beijing(at).date,body=baseline.body;
+  const at=now(),today=Model.beijing(at).date,body=baseline.body,day=history?historyDate:today;
   try{
    if(action==='quick'){
     if(!Model.enabledAt(body,id,today)){render();message('该补剂当前已停用，请使用历史补记。');return;}
+    const effective=Model.planAt(body,id,today);
+    if(button.dataset.planId!==(effective?.id??'')){render();message('服用方案已变化，请核对更新后的数量，再点击记录。');return;}
     void save(Model.addRecord(body,{id:uuid(host),supplementId:id},at),'服用记录');
    }else if(action==='custom')openRecord(id);
    else if(action==='edit-record'){
-    const record=body.records.find(r=>r.id===id&&r.date===today);
+    const record=body.records.find(r=>r.id===id&&r.date===day);
     if(record)openRecord(record.supplementId,record);else render();
    }else if(action==='undo'||action==='delete-record'){
-    const record=action==='undo'?Model.recordsAt(body,id,today)[0]:body.records.find(r=>r.id===id&&r.date===today);
+    const record=action==='undo'?Model.recordsAt(body,id,today)[0]:body.records.find(r=>r.id===id&&r.date===day);
     if(!record||(action==='undo'&&record.id!==shownRecordId)){render();message('今日记录已变化，请核对后再操作。');return;}
     const name=body.supplements.find(s=>s.id===record.supplementId)?.name;
     if(!doc.defaultView?.confirm('确定删除 '+record.date+' '+record.time+' '+name+' 的服用记录？'))return;
     if(writable())void save(Model.deleteRecord(body,record.id),'服用记录');
    }
   }catch(_){message('服用记录操作未完成，请核对后重试。');}
- });
+ }
+ $('DailyPanel').addEventListener('click',event=>intake(event));
+ $('HistoryPanel').addEventListener('click',event=>intake(event,true));
+ doc.addEventListener?.('visibilitychange',()=>{if(!doc.hidden&&active())render();});
  $('Recover').addEventListener('click',()=>run(async s=>{
   const result=await service.send();if(!current(s))return;
   const confirmed=acknowledge(result);

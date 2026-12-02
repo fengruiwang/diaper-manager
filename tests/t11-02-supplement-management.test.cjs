@@ -64,8 +64,9 @@ function fixture({body=Model.emptyBody(),readStatus='READ_VERIFIED',initConflict
    classList:{contains:()=>true},querySelectorAll:()=>[],focus(){},addEventListener(k,fn){this.handlers[k]=fn;}};
  }
  const $=key=>{if(!nodes.has(key))nodes.set(key,el(key));return nodes.get(key);};
+ const docEvents={};
  const doc={getElementById:key=>key==='maternal-health'?{classList:{contains:()=>true}}:$(key.replace('maternalSupplement','')),
-  defaultView:{confirm:()=>true}};
+  defaultView:{confirm:()=>true},addEventListener:(name,fn)=>{docEvents[name]=fn;}};
  $('Category').hidden=true;
  const snapshot=()=>({status:'READ_VERIFIED',...context,revision,body:structuredClone(currentBody)});
  const service={
@@ -89,8 +90,15 @@ function fixture({body=Model.emptyBody(),readStatus='READ_VERIFIED',initConflict
  panel.setContext(context);
  const click=key=>$(key).handlers.click();
  const action=(suppAction,suppId)=>$('ManagePanel').handlers.click({target:{closest:()=>({dataset:{suppAction,suppId},disabled:false})}});
- const intake=(intakeAction,intakeId,recordId)=>$('DailyPanel').handlers.click({target:{closest:()=>({dataset:{intakeAction,intakeId,recordId},disabled:false})}});
+ const intake=(intakeAction,intakeId,recordId,history=false)=>{
+  const markup=$('TodayDaily').innerHTML+$('TodayOccasional').innerHTML;
+  const planId=intakeAction==='quick'?Array.from(markup.matchAll(/data-intake-action="quick" data-intake-id="([^"]+)" data-plan-id="([^"]*)"/g)).find(m=>m[1]===intakeId)?.[2]:undefined;
+  return $(history?'HistoryPanel':'DailyPanel').handlers.click({target:{closest:()=>({dataset:{intakeAction,intakeId,recordId,planId},disabled:false})}});
+ };
  return {$,panel,calls,writes,click,action,intake,
+  chooseDate(day){$('HistoryDate').value=day;$('HistoryDate').handlers.change();},
+  chooseWeek(day){$('WeekHead').handlers.click({target:{closest:()=>({dataset:{historyDay:day}})}});},
+  resume(){docEvents.visibilitychange();},
   async submitRecord(){$('RecordForm').handlers.submit({preventDefault(){}});await tick();},
   setClock(value){clock=value;},setSaveHook(fn){saveHook=fn;},snapshot,
   async enter(){$('Category').hidden=false;panel.onSelect();await tick();},
@@ -245,4 +253,82 @@ test('T11-03 confirmed revision floor survives failed and stale reads; refresh r
  f.intake('custom',id);f.$('RecordNote').value='上一家庭';
  f.switchTo({...f.context,familyId:'other'},initialized());await tick();
  assert.equal(f.$('RecordForm').hidden,true);assert.equal(f.$('RecordNote').value,'');assert.equal(f.$('TodayCount').textContent,'0');
+});
+
+test('T11-04 history date navigation and rolling week preserve historical plans and classify cells',async()=>{
+ const earlier='2026-11-27T01:00:00Z';
+ let body=Model.initialize(Model.emptyBody(),earlier);
+ body=Model.setPlan(body,id,{brand:'旧品牌',spec:'旧规格',targetCount:2,defaultQuantity:1,unit:'片'},{id:'old-plan',when:'today',now:earlier});
+ body=Model.addRecord(body,{id:'first-old',supplementId:id,time:'08:00:00'},earlier);
+ body=Model.addRecord(body,{id:'second-old',supplementId:id,time:'08:30:00'},earlier);
+ body=Model.addRecord(body,{id:'partial',supplementId:id,date:'2026-11-28',time:'08:30:00'},now);
+ body=Model.setEnabled(body,id,false,'2026-11-29T01:00:00Z');
+ body=Model.setEnabled(body,id,true,'2026-11-30T01:00:00Z');
+ body=Model.setPlan(body,id,{brand:'新品牌',spec:'新规格',category:'occasional',targetCount:1,defaultQuantity:2,unit:'粒'},{id:'new-plan',when:'today',now:'2026-12-01T01:00:00Z'});
+ body=Model.addRecord(body,{id:'new-record',supplementId:id,date:'2026-12-01',time:'08:00:00'},now);
+ const f=fixture({body});await f.enter();const reads=f.calls.length;
+ assert.equal(f.$('DailyPanel').hidden,false);f.click('HistoryView');
+ assert.equal(f.$('DailyPanel').hidden,true);assert.equal(f.$('HistoryPanel').hidden,false);
+ assert.equal(f.$('HistoryDate').value,day);assert.equal(f.$('HistoryNext').disabled,true);
+ assert.match(f.$('WeekHead').innerHTML,/2026-11-26.*2026-12-02/s);
+ const row=f.$('WeekRows').innerHTML.match(/<tr><th scope="row">钙剂<\/th>(.*?)<\/tr>/s)[1];
+ assert.deepEqual([...row.matchAll(/class="supp-([^"]+)"/g)].map(m=>m[1]),['inactive','met','partial','inactive','empty','free','empty']);
+ f.chooseWeek('2026-11-27');assert.equal(f.$('HistoryDate').value,'2026-11-27');
+ assert.match(f.$('HistoryPlans').innerHTML,/旧品牌 · 旧规格.*每日 2 次.*2片/s);
+ assert.match(f.$('HistoryGoals').textContent,/1 \/ 1/);
+ assert.match(f.$('HistoryRecords').innerHTML,/08:30:00.*08:00:00/s);
+ assert.doesNotMatch(f.$('HistoryPlans').innerHTML,/新品牌/);
+ f.click('HistoryPrev');assert.equal(f.$('HistoryDate').value,'2026-11-26');
+ f.click('HistoryNext');assert.equal(f.$('HistoryDate').value,'2026-11-27');
+ f.chooseDate('2026-10-01');assert.match(f.$('WeekRows').innerHTML,/暂无补剂配置或记录/);
+ f.chooseDate('2026-12-03');assert.equal(f.$('HistoryDate').value,'2026-10-01');assert.match(f.$('Status').textContent,/未来日期/);
+ f.click('HistoryToday');assert.equal(f.$('HistoryDate').value,day);
+ assert.equal(f.calls.length,reads);f.click('TodayView');assert.equal(f.$('DailyPanel').hidden,false);
+});
+test('T11-04 selected history edits deletes and backfills shared form without changing selected date',async()=>{
+ let body=Model.initialize(Model.emptyBody(),'2026-11-27T01:00:00Z');
+ body=Model.setPlan(body,id,{brand:'历史产品',spec:'A',defaultQuantity:1,unit:'片',targetCount:2},{id:'old-plan',when:'today',now:'2026-11-27T01:00:00Z'});
+ body=Model.addRecord(body,{id:'old',supplementId:id,date:'2026-11-28',time:'08:00:00'},now);
+ body=Model.setPlan(body,id,{brand:'当日新产品',spec:'B',defaultQuantity:2,unit:'粒',targetCount:1},{id:'same-day-plan',when:'today',now:'2026-11-28T02:00:00Z'});
+ body=Model.addRecord(body,{id:'new',supplementId:id,date:'2026-11-28',time:'12:00:00'},now);
+ body=Model.setEnabled(body,id,false,now);
+ const f=fixture({body});await f.enter();f.click('HistoryView');f.chooseDate('2026-11-28');
+ assert.match(f.$('HistoryPlans').innerHTML,/2 次 · 当前方案 1 \/ 1 次（其他方案 1 次）/);
+ assert.match(f.$('HistoryPlans').innerHTML,/当日新产品 · B：2粒；历史产品 · A：1片/);
+ assert.match(f.$('HistoryRecords').innerHTML,/原方案：2026-11-27.*历史产品/s);
+ f.intake('edit-record','old',undefined,true);
+ assert.equal(f.$('RecordForm').hidden,false);assert.equal(f.$('RecordBrand').value,'历史产品');
+ f.$('RecordNote').value='历史编辑';await f.submitRecord();
+ assert.equal(f.body.records.find(r=>r.id==='old').planId,'old-plan');
+ assert.equal(f.$('HistoryDate').value,'2026-11-28');assert.match(f.$('HistoryRecords').innerHTML,/历史编辑/);
+ f.intake('delete-record','new',undefined,true);await tick();
+ assert.equal(f.body.records.length,1);assert.equal(f.$('HistoryDate').value,'2026-11-28');
+ assert.match(f.$('HistoryPlans').innerHTML,/1 次 · 当前方案 0 \/ 1 次（其他方案 1 次）/);
+ f.click('HistoryBackfill');f.$('RecordItem').value=id;f.$('RecordItem').handlers.change();
+ assert.equal(f.$('RecordDate').value,'2026-11-28');assert.equal(f.$('RecordBrand').value,'当日新产品');
+ await f.submitRecord();assert.equal(f.body.records.length,2);assert.equal(f.$('HistoryDate').value,'2026-11-28');
+ assert.equal(f.body.records.at(-1).planId,'same-day-plan');assert.match(f.$('HistoryGoals').textContent,/1 \/ 1/);
+ await f.refresh();assert.equal(f.$('HistoryDate').value,'2026-11-28');assert.equal(f.calls.includes('send'),false);
+ f.switchTo({...f.context,actorUid:'b',familyId:'other'},initialized());await tick();
+ assert.equal(f.$('HistoryPanel').hidden,true);assert.equal(f.$('HistoryDate').value,day);assert.doesNotMatch(f.$('HistoryRecords').innerHTML,/历史编辑/);
+});
+test('T11-04 stale quick button at Beijing midnight refreshes plan before writing; resume updates display',async()=>{
+ let body=configured();
+ body=Model.setPlan(body,id,{defaultQuantity:3,unit:'粒'},{id:'next-day',when:'tomorrow',now});
+ const f=fixture({body});await f.enter();
+ assert.match(f.$('TodayDaily').innerHTML,/记录一次（2片）/);
+ f.setClock('2026-12-02T16:00:00Z');f.intake('quick',id);await tick();
+ assert.equal(f.writes.length,0);assert.match(f.$('Status').textContent,/方案已变化/);
+ assert.match(f.$('TodayDaily').innerHTML,/记录一次（3粒）/);
+ f.intake('quick',id);await tick();assert.equal(f.body.records[0].quantity,3);assert.equal(f.body.records[0].date,'2026-12-03');
+ f.setClock('2026-12-03T16:00:00Z');f.resume();assert.equal(f.$('TodayDate').textContent,'2026-12-04');assert.equal(f.$('TodayCount').textContent,'0');
+});
+test('T11-04 custom and edit reject future Beijing time but accept present and previous day',async()=>{
+ const f=fixture({body:configured()});await f.enter();
+ f.intake('custom',id);f.$('RecordTime').value='09:00:01';await f.submitRecord();
+ assert.equal(f.writes.length,0);assert.match(f.$('Status').textContent,/晚于当前北京时间/);
+ f.$('RecordTime').value='09:00';await f.submitRecord();assert.equal(f.writes.length,1);
+ f.intake('edit-record',f.body.records[0].id);f.$('RecordTime').value='23:00';await f.submitRecord();
+ assert.equal(f.writes.length,1);assert.match(f.$('Status').textContent,/晚于当前北京时间/);
+ f.$('RecordDate').value='2026-12-01';await f.submitRecord();assert.equal(f.writes.length,2);assert.equal(f.body.records[0].time,'23:00:00');
 });
