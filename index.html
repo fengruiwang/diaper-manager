@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="apple-mobile-web-app-title" content="小宝管家" />
 <title>小宝管家 V1.3.0 · 家庭云端管理</title>
-<meta name="xiaobao-pages-candidate-source" content="9ddd8af51863a12d1f781c0bc98a2b8468e56a51" />
+<meta name="xiaobao-pages-candidate-source" content="e072a18e91ff438256ec14bb842636692369a6b5" />
 
 
 <style>
@@ -143,6 +143,45 @@ body[data-formal-maternal-only="true"] .wrap .tabs{grid-template-columns:repeat(
 #maternal-health .maternal-category-tab{flex:0 0 auto;padding:8px 16px;min-width:112px;min-height:44px;border:0;border-radius:9px;background:transparent;color:#515c71;font:inherit;font-weight:750;white-space:nowrap}
 #maternal-health .maternal-category-tab[aria-selected="true"]{background:var(--deep);color:#fff}
 #maternal-health .maternal-category-tab:focus-visible{outline-offset:-3px;outline-color:currentColor}
+#maternal-health #maternalSupplementCategory .supp-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+#maternal-health #maternalSupplementCategory .supp-heading h3{margin:0}
+#maternal-health #maternalSupplementCategory .supp-group{margin-top:16px}
+#maternal-health #maternalSupplementCategory .supp-group h4{font-size:13px;color:var(--muted);margin:0 0 8px}
+#maternal-health #maternalSupplementCategory .supp-row{border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0;background:#fff;overflow-wrap:anywhere}
+#maternal-health #maternalSupplementCategory .supp-row p{margin:5px 0}
+#maternal-health #maternalSupplementCategory .supp-future{font-size:12px;color:var(--deep);background:#f4f2ff;padding:7px 9px;border-radius:8px}
+#maternal-health #maternalSupplementCategory .supp-editor{border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
+#maternal-health #maternalSupplementCategory .maternal-sync-line{margin:8px 0}
+#maternal-health #maternalSupplementCategory .supp-row .maternal-actions{flex-wrap:wrap}
+#maternal-health #maternalSupplementDailyPanel .supp-row .btn{min-height:44px}
+#maternal-health #maternalSupplementDailyPanel .supp-quick{flex:1;min-width:115px}
+#maternal-health #maternalSupplementDailyPanel summary{cursor:pointer;padding:10px 0;font-weight:700;color:var(--deep)}
+#maternal-health #maternalSupplementDailyPanel .supp-count{font-size:18px;font-weight:800;color:var(--deep)}
+#maternal-health #maternalSupplementDailyPanel .supp-detail{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#maternal-health #maternalSupplementDailyPanel .supp-detail p{margin:3px 0}
+#maternal-health #maternalSupplementViewTabs{margin:10px 0}
+#maternal-health #maternalSupplementViewTabs .btn{flex:1}
+#maternal-health .supp-date-nav{align-items:flex-end;flex-wrap:nowrap}
+#maternal-health .supp-date-nav .field{flex:1;min-width:0}
+#maternal-health .supp-date-nav input{width:100%}
+#maternal-health .supp-week-wrap{overflow-x:auto}
+#maternal-health .supp-week{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px}
+#maternal-health .supp-week th:first-child{width:24%;overflow-wrap:anywhere;text-align:left}
+#maternal-health .supp-week th,#maternal-health .supp-week td{padding:4px 1px;text-align:center;border-bottom:1px solid var(--line)}
+#maternal-health .supp-week button{background:transparent;border:0;padding:7px 0;width:100%;color:var(--deep);font-size:11px}
+#maternal-health .supp-week button[aria-pressed="true"]{background:#efedff;border-radius:6px;font-weight:800}
+#maternal-health .supp-week td span,#maternal-health .supp-legend span{display:inline-block;border-radius:5px;padding:3px 4px}
+#maternal-health .supp-met{background:#e6f7ef;color:#246d4e}
+#maternal-health .supp-partial{background:#fff3dc;color:#80561b}
+#maternal-health .supp-unknown{background:#f0eef6;color:#625d76;border:1px dashed #aaa3bb}
+#maternal-health .supp-free{background:#eef1fa;color:#475779}
+#maternal-health .supp-empty,#maternal-health .supp-inactive{color:#747e8f}
+#maternal-health #maternalSupplementHistoryPanel .supp-detail{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap}
+#maternal-health #maternalSupplementHistoryPanel .supp-detail p{margin:3px 0}
+
+
+@media(max-width:480px){#maternal-health .maternal-category-tabs{width:100%}#maternal-health .maternal-category-tab{flex:1;min-width:0;padding:8px 6px;font-size:13px}}
+
 #maternal-health .maternal-card{min-width:0;padding:18px}
 #maternal-health .maternal-wide-card{margin-bottom:14px}
 #maternal-health .maternal-card h3{font-size:16px;margin:0 0 12px}
@@ -565,6 +604,7 @@ body[data-formal-state="ready"] #formalNotice[data-pull-phase="failure"]::before
       <div id="maternalCategoryTabs" class="maternal-category-tabs" role="tablist" aria-label="妈妈健康分类">
         <button id="maternalWeightTab" class="maternal-category-tab" type="button" role="tab" data-maternal-category="weight" aria-controls="maternalWeightCategory" aria-selected="true" tabindex="0">体重记录</button>
         <button id="maternalBowelTab" class="maternal-category-tab" type="button" role="tab" data-maternal-category="bowel" aria-controls="maternalBowelCategory" aria-selected="false" tabindex="-1">排便记录</button>
+        <button id="maternalSupplementTab" class="maternal-category-tab" type="button" role="tab" data-maternal-category="supplement" aria-controls="maternalSupplementCategory" aria-selected="false" tabindex="-1">补剂记录</button>
       </div>
       <div id="maternalWeightCategory" role="tabpanel" aria-labelledby="maternalWeightTab">
         <div class="card maternal-card maternal-wide-card">
@@ -684,6 +724,85 @@ body[data-formal-state="ready"] #formalNotice[data-pull-phase="failure"]::before
             <div id="maternalConstipationEmpty" class="empty">尚未读取云端排便记录。</div>
             <ul id="maternalConstipationHistory" aria-label="排便历史记录"></ul>
           </div>
+        </div>
+      </div>
+      <div id="maternalSupplementCategory" role="tabpanel" aria-labelledby="maternalSupplementTab" hidden>
+        <div class="card maternal-card">
+          <div class="supp-heading"><h3 class="section-title">补剂记录</h3><button id="maternalSupplementManage" class="btn secondary sm" type="button" disabled>补剂管理</button></div>
+          <p class="maternal-sync-line" id="maternalSupplementStatus" role="status" aria-live="polite">尚未读取家庭补剂配置。</p>
+          <div id="maternalSupplementRecovery" class="maternal-actions" hidden>
+            <button id="maternalSupplementRecover" class="btn secondary sm" type="button" hidden>核验并继续原保存</button>
+            <button id="maternalSupplementAbandon" class="btn ghost sm" type="button" hidden>放弃本次保存，恢复使用</button>
+            <button id="maternalSupplementArchive" class="btn ghost sm" type="button" hidden>放弃旧冲突请求</button>
+          </div>
+        </div>
+        <div id="maternalSupplementViewTabs" class="maternal-actions" role="group" aria-label="补剂记录视图">
+          <button id="maternalSupplementTodayView" class="btn secondary" type="button" aria-pressed="true">今日记录</button>
+          <button id="maternalSupplementHistoryView" class="btn ghost" type="button" aria-pressed="false">历史统计</button>
+        </div>
+          <form id="maternalSupplementRecordForm" class="card maternal-card supp-editor" novalidate hidden>
+            <h3 id="maternalSupplementRecordHeading" class="section-title">自定义服用记录</h3>
+            <div class="maternal-fields">
+              <label class="field">补剂<select id="maternalSupplementRecordItem" required></select></label>
+              <label class="field">服用日期<input id="maternalSupplementRecordDate" type="date" required></label>
+              <label class="field">服用时间<input id="maternalSupplementRecordTime" type="time" step="1" required></label>
+              <label class="field">实际数量<input id="maternalSupplementRecordQuantity" type="number" min="0.001" max="1000000" step="0.001" inputmode="decimal" placeholder="可留空"></label>
+              <label class="field">实际单位<input id="maternalSupplementRecordUnit" list="maternalSupplementRecordUnits" maxlength="40" placeholder="无单位 / 自定义"></label>
+              <datalist id="maternalSupplementRecordUnits"><option value="片"><option value="粒"><option value="颗"><option value="袋"><option value="包"><option value="支"><option value="滴"><option value="勺"><option value="ml"><option value="g"><option value="mg"></datalist>
+              <label class="field">品牌或产品名称<input id="maternalSupplementRecordBrand" maxlength="200"></label>
+              <label class="field">产品规格<input id="maternalSupplementRecordSpec" maxlength="200"></label>
+              <label class="field maternal-field-wide">备注<textarea id="maternalSupplementRecordNote" rows="2" maxlength="500"></textarea></label>
+            </div>
+            <p class="fine" id="maternalSupplementRecordHint"></p>
+            <div class="maternal-actions"><button id="maternalSupplementRecordSave" class="btn" type="submit" disabled>保存服用记录</button><button id="maternalSupplementRecordCancel" class="btn ghost" type="button">取消</button></div>
+          </form>
+        <div id="maternalSupplementDailyPanel" class="card maternal-card">
+          <div class="supp-heading"><h3 class="section-title">今日服用</h3><span id="maternalSupplementTodayDate" class="fine"></span></div>
+          <dl class="maternal-trend-stats"><div><dt>今日记录次数</dt><dd id="maternalSupplementTodayCount">—</dd></div><div><dt>常用补剂次数目标达成</dt><dd id="maternalSupplementTodayGoals">—</dd></div></dl>
+          <div class="maternal-actions"><button id="maternalSupplementHistoryAdd" type="button" class="btn secondary" disabled>自定义记录 / 历史补记</button></div>
+          <section class="supp-group"><h4>每日常用</h4><div id="maternalSupplementTodayDaily"></div></section>
+          <details id="maternalSupplementOccasionalDetails" class="supp-group"><summary id="maternalSupplementOccasionalSummary">偶尔服用</summary><div id="maternalSupplementTodayOccasional"></div></details>
+          <section class="supp-group"><h4>今日服用明细</h4><div id="maternalSupplementTodayRecords"></div></section>
+        </div>
+        <div id="maternalSupplementHistoryPanel" class="card maternal-card" hidden>
+          <div class="supp-heading"><h3 class="section-title">历史统计</h3><button id="maternalSupplementHistoryToday" class="btn ghost sm" type="button">回到今天</button></div>
+          <div class="maternal-actions supp-date-nav">
+            <button id="maternalSupplementHistoryPrev" type="button" class="btn ghost sm">上一天</button>
+            <label class="field">查询日期<input id="maternalSupplementHistoryDate" type="date"></label>
+            <button id="maternalSupplementHistoryNext" type="button" class="btn ghost sm">下一天</button>
+          </div>
+          <h4>最近七天 · 实际服用次数</h4>
+          <div class="supp-week-wrap"><table class="supp-week" aria-label="最近七天服用次数"><thead id="maternalSupplementWeekHead"></thead><tbody id="maternalSupplementWeekRows"></tbody></table></div>
+          <p class="fine supp-legend"><span class="supp-met">达标</span> <span class="supp-partial">有记录、未达目标</span> <span class="supp-unknown">其他方案有记录、当前目标暂无法判断</span> <span class="supp-free">无固定目标</span> <span class="supp-empty">— 无记录</span> <span class="supp-inactive">· 未启用或未创建</span></p>
+          <p class="fine">无记录不代表未服用；仅依据已记录次数统计。</p>
+          <div class="supp-heading"><h3 class="section-title">当日方案及统计</h3><span id="maternalSupplementHistoryGoals" class="fine"></span></div>
+          <div id="maternalSupplementHistoryPlans"></div>
+          <div class="supp-heading"><h3 class="section-title">当日服用明细</h3><button id="maternalSupplementHistoryBackfill" type="button" class="btn secondary sm" disabled>补记本日</button></div>
+          <div id="maternalSupplementHistoryRecords"></div>
+        </div>
+        <div id="maternalSupplementManagePanel" class="card maternal-card" hidden>
+          <div class="supp-heading"><h3 class="section-title">补剂管理</h3><div class="maternal-actions"><button id="maternalSupplementAdd" class="btn sm" type="button" disabled>新增补剂</button><button id="maternalSupplementBack" class="btn ghost sm" type="button">返回</button></div></div>
+          <form id="maternalSupplementForm" class="supp-editor" novalidate hidden>
+            <h3 id="maternalSupplementEditorHeading" class="section-title">编辑补剂</h3>
+            <p id="maternalSupplementPlanHint" class="fine"></p>
+            <div class="maternal-fields">
+              <label class="field maternal-field-wide">补剂名称<input id="maternalSupplementName" maxlength="200" required></label>
+              <label class="field">品牌或产品名称<input id="maternalSupplementBrand" maxlength="200"></label>
+              <label class="field">产品规格<input id="maternalSupplementSpec" maxlength="200"></label>
+              <label class="field">服用分类<select id="maternalSupplementCategoryInput"><option value="daily">每日常用</option><option value="occasional">偶尔服用</option></select></label>
+              <label class="field">每日目标次数<input id="maternalSupplementTarget" type="number" inputmode="numeric" min="1" max="1000" step="1" placeholder="未设置"></label>
+              <label class="field">默认单次服用数量<input id="maternalSupplementQuantity" type="number" inputmode="decimal" min="0.001" max="1000000" step="0.001" placeholder="未设置"></label>
+              <label class="field">数量单位<select id="maternalSupplementUnit"><option value="">无单位</option><option value="片">片</option><option value="粒">粒</option><option value="颗">颗</option><option value="袋">袋</option><option value="包">包</option><option value="支">支</option><option value="滴">滴</option><option value="勺">勺</option><option value="ml">ml</option><option value="g">g</option><option value="mg">mg</option><option value="custom">自定义单位</option></select></label>
+              <label id="maternalSupplementCustomField" class="field" hidden>自定义单位<input id="maternalSupplementCustomUnit" maxlength="40"></label>
+              <label id="maternalSupplementEffectiveField" class="field">方案生效时间<select id="maternalSupplementWhen"><option value="tomorrow" selected>明天生效</option><option value="today">今天生效</option></select></label>
+              <label class="field">启用状态 <span><input id="maternalSupplementEnabled" type="checkbox" checked> 启用</span></label>
+            </div>
+            <p class="fine">偶尔服用不计算固定目标；名称和启用状态立即生效。方案保留历史，数量及目标由你自行设置。</p>
+            <div class="maternal-actions"><button id="maternalSupplementSave" class="btn" type="submit" disabled>保存配置</button><button id="maternalSupplementCancel" class="btn ghost" type="button">取消编辑</button></div>
+          </form>
+          <section class="supp-group"><h4>每日常用</h4><div id="maternalSupplementDaily"></div></section>
+          <section class="supp-group"><h4>偶尔服用</h4><div id="maternalSupplementOccasional"></div></section>
+          <section class="supp-group"><h4>已停用</h4><div id="maternalSupplementDisabled"></div></section>
         </div>
       </div>
     </section>
@@ -4325,7 +4444,7 @@ restoreActiveTab();
 })(typeof window!=='undefined'?window:null);
 
 </script>
-<script src="./m1-controller.js?v=1.3.0-r2" defer></script>
+<script src="./m1-controller.js?v=1.3.0-r3" defer></script>
 <script>/* M3 formal PRIMARY inventory/transaction bridge, using P2/P3 modules.
  * NOT imported by M1-02, M3 synthetic preview, V1.1.2 or live PWA.
  * No auto network calls on import/create. This is NOT an authorization.
@@ -7823,14 +7942,17 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:null);
 </script>
-<script src="./outbox-contract.js?v=1.3.0-r2" defer></script>
-<script src="./idb-outbox.js?v=1.3.0-r2" defer></script>
-<script src="./maternal-health-client.js?v=1.3.0-r2" defer></script>
-<script src="./maternal-health-operations.js?v=1.3.0-r2" defer></script>
-<script src="./maternal-weight.js?v=1.3.0-r2" defer></script>
-<script src="./maternal-constipation.js?v=1.3.0-r2" defer></script>
-<script src="./formal-controller.js?v=1.3.0-r2" defer></script>
-<script src="./pwa.js?v=1.3.0-r2" defer></script>
+<script src="./outbox-contract.js?v=1.3.0-r3" defer></script>
+<script src="./idb-outbox.js?v=1.3.0-r3" defer></script>
+<script src="./maternal-health-client.js?v=1.3.0-r3" defer></script>
+<script src="./maternal-health-operations.js?v=1.3.0-r3" defer></script>
+<script src="./maternal-weight.js?v=1.3.0-r3" defer></script>
+<script src="./maternal-constipation.js?v=1.3.0-r3" defer></script>
+<script src="./maternal-supplements-model.js?v=1.3.0-r3" defer></script>
+<script src="./maternal-supplements.js?v=1.3.0-r3" defer></script>
+<script src="./maternal-supplement-management.js?v=1.3.0-r3" defer></script>
+<script src="./formal-controller.js?v=1.3.0-r3" defer></script>
+<script src="./pwa.js?v=1.3.0-r3" defer></script>
 
 </body>
 </html>

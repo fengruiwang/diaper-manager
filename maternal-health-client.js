@@ -71,7 +71,11 @@ async function bounded(work){
  }finally{clearTimeout(timer);}
 }
 
-function create({controller,cloudWritesEnabled=false}={}){
+// Optional document adapter shares the verified session, RPC and receipt contract.
+function create({controller,cloudWritesEnabled=false,document=null}={}){
+ const validate=document?.validBody??validBody;
+ const empty=document?.isEmpty??(body=>body.items.length===0);
+ const rpcNames=document?.rpcNames??{read:'xb_read_maternal_health',put:'xb_put_maternal_health',receipt:'xb_check_maternal_health_request'};
  if(typeof controller?.verifiedContext!=='function')throw Error('maternal_health:controller_required');
  const writesEnabled=cloudWritesEnabled===true;
  const sameContext=(ctx,current)=>ctx.app===current?.app&&ctx.familyId===current.familyId
@@ -109,9 +113,9 @@ function create({controller,cloudWritesEnabled=false}={}){
  }
 
  function read(scope={}){
-  return rpc(scope,'xb_read_maternal_health',{},(data,who)=>
-   validRevision(data.revision)&&validBody(data.body)
-     &&(data.revision!==0||data.body.items.length===0)
+  return rpc(scope,rpcNames.read,{},(data,who)=>
+   validRevision(data.revision)&&validate(data.body)
+     &&(data.revision!==0||empty(data.body))
     ?outcome('READ_VERIFIED',{...who,revision:data.revision,body:data.body})
     :outcome('UNKNOWN',{diagnostic:'read-format'}));
  }
@@ -122,10 +126,10 @@ function create({controller,cloudWritesEnabled=false}={}){
   let payload;
   try{payload=JSON.parse(JSON.stringify(nextBody));}catch(_){return Promise.resolve(outcome('INVALID_INPUT'));}
   if(!isUuid(requestId)||!validRevision(expectedRevision)
-    ||!validRevision(expectedRevision+1)||!validBody(payload))
+    ||!validRevision(expectedRevision+1)||!validate(payload))
    return Promise.resolve(outcome('INVALID_INPUT'));
   const id=requestId.toLowerCase();
-  return rpc(input,'xb_put_maternal_health',{
+  return rpc(input,rpcNames.put,{
    p_request_id:id,p_expected_revision:expectedRevision,p_next_body:payload
   },(data,who)=>data.saved===true&&data.request_id===id
     &&data.revision===expectedRevision+1&&typeof data.duplicate==='boolean'
@@ -137,7 +141,7 @@ function create({controller,cloudWritesEnabled=false}={}){
   const {requestId}=input;
   if(!isUuid(requestId))return Promise.resolve(outcome('INVALID_INPUT'));
   const id=requestId.toLowerCase();
-  return rpc(input,'xb_check_maternal_health_request',{p_request_id:id},(data,who)=>{
+  return rpc(input,rpcNames.receipt,{p_request_id:id},(data,who)=>{
    if(data.request_id===undefined)return outcome('UNKNOWN',{diagnostic:'receipt-format'});
    if(data.request_id!==id)return outcome('UNKNOWN',{diagnostic:'receipt-identity'});
    if(data.status==='NO_RECEIPT'&&data.revision===undefined)

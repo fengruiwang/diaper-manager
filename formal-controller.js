@@ -2147,7 +2147,7 @@ function create({host,doc,loginController,readModelFactory,primaryFactory,
     ?String(Boolean(field.checked)):String(field?.value??'');
    const groupOf=field=>{
     const id=String(field?.id||'');
-    if(id.startsWith('maternalConstipation'))return null;
+    if(id.startsWith('maternalConstipation')||id.startsWith('maternalSupplement'))return null;
     if(['growthRange','refBrand','refSize','refSearch','formalEmail',
        'formalOtp','maternalWeightDate','maternalWeightTime','maternalWeightJin','maternalWeightNote',
        'maternalProfileJin'].includes(id))return null;
@@ -2908,7 +2908,8 @@ function browserStart(){
   maternalWeightFactory:(controller,refreshBabyDates,onRecoveryStateChange)=>root.XBMaternalWeight.mount({
    doc,host:maternalBrowserHost(root),controller,
    clientFactory:root.XBMaternalHealthClient,operationsFactory:root.XBMaternalHealthOperations,
-   cloudWritesEnabled:true,refreshBabyDates,onRecoveryStateChange,constipationFactory:root.XBMaternalConstipation?.mount
+   cloudWritesEnabled:true,refreshBabyDates,onRecoveryStateChange,constipationFactory:root.XBMaternalConstipation?.mount,
+   supplementsFactory:options=>root.XBMaternalSupplementManagement?.mount({...options,syncFactory:root.XBMaternalSupplements})
   }),
   projection:root.XBPrimaryUIProjection,ui:root.XBM3UI,
   historyCache:root.XBPrimaryCloudReadModel.createHistoryCache(),

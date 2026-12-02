@@ -44,11 +44,13 @@
    createdAt:op.createdAt});
  }
  function clone(x){return JSON.parse(JSON.stringify(x));}
- function create({indexedDB:factory,contract,projection=null,reconciler=null,dbName=DB_NAME}={}){
+ function create({indexedDB:factory,contract,projection=null,reconciler=null,dbName=DB_NAME,compactSupplementAck=false}={}){
   if(!factory||typeof factory.open!=='function')fail('indexeddb_unavailable');
   if(!contract||typeof contract.createOperation!=='function'
     ||typeof contract.applyResult!=='function')fail('contract_required');
   if(typeof dbName!=='string'||!dbName.trim())fail('db_name_invalid');
+  // Only the independent supplement queue may discard confirmed document copies.
+  const compactAck=compactSupplementAck===true&&dbName==='xiaobao-maternal-supplements-v130';
   let dbPromise=null;
   function database(){
    if(dbPromise)return dbPromise;
@@ -183,9 +185,14 @@
       if(updated.id!==current.id||updated.familyId!==current.familyId
         ||updated.actorUid!==current.actorUid||updated._signature!==current._signature)
        fail('immutable_operation_changed');
-      const put=store.put(updated);
+      // Keep the terminal UUID, scope, revision, receipt and timestamps. The
+      // canonical signature itself contains the full payload, so omit both.
+      // Same-ID enqueue remains rejected, and ACKed rows never become sendable.
+      const stored=compactAck&&updated.type==='maternal-health.upsert'&&updated.status==='acked'
+       ?Object.fromEntries(Object.entries(updated).filter(([key])=>key!=='payload'&&key!=='_signature')):updated;
+      const put=store.put(stored);
       put.onerror=()=>abort(new Error('outbox_store:write_failed'));
-      put.onsuccess=()=>complete(updated);
+      put.onsuccess=()=>complete(stored);
      }catch(e){abort(e);}
     };
    });
