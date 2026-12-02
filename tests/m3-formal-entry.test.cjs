@@ -246,7 +246,9 @@ test('formal static upload references two real parent-directory controllers and 
   'primary-formal-ui-actions','primary-stocktake-batch-client','idb-outbox','outbox-contract',
   'primary-documents-client','primary-documents-operations',
   'primary-documents-business-commands','primary-documents-overlay']){
-  const code=fs.readFileSync(path.join(__dirname,'../sync/'+name+'.js'),'utf8');
+  // The V1.2 preview embeds the original queue; R3 is a separate maintenance asset.
+  // Verify its exact last audited source instead of forcing a historical preview update.
+  const code=name==='idb-outbox'?require('node:child_process').execFileSync('git',['cat-file','blob','c4e8d706de29e4677787906d6f3bc6a2ca0e014e:sync/idb-outbox.js'],{cwd:path.join(__dirname,'..'),encoding:'utf8'}):fs.readFileSync(path.join(__dirname,'../sync/'+name+'.js'),'utf8');
   assert.ok(html.includes(code.trim()),name+' embedded code does not match source');
  }
  assert.doesNotMatch(html,/\b(?:localStorage|sessionStorage)\.(?:getItem|setItem|removeItem|clear)\s*\(/);
