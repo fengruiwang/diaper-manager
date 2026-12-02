@@ -119,10 +119,10 @@ BEGIN
    OR jsonb_typeof(v_item->'name') IS DISTINCT FROM 'string'
    OR char_length(v_item->'name' #>> '{}') > 200
    OR char_length(btrim(v_item->'name' #>> '{}')) = 0
-   OR CASE WHEN jsonb_typeof(v_item->'order') = 'number' THEN
+   OR (CASE WHEN jsonb_typeof(v_item->'order') = 'number' THEN
     (v_item->>'order')::numeric < 0 OR (v_item->>'order')::numeric > 9007199254740991
     OR (v_item->>'order')::numeric <> trunc((v_item->>'order')::numeric)
-   ELSE true END
+   ELSE true END)
    OR jsonb_typeof(v_item->'createdAt') IS DISTINCT FROM 'string'
    OR NOT pg_input_is_valid(v_item->'createdAt' #>> '{}','timestamptz')
    OR jsonb_typeof(v_item->'updatedAt') IS DISTINCT FROM 'string'
@@ -163,14 +163,14 @@ BEGIN
    OR jsonb_typeof(v_item->'spec') IS DISTINCT FROM 'string'
    OR char_length(v_item->'spec' #>> '{}') > 200
    OR COALESCE(v_item->>'category','') NOT IN ('daily','occasional')
-   OR CASE WHEN jsonb_typeof(v_item->'targetCount') = 'number' THEN
+   OR (CASE WHEN jsonb_typeof(v_item->'targetCount') = 'number' THEN
     (v_item->'targetCount' #>> '{}')::numeric <= 0 OR (v_item->'targetCount' #>> '{}')::numeric > 1000
     OR (v_item->'targetCount' #>> '{}')::numeric <> round((v_item->'targetCount' #>> '{}')::numeric,0)
-   ELSE v_item->'targetCount' IS DISTINCT FROM 'null'::jsonb END
-   OR CASE WHEN jsonb_typeof(v_item->'defaultQuantity') = 'number' THEN
+   ELSE v_item->'targetCount' IS DISTINCT FROM 'null'::jsonb END)
+   OR (CASE WHEN jsonb_typeof(v_item->'defaultQuantity') = 'number' THEN
     (v_item->'defaultQuantity' #>> '{}')::numeric <= 0 OR (v_item->'defaultQuantity' #>> '{}')::numeric > 1000000
     OR (v_item->'defaultQuantity' #>> '{}')::numeric <> round((v_item->'defaultQuantity' #>> '{}')::numeric,3)
-   ELSE v_item->'defaultQuantity' IS DISTINCT FROM 'null'::jsonb END
+   ELSE v_item->'defaultQuantity' IS DISTINCT FROM 'null'::jsonb END)
    OR (v_item->'unit' IS DISTINCT FROM 'null'::jsonb AND
     (jsonb_typeof(v_item->'unit') IS DISTINCT FROM 'string' OR char_length(btrim(v_item->'unit' #>> '{}')) NOT BETWEEN 1 AND 40)) THEN
    RAISE EXCEPTION 'invalid_maternal_supplements_record' USING ERRCODE = '22023';
@@ -195,10 +195,10 @@ BEGIN
    OR NOT pg_input_is_valid(v_item->'date' #>> '{}', 'date')
    OR jsonb_typeof(v_item->'time') IS DISTINCT FROM 'string'
    OR v_item->>'time' !~ '^([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]$'
-   OR CASE WHEN jsonb_typeof(v_item->'quantity') = 'number' THEN
+   OR (CASE WHEN jsonb_typeof(v_item->'quantity') = 'number' THEN
     (v_item->'quantity' #>> '{}')::numeric <= 0 OR (v_item->'quantity' #>> '{}')::numeric > 1000000
     OR (v_item->'quantity' #>> '{}')::numeric <> round((v_item->'quantity' #>> '{}')::numeric,3)
-   ELSE v_item->'quantity' IS DISTINCT FROM 'null'::jsonb END
+   ELSE v_item->'quantity' IS DISTINCT FROM 'null'::jsonb END)
    OR (v_item->'unit' IS DISTINCT FROM 'null'::jsonb AND
     (jsonb_typeof(v_item->'unit') IS DISTINCT FROM 'string' OR char_length(btrim(v_item->'unit' #>> '{}')) NOT BETWEEN 1 AND 40))
    OR jsonb_typeof(v_item->'brand') IS DISTINCT FROM 'string'
