@@ -128,5 +128,6 @@ async function main(){
 main().catch(error=>{console.error(error);process.exitCode=1;}).finally(async()=>{
  if(chrome){chrome.kill('SIGKILL');await new Promise(resolve=>{if(chrome.exitCode!==null||chrome.signalCode!==null)resolve();else chrome.once('exit',resolve);});}
  if(server)await new Promise(resolve=>server.close(resolve));
- fs.rmSync(tmp,{recursive:true,force:true});
+ // Chrome subprocesses can briefly hold files after the browser process exits.
+ fs.rmSync(tmp,{recursive:true,force:true,maxRetries:10,retryDelay:200});
 });
