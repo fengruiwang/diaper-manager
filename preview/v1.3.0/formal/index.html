@@ -106,24 +106,24 @@ body[data-formal-state="ready"] #formalNotice:is([data-sync-phase="partial"],[da
 body:not([data-formal-state="ready"]) .wrap{display:none!important}
 body[data-formal-state="ready"] #formalGate{display:none!important}
 body:not([data-formal-family-ready="true"]) [data-tab="maternal-health"],
-body:not([data-formal-family-ready="true"]) #maternal-health,
-body[data-formal-state="ready"] #maternalHealthBack{display:none!important}
+body:not([data-formal-family-ready="true"]) #maternal-health{display:none!important}
 body[data-formal-family-ready="true"][data-formal-maternal-only="true"] .wrap{display:block!important}
 body[data-formal-maternal-only="true"] #formalGate,
 body[data-formal-maternal-only="true"] .wrap .hero,
-body[data-formal-maternal-only="true"] .wrap .tab:not([data-tab="maternal-health"]),
+body[data-formal-maternal-only="true"] .wrap .tab:not([data-tab="maternal-health"]):not([data-tab="overview"]),
 body[data-formal-maternal-only="true"] .wrap .panel:not(#maternal-health),
 body[data-formal-maternal-only="true"] #formalNotice,
 body[data-formal-maternal-only="true"] #priceEditor{display:none!important}
-body[data-formal-maternal-only="true"] [data-tab="maternal-health"]{grid-column:1/-1}
+body[data-formal-maternal-only="true"] .wrap .tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:600px){
  body[data-formal-family-ready="true"] .tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%}
  body[data-formal-family-ready="true"] .tab{min-height:44px;padding:8px 4px}
 }
 #maternal-health .maternal-heading{margin:16px 0 12px}
 #maternal-health .maternal-heading h2{margin:0;font-size:23px}
-#maternal-health .maternal-common{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;gap:16px;margin-bottom:12px}
-#maternal-health .maternal-cloud-actions{min-width:0;border-left:1px solid var(--line);padding-left:16px}
+#maternal-health .maternal-common{margin-bottom:12px}
+#maternal-health .maternal-sync-line{margin:8px 0 0;color:#5e687d;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+#maternal-health .maternal-sync-line:empty,#maternal-health #maternalRecoveryActions[hidden]{display:none!important}
 #maternal-health .maternal-category-tabs{display:flex;gap:4px;width:max-content;max-width:100%;overflow-x:auto;margin-bottom:12px;padding:4px;border-radius:12px;background:#eaeef5}
 #maternal-health .maternal-category-tab{flex:0 0 auto;padding:8px 16px;min-width:112px;min-height:44px;border:0;border-radius:9px;background:transparent;color:#515c71;font:inherit;font-weight:750;white-space:nowrap}
 #maternal-health .maternal-category-tab[aria-selected="true"]{background:var(--deep);color:#fff}
@@ -220,8 +220,6 @@ body[data-formal-maternal-only="true"] [data-tab="maternal-health"]{grid-column:
  #maternal-health .maternal-bowel-layout{grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:720px){
- #maternal-health .maternal-common{grid-template-columns:minmax(0,1fr);gap:12px}
- #maternal-health .maternal-cloud-actions{border-left:0;border-top:1px solid var(--line);padding:10px 0 0}
  #maternal-health .maternal-wide-card{margin-bottom:12px}
 }
 @media(max-width:600px){
@@ -532,15 +530,11 @@ body[data-formal-state="ready"] #formalNotice[data-pull-phase="failure"]::before
             <button id="maternalProfileSave" class="btn secondary" type="submit" disabled>保存档案</button>
           </form>
           <p class="maternal-status" id="maternalProfileStatus" role="status" aria-live="polite">尚未读取妈妈健康档案。</p>
-        </div>
-        <div class="maternal-cloud-actions">
-          <h3 class="section-title">云端同步</h3>
-          <p class="maternal-status" id="maternalWeightStatus" role="status" aria-live="polite">尚未读取云端体重记录。</p>
-          <div class="maternal-actions">
+          <p class="maternal-sync-line" id="maternalWeightStatus" role="status" aria-live="polite">尚未读取妈妈健康云端数据。</p>
+          <div class="maternal-actions" id="maternalRecoveryActions" hidden>
             <button id="maternalWeightRecover" class="btn secondary sm" type="button" hidden>核验并继续原保存</button>
             <button id="maternalWeightAbandon" class="btn ghost sm" type="button" hidden>放弃本次保存，恢复使用</button>
             <button id="maternalWeightArchive" class="btn ghost sm" type="button" hidden>放弃旧冲突请求</button>
-            <button id="maternalHealthBack" class="btn ghost sm" type="button">查看宝宝业务状态</button>
           </div>
         </div>
       </div>
@@ -926,7 +920,14 @@ function selectTab(to){
 }
 function tab(to,{scroll=true}={}){
  if(!VALID_TABS.has(to))return;
- const {formalState,formalFamilyReady}=document.body.dataset;
+ const {formalState,formalFamilyReady,formalMaternalOnly}=document.body.dataset;
+ // In the family-only view, the existing overview tab returns to the
+ // original baby-business verification gate, not an unverified baby panel.
+ if(to==='overview'&&formalMaternalOnly==='true'&&formalState!=='ready'){
+  selectTab('overview');
+  $('formalRetry')?.focus();
+  return;
+ }
  if(to==='maternal-health'?formalFamilyReady!=='true':formalState!=='ready')return;
  selectTab(to);
  if(to==='history')renderHistory();
@@ -1320,10 +1321,6 @@ $('qBrand').addEventListener('change',()=>{$('qSeries').value='';updateSeriesPic
 $('qSeriesChoice').addEventListener('change',chooseSeriesFromSelect);
 $('qSeries').addEventListener('input',renderSeriesChips);
 Array.from(document.querySelectorAll('.tab')).forEach(el=>el.addEventListener('click',()=>tab(el.dataset.tab)));
-$('maternalHealthBack').addEventListener('click',()=>{
- selectTab('overview');
- $('formalRetry').focus();
-});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(!b)return;const action=b.dataset.action;if(action==='go'){tab(b.dataset.target);return}if(action==='consume'){consume(b.dataset.size,b.dataset.count);return}if(action==='editstock'){tab('history');const field=$('inv_'+b.dataset.size);const section=field?.closest('details');if(section)section.open=true;field?.focus();return}if(action==='deletequote'){state.quotes=state.quotes.filter(q=>q.id!==b.dataset.id);save();renderQuotes();toast('候选已移除');return}if(action==='buyquote'){const q=state.quotes.find(q=>q.id===b.dataset.id);if(q)addBuy(q);return}if(action==='deletetx'){undo(b.dataset.id);return}if(action==='series'){$('qSeries').value=b.dataset.series;$('qSeriesChoice').value=b.dataset.series;$('qSeries').hidden=true;renderSeriesChips();preview();return}if(action==='pickref'){$('qBrand').value=b.dataset.brand;$('qSeries').value=b.dataset.series;$('qSize').value=b.dataset.size;updateSeriesPicks();preview();document.querySelector('#compare .head')?.scrollIntoView({behavior:'smooth',block:'start'});toast('已填入品牌、系列与尺码');return}if(action==='editref'){editReference(b.dataset.brand,b.dataset.series,b.dataset.size);return}if(action==='resetref'){restoreReference(b.dataset.brand,b.dataset.series,b.dataset.size);return}});
 for(const x of ['qBrand','qSeries','qSize','qPerPack','qPacks','qPrice'])$(x).addEventListener('input',preview);
 $('saveQuote').addEventListener('click',()=>{const q=compareInput();if(!validateQuote(q))return;state.quotes.push({...q,id:uid(),date:localDate()});save();renderQuotes();toast('候选价已保存，可继续录入另一款比较')});

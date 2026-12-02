@@ -772,7 +772,7 @@ test('R2-05: common refresh and receipt verification keep working in the bowel c
  assertCategory(f,'Bowel');
 });
 
-test('R2-06: weight status stays quiet while enqueue and receipt confirmation are in flight',async()=>{
+test('R2-C: weight status reports progress without a separate sync card',async()=>{
  const f=await mountedCategories();
  const before=f.statusWrites.length;
  let releaseQueue,enterSend,releaseSend;
@@ -783,16 +783,17 @@ test('R2-06: weight status stays quiet while enqueue and receipt confirmation ar
  await f.submit();
  assert.equal(f.queued.length,1);
  assert.equal(f.sends,0);
- assert.equal(f.status.textContent,'');
+ assert.equal(f.status.textContent,stablePackage?'':'正在将保存请求写入本地队列…');
  assert.equal(f.get('maternalWeightSave').disabled,true);
  releaseQueue({status:'QUEUED'});
  await sending;
  assert.equal(f.sends,1);
- assert.deepEqual(f.statusWrites.slice(before),['']);
+ assert.deepEqual(f.statusWrites.slice(before),stablePackage?['']:['正在将保存请求写入本地队列…','正在提交云端并核验保存回执…']);
  assert.equal(f.get('maternalWeightSave').disabled,true);
  releaseSend();
  await new Promise(resolve=>setImmediate(resolve));
- assert.deepEqual(f.statusWrites.slice(before),['','记录已保存至云端。']);
+ assert.deepEqual(f.statusWrites.slice(before),stablePackage?['','记录已保存至云端。']:
+  ['正在将保存请求写入本地队列…','正在提交云端并核验保存回执…','记录已保存至云端。']);
  assert.equal(f.revision,6);
  assert.equal(f.get('maternalWeightSave').disabled,false);
 });
@@ -880,7 +881,7 @@ test('R2-06: refresh still reports reading, queue verification and success in th
  assert.equal(f.status.textContent,'正在核验本地保存队列…');
  releaseQueueCheck({status:'QUEUE_VERIFIED',pending:0,retry:0});
  assert.equal(await refreshing,'success');
- assert.match(f.status.textContent,/云端体重记录已刷新/);
+ assert.match(f.status.textContent,(stablePackage?/云端体重记录已刷新/:/云端数据已同步/));
  assertCategory(f,'Bowel');
 });
 
@@ -896,7 +897,7 @@ test('bowel Save follows the verified read, storage, pending receipt and account
  assertBlocked(/正在读取/);
  f.setRead(async()=>({status:'UNKNOWN'}));
  assert.equal(await f.open(),'failure');
- assertBlocked(/请先刷新云端记录/);
+ assertBlocked(/请先下拉刷新或重新进入妈妈健康/);
  assert.match(f.status.textContent,/云端读取失败/);
  let finish;
  f.setRead(()=>new Promise(resolve=>{finish=resolve;}));
@@ -946,7 +947,7 @@ test('a stalled maternal read releases the disabled state for a fresh verified r
  t.mock.timers.tick(12000);
  assert.equal(await stalled,'failure');
  assert.equal(f.get('maternalConstipationSave').disabled,true);
- assert.match(f.get('maternalConstipationBlocker').textContent,/请先刷新云端记录/);
+ assert.match(f.get('maternalConstipationBlocker').textContent,/请先下拉刷新或重新进入妈妈健康/);
  f.setRead(async()=>({status:'READ_VERIFIED',revision:5,body:{schemaVersion:1,items:[]}}));
  assert.equal(await f.refreshCloudRecords(),'success');
  assert.equal(f.get('maternalConstipationSave').disabled,false);
@@ -1415,13 +1416,13 @@ test('R2-07: the refresh API combines independent reads, preserves drafts, and r
  f.setRead(async()=>refreshed);
  assert.equal(f.get('maternalProfileDue').textContent,'2026-01-02');
  assert.equal(f.get('maternalProfileStage').textContent,'产后');
- assert.match(f.status.textContent,/体重记录已刷新。.*宝宝日期已刷新/);
+ assert.match(f.status.textContent,(stablePackage?/体重记录已刷新。.*宝宝日期已刷新/:/云端数据已同步。.*宝宝日期已刷新/));
  assert.deepEqual([f.jin.value,f.get('maternalProfileJin').value,f.rows.children.length],['111.25','96.13',1]);
  assert.equal(f.get('maternalWeightCancel').hidden,false);
 
  readDates=async()=>{throw Error('synthetic profile read failure');};
  assert.equal(await f.refreshCloudRecords(),'partial');
- assert.match(f.status.textContent,/部分刷新。.*体重记录已刷新。.*保留上次已验证的日期/);
+ assert.match(f.status.textContent,(stablePackage?/部分刷新。.*体重记录已刷新。.*保留上次已验证的日期/:/部分刷新。.*云端数据已同步。.*保留上次已验证的日期/));
  assert.equal(f.get('maternalProfileDue').textContent,'2026-01-02');
 
  f.setRead(async()=>({status:'UNAVAILABLE'}));
@@ -1892,5 +1893,38 @@ if(!stablePackage){
   assert.equal(f.queued.length,2);
   assert.notEqual(f.sentIds[1],original);
   assert.equal(b('Save').disabled,false);
+ });
+}
+
+if(!stablePackage){
+ test('R2-C recovery action container is hidden normally and restored only for pending or actionable conflict',async()=>{
+  const f=await mountedWeights([first]);
+  const actions=f.get('maternalRecoveryActions');
+  assert.equal(actions.hidden,true);
+  assert.equal(f.status.textContent,'云端数据已同步。');
+  f.jin.value='103';f.setOutcome('UNKNOWN');
+  await f.submit();
+  assert.equal(actions.hidden,false);
+  assert.equal(f.get('maternalWeightRecover').hidden,false);
+  assert.equal(f.get('maternalWeightAbandon').hidden,false);
+  assert.match(f.status.textContent,/保存结果未确认/);
+  await f.get('maternalWeightAbandon').handlers.click();
+  assert.equal(actions.hidden,true);
+  assert.match(f.status.textContent,/已放弃原待确认保存.*云端数据已同步/);
+  assert.equal(f.get('maternalWeightSave').disabled,false);
+  f.setRead(async()=>({status:'UNKNOWN',diagnostic:'rpc-error'}));
+  await f.refreshCloudRecords();
+  assert.equal(actions.hidden,true);
+  assert.match(f.status.textContent,/云端读取失败.*下拉刷新.*rpc-error/);
+  f.setRead(async()=>({status:'READ_VERIFIED',revision:6,body:{schemaVersion:1,items:[first]}}));
+  f.setQueueChecks(queueClear,()=>({status:'CONFLICTS_VERIFIED',items:[{requestId:'old-conflict',expectedRevision:4}]}));
+  await f.refreshCloudRecords();
+  assert.equal(actions.hidden,false);
+  assert.equal(f.get('maternalWeightArchive').hidden,false);
+  assert.match(f.status.textContent,/旧冲突请求/);
+  f.setQueueChecks(queueClear,conflictsClear);
+  await f.refreshCloudRecords();
+  assert.equal(actions.hidden,true);
+  assert.equal(f.status.textContent,'云端数据已同步。');
  });
 }

@@ -88,10 +88,10 @@ const blockedMessages={
  'waiting-context':'等待家庭账号验证完成。',
  reading:'正在读取妈妈健康档案…',
  'queue-checking':'正在核验本地保存队列…',
- 'queue-timeout':'本地保存队列核验超时，请重新刷新。',
- refresh:'请先刷新云端记录，读取成功后才能录入。',
+ 'queue-timeout':'本地保存队列核验超时，请下拉刷新或重新进入妈妈健康。',
+ refresh:'请先下拉刷新或重新进入妈妈健康，读取成功后才能录入。',
  storage:'当前浏览器暂不能保存，请检查浏览器存储。',
- pending:'请先核验待确认保存，或在上方云端同步中放弃本次保存后恢复使用。',
+ pending:'请先核验待确认保存，或在上方妈妈健康档案中放弃本次保存后恢复使用。',
  working:'正在处理妈妈健康操作…',
  disabled:'当前环境未开放排便记录保存。'
 };
@@ -177,7 +177,7 @@ function mount({doc,localDate,validDate,validRecord,getBody,newId,save}){
   if(blocked||!doc.defaultView.confirm('确定删除 '+item.date+' 的排便记录？删除后无法撤销。'))return;
   return save(body=>{
    const next=deleteDocument(body,item.id);
-   if(!next)status.textContent='这条排便记录已不存在，请刷新后重试。';
+   if(!next)status.textContent='这条排便记录已不存在，请下拉刷新或重新进入妈妈健康后重试。';
    return next;
   },{feedback:status,successMessage:'排便记录已从云端删除。',
    onCommit:()=>{if(editId===item.id)reset();}});

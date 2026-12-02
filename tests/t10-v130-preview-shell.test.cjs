@@ -37,7 +37,7 @@ test('V1.3.0 local preview adds maternal health to the five intact stable busine
     'buyNow', 'historyList', 'saveStocks', 'growthChart', 'growthHistory', 'saveWeight',
     'saveProfile', 'savePlans', 'formalGetCloudLatest',
     'maternalWeightForm', 'maternalWeightChart', 'maternalWeightRows', 'maternalWeightSave',
-    'maternalWeightRecover', 'maternalWeightAbandon', 'maternalWeightArchive', 'maternalHealthBack',
+    'maternalWeightRecover', 'maternalWeightAbandon', 'maternalWeightArchive', 'maternalRecoveryActions',
     'maternalPullFeedback',
   ]) {
     assert.ok(tags.includes('id="' + id + '"'), 'Missing DOM ID ' + id);
@@ -88,7 +88,7 @@ test('R2-05 keeps the maternal profile and sync controls above both categories',
   };
   includesIds(common, ['maternalProfileForm', 'maternalProfileStage', 'maternalProfileDue',
     'maternalProfileDelivery', 'maternalProfileSave', 'maternalProfileStatus',
-    'maternalWeightRecover', 'maternalWeightAbandon', 'maternalWeightArchive', 'maternalHealthBack', 'maternalWeightStatus']);
+    'maternalWeightRecover', 'maternalWeightAbandon', 'maternalWeightArchive', 'maternalRecoveryActions', 'maternalWeightStatus']);
   includesIds(weight, ['maternalWeightForm', 'maternalWeightPregnancy', 'maternalWeightPostpartum',
     'maternalWeightPeriods', 'maternalWeightLatest', 'maternalWeightDelta', 'maternalWeightChart',
     'maternalWeightRows']);
@@ -126,16 +126,20 @@ test('R2-06 removes the redundant quick-entry region from the maternal heading',
   assert.doesNotMatch(tags, /data-maternal-entry|maternal-jumps/);
 });
 
-test('R2-07 removes only the redundant refresh ID from the reviewed controls and has no duplicate IDs', () => {
+test('R2-C removes only the two redundant IDs from the reviewed controls and has no duplicate IDs', () => {
   const ids = html => Array.from(markup(html).matchAll(/\bid="([^"]+)"/g), match => match[1]);
   const baseline = execFileSync('git', ['show', '6ea25872a2e3c5c5f550ec9b988262b35bbe62ed:' + entry], {
     cwd: root, encoding: 'utf8',
   });
   const current = ids(preview);
   assert.equal(new Set(current).size, current.length);
-  for (const id of ids(baseline).filter(id => id !== 'maternalWeightRefresh')) {
+  for (const id of ids(baseline).filter(id => !['maternalWeightRefresh','maternalHealthBack'].includes(id))) {
     assert.ok(current.includes(id), 'Missing existing ID ' + id);
   }
+  assert.doesNotMatch(preview,/maternalHealthBack|maternalWeightRefresh|maternal-cloud-actions|查看宝宝业务状态/);
+  assert.match(markup(preview),/id="maternalRecoveryActions" hidden>/);
+  assert.match(markup(preview),/class="maternal-sync-line" id="maternalWeightStatus" role="status"/);
+  assert.match(markup(preview),/#maternalRecoveryActions\[hidden\]\{display:none!important\}/);
 });
 
 test('V1.3.0 loads existing sync and weight scripts before its write-enabled formal controller', () => {
@@ -220,7 +224,9 @@ test('V1.3.0 navigation allows the family-only panel and retains baby tabs for t
     dispatchEvent: event => events.push(event.type),
   };
   const code = preview.match(/const VALID_TABS[\s\S]*?(?=function restoreActiveTab)/)[0];
-  const { tab, selectTab } = vm.runInNewContext(code + '({tab,selectTab})', { document, Event });
+  let gateFocused=false;
+  const $=id=>id==='formalRetry'?{focus(){gateFocused=true;}}:null;
+  const { tab, selectTab } = vm.runInNewContext(code + '({tab,selectTab})', { document, Event, $ });
   const open = name => tab(name, { scroll: false });
   selectTab('overview');
   open('maternal-health');
@@ -228,12 +234,13 @@ test('V1.3.0 navigation allows the family-only panel and retains baby tabs for t
   assert.deepEqual(events, []);
   dataset.formalFamilyReady = 'true';
   open('maternal-health');
-  open('overview');
   assert.equal(dataset.formalMaternalOnly, 'true');
   assert.equal(tabs[1].active, true);
-  assert.deepEqual(events, ['maternal-health-open']);
-  selectTab('overview');
+  open('overview');
   assert.equal(dataset.formalMaternalOnly, undefined);
+  assert.equal(tabs[0].active, true);
+  assert.equal(gateFocused,true);
+  assert.deepEqual(events, ['maternal-health-open']);
   dataset.formalState = 'ready';
   open('maternal-health');
   open('overview');
