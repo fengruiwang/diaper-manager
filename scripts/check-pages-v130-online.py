@@ -19,7 +19,12 @@ if len(sys.argv) == 4:
     files = sorted(p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file())
     assert len(files) == 23
     git_files = subprocess.check_output(["git", "ls-tree", "-r", "--name-only", deployment], text=True).splitlines()
-    assert sorted(git_files) == files, git_files
+    # The legacy Pages branch also contains four pre-existing repository files.
+    # Keep them unchanged, and compare the complete 23-file static package.
+    extras = [".github/workflows/regression.yml", "README.md", "tests/growth.test.cjs", "tests/integration.test.cjs"]
+    assert sorted(git_files) == sorted(files + extras), git_files
+    for name in extras:
+        assert subprocess.check_output(["git", "cat-file", "blob", deployment + ":" + name]) == subprocess.check_output(["git", "cat-file", "blob", "be4163f61a2fa6297848b1d2a0a7e2ddf6d8d68e:" + name]), name
     for name in files:
         assert subprocess.check_output(["git", "cat-file", "blob", deployment + ":" + name]) == (root / name).read_bytes(), name
     print("R3_GIT_MATCH: 23/23 files", deployment, flush=True)
