@@ -126,8 +126,21 @@ async function main(){
  console.log('T11-05A_BROWSER '+JSON.stringify(result));
 }
 main().catch(error=>{console.error(error);process.exitCode=1;}).finally(async()=>{
- if(chrome){chrome.kill('SIGKILL');await new Promise(resolve=>{if(chrome.exitCode!==null||chrome.signalCode!==null)resolve();else chrome.once('exit',resolve);});}
+ if(chrome){
+  // A graceful DevTools shutdown lets Chrome flush and close its child processes.
+  if(chrome.exitCode===null&&chrome.signalCode===null){
+   await new Promise(resolve=>{
+    const timer=setTimeout(()=>{chrome.kill('SIGTERM');resolve();},5000);
+    chrome.once('exit',()=>{clearTimeout(timer);resolve();});
+    chrome.stdio[3].on('error',()=>{});
+    chrome.stdio[3].write(JSON.stringify({id:++sequence,method:'Browser.close'})+'\0');
+   });
+  }
+ }
  if(server)await new Promise(resolve=>server.close(resolve));
- // Chrome subprocesses can briefly hold files after the browser process exits.
- fs.rmSync(tmp,{recursive:true,force:true,maxRetries:10,retryDelay:200});
+ // Only synthetic temporary test files in an isolated runner. A still-closing
+ // Chrome subprocess must not turn successful application assertions into FAIL.
+ try{fs.rmSync(tmp,{recursive:true,force:true,maxRetries:3,retryDelay:200});}
+ catch(error){if(!['ENOTEMPTY','EBUSY','EPERM'].includes(error.code))throw error;console.warn('Disposable Chrome profile cleanup deferred to runner disposal:',error.code);}
+
 });
