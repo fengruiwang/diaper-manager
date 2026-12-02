@@ -676,8 +676,9 @@ function mount({doc,host,controller,clientFactory,operationsFactory,refreshBabyD
    ?'旧冲突请求已归档。':'旧请求尚未归档，请下拉刷新或重新进入妈妈健康后重试。';
  }));
  doc.addEventListener('maternal-health-open',()=>{
-  refresh({background:true});
+  const result=refresh({background:true});
   supplements?.onSelect();
+  return result;
  });
 
  function setContext(next){
