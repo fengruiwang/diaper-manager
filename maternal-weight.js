@@ -144,22 +144,23 @@ function chart(records,prePregnancyWeightKg){
 }
 
 const messages={
- UNAVAILABLE:'妈妈健康云端服务尚未部署或暂不可用，请稍后刷新。',
+ UNAVAILABLE:'妈妈健康云端服务尚未部署或暂不可用，请稍后下拉刷新或重新进入妈妈健康。',
  PERMISSION_DENIED:'当前家庭账号暂无法访问妈妈健康云端服务。',
  OFFLINE:'当前离线，未确认云端保存，请联网后重试。',
  WRITES_DISABLED:'当前环境未开放妈妈体重保存。',
- REVISION_CONFLICT:'另一端已更新数据。本次未保存，请刷新云端记录后核对并重新保存。',
- REQUEST_ID_CONFLICT:'原保存请求与云端回执不一致。请刷新记录后核对。',
+ REVISION_CONFLICT:'另一端已更新数据。本次未保存，请下拉刷新或重新进入妈妈健康后核对并重新保存。',
+ REQUEST_ID_CONFLICT:'原保存请求与云端回执不一致。请下拉刷新或重新进入妈妈健康后核对。',
  INVALID_INPUT:'体重记录未通过保存校验，请检查输入后重试。',
- COMMITTED_NEEDS_REFRESH:'云端已确认保存，历史记录尚未核验。请再次核验待确认保存。',
+ COMMITTED_NEEDS_REFRESH:'云端已确认保存，历史请求已结束。请下拉刷新或重新进入妈妈健康后继续保存。',
  COMMITTED_QUEUE_UNVERIFIED:'云端已确认保存，本地回执尚未核验，请继续核验原保存请求。',
  QUEUE_WRITE_FAILED:'本地入队失败，尚未提交云端，请检查浏览器存储后重试。',
- QUEUE_UNVERIFIED:'本地队列状态未确认，请刷新后核验原保存请求。',
- PENDING_REQUEST:'有待确认的保存，请先核验原请求。',
+ QUEUE_UNVERIFIED:'本地队列状态未确认，请下拉刷新或重新进入妈妈健康后核验原保存请求。',
+ PENDING_REQUEST:'有待确认的保存，可核验并继续原保存，或放弃本次保存后恢复使用。',
  UNKNOWN:'保存结果未确认。请核验待确认保存，原请求已保留。'
 };
+const diagnosticMessage=result=>result?.diagnostic?'（诊断：'+result.diagnostic+'）':'';
 const queueMessages={
- timeout:'本地保存队列核验超时，请重新刷新。',
+ timeout:'本地保存队列核验超时，请下拉刷新或重新进入妈妈健康。',
  storage:'当前浏览器暂不能保存，请检查浏览器存储。'
 };
 const same=(a,b)=>a&&b&&a.actorUid===b.actorUid&&a.familyId===b.familyId&&a.app===b.app;
@@ -214,8 +215,9 @@ function mount({doc,host,controller,clientFactory,operationsFactory,refreshBabyD
  const date=$('maternalWeightDate'),jin=$('maternalWeightJin');
  const time=$('maternalWeightTime'),note=$('maternalWeightNote');
  const save=$('maternalWeightSave'),cancel=$('maternalWeightCancel');
- const refreshButton=$('maternalWeightRefresh'),recover=$('maternalWeightRecover');
+ const recover=$('maternalWeightRecover'),abandon=$('maternalWeightAbandon');
  const archive=$('maternalWeightArchive'),status=$('maternalWeightStatus');
+ const recoveryActions=$('maternalRecoveryActions');
  const chartNode=$('maternalWeightChart'),empty=$('maternalWeightEmpty');
  const table=$('maternalWeightTable'),rows=$('maternalWeightRows');
  const pregnancyButton=$('maternalWeightPregnancy'),postpartumButton=$('maternalWeightPostpartum');
@@ -230,7 +232,7 @@ function mount({doc,host,controller,clientFactory,operationsFactory,refreshBabyD
  try{operations=operationsFactory?.create({host,controller,client,cloudWritesEnabled});}
  catch(_){/* Reading is available when persistent browser storage is unavailable. */}
  let scope=null,snapshot=null,canSave=false,busy=false,pending=false,conflict=null;
- let queueState='idle';
+ let queueState='idle',minimumRevision=0;
  let reading=false;
  let editId=null,draftRequest=null,deletionRequest=null;
  let weightDirty=false;
@@ -264,6 +266,10 @@ function mount({doc,host,controller,clientFactory,operationsFactory,refreshBabyD
    &&pending&&operations&&cloudWritesEnabled);
  }
 
+ function canAbandon(){
+  return Boolean(scope&&current(scope)&&!busy&&pending&&operations?.abandonPending);
+ }
+
  function controls(){
   const disabled=busy||!scope;
   const canWriteNow=canWrite();
@@ -272,14 +278,16 @@ function mount({doc,host,controller,clientFactory,operationsFactory,refreshBabyD
    profileSave.disabled=!canWriteNow;
    profileJin.disabled=disabled||!canSave||pending;
   }
-  date.disabled=jin.disabled=cancel.disabled=refreshButton.disabled=disabled;
+  date.disabled=jin.disabled=cancel.disabled=disabled;
   if(time)time.disabled=disabled;
   if(note)note.disabled=disabled;
   cancel.hidden=!editId;
   recover.hidden=queueState!=='verified'||!pending;
   recover.disabled=!canRecover();
+  if(abandon){abandon.hidden=!pending||!operations?.abandonPending;abandon.disabled=!canAbandon();}
   archive.hidden=queueState!=='verified'||!conflict||!canSave||!(snapshot.revision>conflict.expectedRevision);
   archive.disabled=disabled;
+  if(recoveryActions)recoveryActions.hidden=recover.hidden&&(!abandon||abandon.hidden)&&archive.hidden;
   for(const button of rows.querySelectorAll('button'))
    button.disabled=button.dataset.deleteWeight?!canWriteNow:disabled||!canSave;
   const bowelBlock=!scope||!current(scope)?'waiting-context'
@@ -410,7 +418,7 @@ function mount({doc,host,controller,clientFactory,operationsFactory,refreshBabyD
   controls();
   try{return await work(started);}
   catch(_){
-   if(current(started))feedback.textContent='操作未完成，请刷新记录或核验待确认保存。';
+   if(current(started))feedback.textContent='操作未完成，请下拉刷新或重新进入妈妈健康，或核验待确认保存。';
   }finally{
    if(scope===started){busy=reading=false;controls();}
   }
@@ -432,7 +440,7 @@ function mount({doc,host,controller,clientFactory,operationsFactory,refreshBabyD
   queueState=queue?.status==='QUEUE_VERIFIED'&&conflicts?.status==='CONFLICTS_VERIFIED'?'verified'
    :queue?.status==='TIMEOUT'||conflicts?.status==='TIMEOUT'?'timeout':'storage';
  }
- function refresh({background=false,babyDates=false}={}){
+ function refresh({background=false,babyDates=false,afterAbandon=false}={}){
   const quiet=background&&Boolean(snapshot);
   return run(quiet?null:'正在读取云端体重记录…',async started=>{
    if(profileStatus&&profileRead==='failed')profileStatus.textContent='';
@@ -446,14 +454,15 @@ function mount({doc,host,controller,clientFactory,operationsFactory,refreshBabyD
     :await readWithin(()=>client?.read(started));
    if(!current(started))return;
    reading=false;
-   canSave=result?.status==='READ_VERIFIED'&&(!snapshot||result.revision>=snapshot.revision);
+   canSave=result?.status==='READ_VERIFIED'&&result.revision>=minimumRevision
+    &&(!snapshot||result.revision>=snapshot.revision);
    if(canSave&&profileStatus&&profileRead==='loading')profileStatus.textContent='';
    profileRead=canSave?'ready':'failed';
    if(canSave){snapshot=result;render();}
    else{
     if(profileStatus)profileStatus.textContent=snapshot
-     ?'云端刷新失败，当前显示上次读取的数据。请点击「刷新云端记录」重试。'
-     :'暂时无法读取妈妈健康档案，请点击「刷新云端记录」重试。';
+     ?'云端刷新失败，当前显示上次读取的数据。请下拉刷新或重新进入妈妈健康。'
+     :'暂时无法读取妈妈健康档案，请下拉刷新或重新进入妈妈健康。';
    }
    await review(started,{refreshing:true});
    const datesResult=await datesRead;
@@ -462,16 +471,17 @@ function mount({doc,host,controller,clientFactory,operationsFactory,refreshBabyD
    const healthReady=canSave&&!queueIssue;
    const unavailable=['UNAVAILABLE','PERMISSION_DENIED'].includes(result?.status)?messages[result.status]+' ':'';
    const healthMessage=!canSave
-    ?unavailable+'云端读取失败，请重新刷新。'+(queueIssue?' '+queueIssue
+    ?unavailable+'云端读取失败，请下拉刷新或重新进入妈妈健康。'+diagnosticMessage(result)+(queueIssue?' '+queueIssue
      :pending?' '+messages.PENDING_REQUEST:'')
     :queueIssue?'妈妈健康档案已读取。'+queueIssue
     :pending?messages.PENDING_REQUEST
     :conflict?'云端已刷新。核对并重新编辑后可保存，也可明确放弃旧冲突请求。'
-    :'云端体重记录已刷新。'+(cloudWritesEnabled?'妈妈健康档案已读取，可以操作。':'');
+    :'云端数据已同步。';
    const datesMessage=datesResult===false?'宝宝日期刷新失败，保留上次已验证的日期。请重试。'
     :datesResult===true?'宝宝日期已刷新。':'';
    const partialRefresh=Boolean(canSave&&queueIssue)||(typeof datesResult==='boolean'&&healthReady!==datesResult);
-   status.textContent=(partialRefresh?'部分刷新。':'')+healthMessage+(datesMessage?' '+datesMessage:'');
+   status.textContent=(afterAbandon?'已放弃原待确认保存，不再主动提交。':'')
+    +(partialRefresh?'部分刷新。':'')+healthMessage+(datesMessage?' '+datesMessage:'');
    return partialRefresh?'partial':healthReady?'success':'failure';
   },status,'reading');
  }
@@ -489,9 +499,11 @@ function mount({doc,host,controller,clientFactory,operationsFactory,refreshBabyD
    ?(savedBowel?.successMessage||(savedProfile?'妈妈健康档案已保存至云端。'
     :deletedId?'体重记录已从云端删除。':'记录已保存至云端。'))
    :result.status==='EMPTY'?'没有待确认的保存请求。'
-   :messages[result.status]||'本次保存未确认，请刷新记录或核验原请求。';
+   :messages[result.status]||'本次保存未确认，请下拉刷新或重新进入妈妈健康，或核验原请求。';
   if(['UNAVAILABLE','PERMISSION_DENIED','OFFLINE'].includes(result.status))message='云端提交未完成。'+message;
+  message+=diagnosticMessage(result);
   if(committed){
+   if(Number.isSafeInteger(result.revision))minimumRevision=Math.max(minimumRevision,result.revision);
    const editRemoved=editId&&result.status==='COMMITTED'
     &&!result.document.body.items.some(item=>item.id===editId&&item.kind==='weight');
    if(savedProfile){profileDirty=false;profileRequest=null;}
@@ -510,7 +522,7 @@ function mount({doc,host,controller,clientFactory,operationsFactory,refreshBabyD
   }else if(['REVISION_CONFLICT','REQUEST_ID_CONFLICT','UNAVAILABLE'].includes(result.status)){
    canSave=false;
   }
-  const targets=new Set([feedback,savedProfile?profileStatus:null,savedBowel?.feedback]);
+  const targets=new Set([status,feedback,savedProfile?profileStatus:null,savedBowel?.feedback]);
   for(const target of targets){if(target)target.textContent=message;}
   await review(started);
   if(!current(started))return;
@@ -523,8 +535,7 @@ function mount({doc,host,controller,clientFactory,operationsFactory,refreshBabyD
  }
  async function saveDocument(started,nextBody,{deletedId,profileSave=false,bowelSave}={}){
   const feedback=bowelSave?.feedback||(profileSave?profileStatus:status);
-  const showProgress=Boolean(deletedId||profileSave||bowelSave);
-  if(showProgress)feedback.textContent='正在将保存请求写入本地队列…';
+  feedback.textContent='正在将保存请求写入本地队列…';
   let queued;
   try{queued=await operations.queue({baseline:snapshot,nextBody});}
   catch(_){queued={status:'QUEUE_UNVERIFIED'};}
@@ -537,14 +548,18 @@ function mount({doc,host,controller,clientFactory,operationsFactory,refreshBabyD
    pending=true;
   }
   if(queued.status==='QUEUED'){
-   if(showProgress)feedback.textContent='正在提交云端并核验保存回执…';
+   feedback.textContent='正在提交云端并核验保存回执…';
    await send(started,feedback);
   }else{
    if(queued.status==='QUEUE_UNVERIFIED'||queued.status==='PENDING_REQUEST')pending=true;
    const message=messages[queued.status]||'本机未确认入队，请核验待确认保存。';
-   feedback.textContent=message;
+   status.textContent=message;
+   if(feedback!==status)feedback.textContent=message;
    await review(started);
-   if(current(started)&&queueMessages[queueState])feedback.textContent=message+' '+queueMessages[queueState];
+   if(current(started)&&queueMessages[queueState]){
+    status.textContent=message+' '+queueMessages[queueState];
+    if(feedback!==status)feedback.textContent=status.textContent;
+   }
   }
  }
  function deleteRecord(item){
@@ -553,7 +568,7 @@ function mount({doc,host,controller,clientFactory,operationsFactory,refreshBabyD
   if(!canWrite())return;
   return run('正在删除体重记录…',async started=>{
    const nextBody=deleteDocument(snapshot.body,item.id);
-   if(!nextBody){status.textContent='原记录已变化，请刷新云端记录后重试。';return;}
+   if(!nextBody){status.textContent='原记录已变化，请下拉刷新或重新进入妈妈健康后重试。';return;}
    await saveDocument(started,nextBody,{deletedId:item.id});
   });
  }
@@ -579,7 +594,6 @@ function mount({doc,host,controller,clientFactory,operationsFactory,refreshBabyD
   void run(null,async started=>{
    const nextBody=updateDocument(snapshot.body,{id:editId||host.crypto.randomUUID(),kind:'weight',...fields});
    if(!nextBody){status.textContent=messages.INVALID_INPUT;return;}
-   status.textContent='';
    await saveDocument(started,nextBody);
   });
  });
@@ -611,11 +625,45 @@ function mount({doc,host,controller,clientFactory,operationsFactory,refreshBabyD
   trendPeriod=button.dataset.period;
   renderTrend(stageRecords());
  });
- refreshButton.addEventListener('click',refreshCloudRecords);
  function recoverPending(){
   if(canRecover())return run('正在核验原保存请求…',send);
  }
  recover.addEventListener('click',recoverPending);
+ abandon?.addEventListener('click',async()=>{
+  if(!canAbandon())return;
+  if(!doc.defaultView?.confirm('放弃本次待确认保存？放弃后本机不再主动提交这些原请求，云端已有记录不受影响。此前已发出的请求可能仍会完成。'))return;
+  if(!canAbandon())return;
+  const originalScope=scope;
+  const finished=await run('正在放弃本次待确认保存…',async started=>{
+   const result=await operations.abandonPending({userConfirmed:true});
+   if(!current(started))return false;
+   if(!['ABANDONED','EMPTY'].includes(result.status)){
+    status.textContent='未能放弃原保存，请重试。'+diagnosticMessage(result);
+    await review(started);
+    return false;
+   }
+   const ids=new Set(result.requestIds);
+   if(ids.has(draftRequest))resetForm();
+   if(deletionRequest&&ids.has(deletionRequest.requestId)){
+    if(editId===deletionRequest.recordId)resetForm();
+    deletionRequest=null;
+   }
+   if(ids.has(profileRequest)){
+    profileRequest=null;profileDirty=false;
+    if(profileStatus)profileStatus.textContent='已放弃原档案保存，请等待云端刷新。';
+   }
+   if(constipationRequest&&ids.has(constipationRequest.requestId)){
+    const feedback=constipationRequest.feedback;
+    constipationRequest=null;constipation?.reset();
+    if(feedback)feedback.textContent='已放弃原排便保存，请等待云端刷新。';
+   }
+   pending=false;canSave=false;queueState='idle';profileRead='loading';
+   status.textContent='原待确认保存已结束，正在读取云端最新记录…';
+   return true;
+  });
+  // run releases the existing UI busy flag before the ordinary read-only refresh.
+  if(finished&&current(originalScope))await refresh({afterAbandon:true});
+ });
  cancel.addEventListener('click',()=>{resetForm();controls();});
  archive.addEventListener('click',()=>run('正在核验旧冲突请求…',async started=>{
   const result=await operations.abandonConflict({requestId:conflict.requestId,
@@ -623,14 +671,14 @@ function mount({doc,host,controller,clientFactory,operationsFactory,refreshBabyD
   if(!current(started))return;
   await review(started);
   if(current(started))status.textContent=result.status==='ABANDONED'
-   ?'旧冲突请求已归档。':'旧请求尚未归档，请刷新后重试。';
+   ?'旧冲突请求已归档。':'旧请求尚未归档，请下拉刷新或重新进入妈妈健康后重试。';
  }));
  doc.addEventListener('maternal-health-open',()=>refresh({background:true}));
 
  function setContext(next){
   if(!scope&&!next||same(scope,next))return;
   scope=next?{...next}:null;
-  snapshot=null;canSave=busy=reading=pending=false;conflict=null;queueState='idle';
+  snapshot=null;canSave=busy=reading=pending=false;conflict=null;queueState='idle';minimumRevision=0;
   trendPeriod='all';
   setBabyDates(null);
   deletionRequest=null;

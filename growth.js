@@ -1,14 +1,31 @@
-/* XiaoBao growth and post-birth planning domain, v1.1.2. No network, no storage writes. */
+/* XiaoBao V1.3.0 growth: kg domain, jin presentation. No network or storage writes. */
 (function(root){
 'use strict';
 const SIZES=['NB','S','M','L','XL','XXL'];
 const MAX_KG={NB:5,S:8,M:11,L:14,XL:17,XXL:Infinity};
-const LIMITS={NB:'约 5 kg 以下',S:'约 4–8 kg',M:'约 6–11 kg',L:'约 9–14 kg',XL:'约 12–17 kg',XXL:'参考商品包装'};
+const LIMITS={NB:'约 10 斤以下',S:'约 8–16 斤',M:'约 12–22 斤',L:'约 18–28 斤',XL:'约 24–34 斤',XXL:'参考商品包装'};
 const isSize=x=>SIZES.includes(x);
 const str=x=>String(x==null?'':x);
 const esc=x=>str(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const number=x=>Number(x);
 const validWeight=x=>x!==''&&x!=null&&Number.isFinite(number(x))&&number(x)>=0.3&&number(x)<=40;
+// UI boundary only. Match maternal input precision and preserve a historical
+// kg value if the user leaves its rounded jin representation unchanged.
+function formatJin(kg){
+ if(kg===''||kg==null||!Number.isFinite(Number(kg)))return '';
+ return String(Number((Number(kg)*2).toFixed(2)));
+}
+function jinToKg(input,previous){
+ const raw=String(input??'').trim();
+ if(!raw)return '';
+ if(!/^(?:[0-9]+(?:\.[0-9]{1,2})?|\.[0-9]{1,2})$/.test(raw))return null;
+ const cents=Math.round(Number(raw)*100);
+ if(!Number.isSafeInteger(cents)||cents<=0)return null;
+ const kg=cents/200;
+ if(!validWeight(kg))return null;
+ if(validWeight(previous)&&formatJin(previous)===String(cents/100))return Number(previous);
+ return kg;
+}
 const dateOK=x=>/^\d{4}-\d{2}-\d{2}$/.test(str(x))&&!Number.isNaN(Date.parse(str(x)+'T00:00:00Z'))&&new Date(str(x)+'T00:00:00Z').toISOString().slice(0,10)===str(x);
 const timeOK=x=>!x||/^([01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(str(x));
 const localToday=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
@@ -84,7 +101,7 @@ const money=n=>'¥'+(Number(n)||0).toFixed(2);
 function dashboard(state){
  const p=stockPlan(state);
  const days=p.days.toFixed(1),weight=p.weight;
- const kpis='<div class="kpi"><div class="kpi-label">'+(state.sizeMode==='auto'&&weight?'体重推荐尺码':'当前使用尺码')+'</div><div class="kpi-value purple">'+p.size+'</div><div class="kpi-meta">'+(state.sizeMode==='auto'?(weight?'最新体重 '+weight.weight.toFixed(2)+' kg':'尚无体重 · 暂按原尺码'):'手动指定')+'</div></div>'
+ const kpis='<div class="kpi"><div class="kpi-label">'+(state.sizeMode==='auto'&&weight?'体重推荐尺码':'当前使用尺码')+'</div><div class="kpi-value purple">'+p.size+'</div><div class="kpi-meta">'+(state.sizeMode==='auto'?(weight?'最新体重 '+formatJin(weight.weight)+' 斤':'尚无体重 · 暂按原尺码'):'手动指定')+'</div></div>'
   +'<div class="kpi"><div class="kpi-label">'+p.size+' 码现有库存</div><div class="kpi-value">'+fmt(p.stock)+' <span class="fine">片</span></div><div class="kpi-meta">日用约 '+fmt(p.daily)+' 片</div></div>'
   +'<div class="kpi"><div class="kpi-label">当前尺码预计可用</div><div class="kpi-value '+(p.days<5?'orange':'green')+'">'+days+' <span class="fine">天</span></div><div class="kpi-meta">按现有库存计算</div></div>'
   +'<div class="kpi"><div class="kpi-label">建议补货</div><div class="kpi-value">'+fmt(p.shortage)+' <span class="fine">片</span></div><div class="kpi-meta">补至 '+fmt(p.target)+' 片 · '+(p.targetSource==='days'?'按'+p.policy.days+'天用量':p.targetSource==='custom'?'自定义目标':'临时按7天用量')+'</div></div>';
@@ -110,7 +127,7 @@ function dashboard(state){
  const goalBudget=money(p.shortage*(number(state.goalPrice)||1.5));
  const shopping='<h3 class="section-title">建议优先安排</h3>'+currentRow+nextRow+'<div class="tip" style="margin-top:15px"><b>当前尺码粗略补货预算：'+goalBudget+'</b><br>仅按目标单价估算，不代表最低实付价。</div>';
  const tips='<h3 class="section-title">当前使用建议</h3><div class="statline"><span class="sub">尺码决策</span><strong>'+esc(state.sizeMode==='auto'?'体重自动':'手动优先')+'</strong></div>'
- +'<div class="statline"><span class="sub">最新体重</span><strong>'+(weight?weight.weight.toFixed(2)+' kg':'尚未记录')+'</strong></div>'
+ +'<div class="statline"><span class="sub">最新体重</span><strong>'+(weight?formatJin(weight.weight)+' 斤':'尚未记录')+'</strong></div>'
  +'<div class="statline"><span class="sub">累计已花</span><strong>'+money((state.transactions||[]).filter(x=>x.type==='buy'&&x.reversed!==true).reduce((n,x)=>n+(number(x.price)||0),0))+'</strong></div>'
  +'<div class="tip" style="margin-top:13px"><b>尺码提醒：</b>体重区间仅供参考，最终以品牌包装、腰腿贴合、是否勒痕或漏尿为准。</div>';
  const historical=p.past.map(s=>'<div class="statline"><span><b>'+s+'</b> · 已换码</span><span><strong>'+fmt(p.stockOf(s))+' 片</strong>　<button class="btn ghost sm" data-action="editstock" data-size="'+s+'">盘点</button></span></div>').join('');
@@ -125,18 +142,18 @@ function chart(state,range){
  const times=entries.map(ms),start=Math.min(...times),end=Math.max(...times),span=Math.max(end-start,86400000);
  const values=entries.map(x=>x.weight),lo=Math.max(0,Math.min(...values)-0.4),hi=Math.max(...values)+0.4,rangeY=Math.max(hi-lo,0.5);
  const xy=entries.map((e,i)=>({x:entries.length===1?L+pw/2:L+(times[i]-start)/span*pw,y:T+(hi-e.weight)/rangeY*ph,e}));
- const yGrid=Array.from({length:5},(_,i)=>{const val=hi-(rangeY/4)*i,y=T+ph*i;return '<line x1="'+L+'" x2="'+(w-R)+'" y1="'+y+'" y2="'+y+'" stroke="#e9eaf3"/><text x="'+(L-8)+'" y="'+(y+4)+'" font-size="12" text-anchor="end" fill="#8690a4">'+val.toFixed(1)+'</text>'}).join('');
+ const yGrid=Array.from({length:5},(_,i)=>{const val=hi-(rangeY/4)*i,y=T+ph*i;return '<line x1="'+L+'" x2="'+(w-R)+'" y1="'+y+'" y2="'+y+'" stroke="#e9eaf3"/><text x="'+(L-8)+'" y="'+(y+4)+'" font-size="12" text-anchor="end" fill="#8690a4">'+(val*2).toFixed(1)+'</text>'}).join('');
  const line=xy.length>1?'<polyline fill="none" stroke="#7167da" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="'+xy.map(p=>p.x.toFixed(1)+','+p.y.toFixed(1)).join(' ')+'"/>':'';
- const points=xy.map(p=>'<circle cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="4.5" fill="#7167da" stroke="white" stroke-width="2"><title>'+esc(p.e.date+' '+p.e.weight.toFixed(2)+'kg')+'</title></circle>').join('');
+ const points=xy.map(p=>'<circle cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="4.5" fill="#7167da" stroke="white" stroke-width="2"><title>'+esc(p.e.date+' '+formatJin(p.e.weight)+' 斤')+'</title></circle>').join('');
  const labels=[{x:L,text:entries[0].date},{x:L+pw,text:entries[entries.length-1].date}].filter((v,i)=>i===0||entries.length>1&&entries[0].date!==entries[entries.length-1].date).map((v,i)=>'<text x="'+v.x+'" y="'+(h-10)+'" font-size="12" text-anchor="'+(i===0?'start':'end')+'" fill="#8690a4">'+esc(v.text.slice(5))+'</text>').join('');
- return '<svg class="growth-chart" role="img" aria-label="宝宝体重趋势，单位千克，共'+entries.length+'个数据点" viewBox="0 0 '+w+' '+h+'" xmlns="http://www.w3.org/2000/svg">'+yGrid+line+points+labels+'</svg>';
+ return '<svg class="growth-chart" role="img" aria-label="宝宝体重趋势，单位斤，共'+entries.length+'个数据点" viewBox="0 0 '+w+' '+h+'" xmlns="http://www.w3.org/2000/svg"><text x="8" y="12" font-size="12" fill="#8690a4">斤</text>'+yGrid+line+points+labels+'</svg>';
 }
 function history(state){
  const entries=measurements(state).slice().reverse();
  if(!entries.length)return '<div class="empty"><b>暂无测量记录</b>填写出生体重或新增一次测量。</div>';
- return '<div class="table-wrap"><table class="tbl"><thead><tr><th>日期时间</th><th>体重</th><th>备注</th><th>操作</th></tr></thead><tbody>'+entries.map(x=>'<tr><td>'+esc(x.date)+' '+esc(x.time)+'</td><td><b>'+x.weight.toFixed(2)+' kg</b></td><td>'+esc(x.note)+'</td><td>'+(x.isBirth?'<span class="fine">在宝宝资料中修改</span>':'<button class="btn ghost sm" data-action="editweight" data-id="'+esc(x.id)+'">编辑</button><button class="btn danger sm" data-action="deleteweight" data-id="'+esc(x.id)+'">删除</button>')+'</td></tr>').join('')+'</tbody></table></div>';
+ return '<div class="table-wrap"><table class="tbl"><thead><tr><th>日期时间</th><th>体重</th><th>备注</th><th>操作</th></tr></thead><tbody>'+entries.map(x=>'<tr><td>'+esc(x.date)+' '+esc(x.time)+'</td><td><b>'+formatJin(x.weight)+' 斤</b></td><td>'+esc(x.note)+'</td><td>'+(x.isBirth?'<span class="fine">在宝宝资料中修改</span>':'<button class="btn ghost sm" data-action="editweight" data-id="'+esc(x.id)+'">编辑</button><button class="btn danger sm" data-action="deleteweight" data-id="'+esc(x.id)+'">删除</button>')+'</td></tr>').join('')+'</tbody></table></div>';
 }
-const api={SIZES,MAX_KG,LIMITS,dateOK,timeOK,validWeight,born,extras,replenishmentPolicy,targetForSize,measurements,latestWeight,recommendSize,latestRecommendation,effectiveSize,syncAutoSize,sizeRange,stockPlan,dashboard,chart,history};
+const api={SIZES,MAX_KG,LIMITS,formatJin,jinToKg,dateOK,timeOK,validWeight,born,extras,replenishmentPolicy,targetForSize,measurements,latestWeight,recommendSize,latestRecommendation,effectiveSize,syncAutoSize,sizeRange,stockPlan,dashboard,chart,history};
 if(root)root.XBGrowth=api;
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:null);
