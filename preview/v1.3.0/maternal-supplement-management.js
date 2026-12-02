@@ -1,4 +1,4 @@
-/* T11-02: supplement management, no daily intake or statistics UI. */
+/* T11-02 management and T11-03 daily intake, shared document lifecycle. */
 (function(root){
 'use strict';
 const cjs=typeof module!=='undefined'&&module.exports;
@@ -79,6 +79,7 @@ function mount({doc,host,controller,syncFactory,cloudWritesEnabled=false,now=()=
  try{service=syncFactory.create({host,controller,cloudWritesEnabled});}catch(_){}
  let scope=null,baseline=null,busy=false,ready=false,pending=false,conflict=null,queueOK=false;
  let managing=false,editing=null,editingOpen=false;
+ let recordOpen=false,recordId=null,minimumRevision=0,confirmedNeedsRead=false;
  const active=()=>!panel.hidden&&doc.getElementById('maternal-health')?.classList.contains('active');
  const current=s=>scope===s&&scopeSame(s,controller.verifiedContext());
  const writable=()=>Boolean(scope&&current(scope)&&service&&ready&&queueOK&&!pending&&!busy&&cloudWritesEnabled&&baseline?.body.initialized);
@@ -88,13 +89,121 @@ function mount({doc,host,controller,syncFactory,cloudWritesEnabled=false,now=()=
   PENDING_REQUEST:'有待确认的补剂保存，请先核验或放弃原请求。',COMMITTED_NEEDS_REFRESH:'补剂保存已确认，请重新读取云端数据。',
   COMMITTED_QUEUE_UNVERIFIED:'补剂保存已确认，但本地队列状态未确认，请核验原请求。',UNKNOWN:'补剂操作结果未确认，请核验或下拉刷新。'
  })[s]||'补剂操作未完成，请检查网络或下拉刷新。';
+ const accepted=result=>result?.status==='READ_VERIFIED'&&result.revision>=minimumRevision
+  &&(!baseline||result.revision>=baseline.revision);
+ const committed=result=>['COMMITTED','COMMITTED_NEEDS_REFRESH','COMMITTED_QUEUE_UNVERIFIED'].includes(result?.status);
+ function acknowledge(result){
+  if(!committed(result))return false;
+  if(Number.isSafeInteger(result.revision))minimumRevision=Math.max(minimumRevision,result.revision);
+  if(accepted(result.document))baseline=result.document;
+  confirmedNeedsRead=true;
+  return true;
+ }
+ const readError=result=>confirmedNeedsRead?'补剂保存已确认，尚未读取到最新版本，请下拉刷新。':
+  result?.status==='READ_VERIFIED'?'云端返回较旧版本，请下拉刷新。':statusText(result?.status);
+ const amount=(n,u)=>n===null?'数量未记录':String(n)+(u||'（无单位）');
+ const product=r=>[r.brand,r.spec].filter(Boolean).join(' · ');
+ function interval(r,at){
+  if(!r)return '';
+  const minutes=Math.floor((new Date(at).getTime()-Date.parse(r.date+'T'+r.time+'+08:00'))/60000);
+  if(minutes<0)return '记录时间晚于当前时间';
+  if(minutes<1)return '不足1分钟';
+  const days=Math.floor(minutes/1440),hours=Math.floor(minutes%1440/60),mins=minutes%60;
+  return (days?days+'天':'')+(hours?hours+'小时':'')+(mins?mins+'分钟':'')+'前';
+ }
+ const recordButton=(action,id,label,disabled=false,extra='')=>'<button type="button" class="btn '+(action==='quick'?'supp-quick':'ghost sm')+'" data-intake-action="'+action+'" data-intake-id="'+esc(id)+'"'+extra+
+  (disabled||!writable()||recordOpen||editingOpen?' disabled':'')+'>'+esc(label)+'</button>';
+ function renderDaily(){
+  const at=now(),today=Model.beijing(at).date;
+  $('DailyPanel').hidden=managing;
+  $('TodayDate').textContent=today;
+  $('HistoryAdd').disabled=!writable()||recordOpen;
+  $('RecordForm').hidden=!recordOpen;
+  $('RecordSave').disabled=!writable();
+  $('RecordCancel').disabled=busy;
+  $('RecordDate').max=today;
+  for(const key of ['Item','Date','Time','Quantity','Unit','Brand','Spec','Note'])
+   $('Record'+key).disabled=!writable()||(key==='Item'&&recordId!==null);
+  const body=baseline?.body.initialized?baseline.body:null;
+  if(!body){
+   $('TodayCount').textContent=$('TodayGoals').textContent='—';
+   $('TodayDaily').innerHTML=$('TodayOccasional').innerHTML=$('TodayRecords').innerHTML='';
+   $('OccasionalSummary').textContent='偶尔服用';return;
+  }
+  const groups=groupRows(body,today),records=Model.recordsAt(body,null,today);
+  const goals=groups.daily.map(s=>Model.dayStatistics(body,s.id,today)).filter(s=>s.countTarget!==null);
+  $('TodayCount').textContent=String(records.length);
+  $('TodayGoals').textContent=goals.length?goals.filter(s=>s.countComplete===true).length+' / '+goals.length:'未设置目标';
+  $('OccasionalSummary').textContent='偶尔服用 · 今日 '+groups.occasional.reduce((sum,s)=>sum+Model.dayStatistics(body,s.id,today).actualCount,0)+' 次';
+  function card(s){
+   const stats=Model.dayStatistics(body,s.id,today),p=s.plan,last=Model.latestRecord(body,s.id);
+   const summary=stats.quantities.map(q=>[product(q),q.quantity===null?(q.knownQuantity===null?'数量未记录':amount(q.knownQuantity,q.unit)+'（部分数量未记录）'):amount(q.quantity,q.unit)].filter(Boolean).join('：')).join('；');
+   const count=stats.actualCount+' 次'+(stats.countTarget===null?'':' · 当前方案 '+stats.planCount+' / '+stats.countTarget+' 次');
+   const old=stats.otherCount?'（其他方案 '+stats.otherCount+' 次）':'';
+   const target=stats.quantityTarget===null?'': '计划数量 '+amount(stats.quantityTarget,p.unit)+' · '+(stats.quantityComplete===null?'无法比较':stats.quantityComplete?'已记录数量达到目标':'已记录数量尚未达到目标');
+   const lastText=last?'最近 '+last.date+' '+last.time+' · '+interval(last,at):'尚无历史记录';
+   return '<article class="supp-row"><strong>'+esc(s.name)+'</strong><p class="fine">'+esc(describe(p))+'</p><p class="supp-count">'+esc(count+old)+'</p>'+
+    '<p>'+esc(stats.hasRecords?'今日数量：'+summary:'今日尚未记录')+'</p>'+
+    (target?'<p class="fine">'+esc(target)+'</p>':'')+'<p class="fine">'+esc(lastText)+'</p>'+
+    '<div class="maternal-actions">'+recordButton('quick',s.id,p?.defaultQuantity!=null?'记录一次（'+amount(p.defaultQuantity,p.unit)+'）':'记录一次')+
+    recordButton('custom',s.id,'自定义记录')+recordButton('undo',s.id,'撤销最近一次',!stats.latest,' data-record-id="'+esc(stats.latest?.id??'')+'"')+'</div></article>';
+  }
+  $('TodayDaily').innerHTML=groups.daily.map(card).join('')||'<p class="fine">暂无每日常用补剂</p>';
+  $('TodayOccasional').innerHTML=groups.occasional.map(card).join('')||'<p class="fine">暂无偶尔服用补剂</p>';
+  $('TodayRecords').innerHTML=records.map(r=>{
+   const s=body.supplements.find(s=>s.id===r.supplementId);
+   return '<article class="supp-row supp-detail"><div><strong>'+esc(r.time+' '+s.name+' · '+amount(r.quantity,r.unit))+'</strong>'+
+    (product(r)?'<p class="fine">'+esc(product(r))+'</p>':'')+(r.note?'<p class="fine">'+esc(r.note)+'</p>':'')+
+    '</div><div class="maternal-actions">'+recordButton('edit-record',r.id,'编辑')+recordButton('delete-record',r.id,'删除')+'</div></article>';
+  }).join('')||'<p class="fine">今日尚未记录</p>';
+ }
+ function resetRecord(){
+  recordOpen=false;recordId=null;
+  for(const key of ['Item','Date','Time','Quantity','Unit','Brand','Spec','Note'])$('Record'+key).value='';
+  $('RecordItem').innerHTML='';$('RecordHint').textContent='';$('RecordForm').hidden=true;
+ }
+ function fillRecordPlan(){
+  if(!recordOpen||recordId!==null||!baseline)return;
+  try{
+   const p=Model.planAt(baseline.body,$('RecordItem').value,$('RecordDate').value);
+   $('RecordQuantity').value=p?.defaultQuantity??'';$('RecordUnit').value=p?.unit??'';
+   $('RecordBrand').value=p?.brand??'';$('RecordSpec').value=p?.spec??'';
+   $('RecordHint').textContent=p?'使用 '+p.effectiveDate+' 生效的历史方案，可修改实际服用信息。':'该日期无适用方案，可手工填写实际信息。';
+  }catch(_){$('RecordHint').textContent='请选择有效的服用日期。';}
+ }
+ function openRecord(supplementId,record=null){
+  if(!writable()||managing)return;
+  const local=Model.beijing(now()),body=baseline.body;
+  recordOpen=true;recordId=record?.id??null;
+  $('RecordHeading').textContent=record?'编辑服用记录':'自定义记录 / 历史补记';
+  $('RecordItem').innerHTML=Model.listSupplements(body,local.date).map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name+(s.enabled?'':'（已停用）'))+'</option>').join('');
+  $('RecordItem').value=record?.supplementId??supplementId??Model.listSupplements(body,local.date).find(s=>s.enabled)?.id??body.supplements[0]?.id??'';
+  $('RecordDate').value=record?.date??local.date;$('RecordTime').value=record?.time??local.time;
+  $('RecordNote').value=record?.note??'';
+  if(record){
+   $('RecordQuantity').value=record.quantity??'';$('RecordUnit').value=record.unit??'';
+   $('RecordBrand').value=record.brand;$('RecordSpec').value=record.spec;
+   $('RecordHint').textContent='编辑保留原服用方案及实际信息，除非主动修改字段。';
+  }else fillRecordPlan();
+  render();$('RecordDate').focus?.();
+ }
+ function recordInput(at){
+  const raw=String($('RecordQuantity').value??'').trim();
+  if(raw&&!/^(?:\d+(?:\.\d{1,3})?|\.\d{1,3})$/.test(raw))throw Error('请输入有效的实际数量。');
+  const date=$('RecordDate').value,local=Model.beijing(at);
+  let time=$('RecordTime').value;
+  if(/^\d{2}:\d{2}$/.test(time))time+=':00';
+  if(!date||date>local.date||!time)throw Error('请选择实际服用日期及时间，不可记录未来日期。');
+  return {date,time,quantity:raw?Number(raw):null,unit:$('RecordUnit').value.trim()||null,
+   brand:$('RecordBrand').value.trim(),spec:$('RecordSpec').value.trim(),note:$('RecordNote').value};
+ }
  const describe=p=>!p?'尚无适用方案':[
   [p.brand,p.spec].filter(Boolean).join(' · '),
   p.category==='daily'?(p.targetCount===null?'目标未设置':'每日 '+p.targetCount+' 次'):'偶尔服用 · 不设固定目标',
   p.defaultQuantity===null?'单次数量未设置':'默认 '+p.defaultQuantity+(p.unit||'（无单位）')
  ].filter(Boolean).join('；');
  function render(){
-  $('Manage').disabled=!baseline?.body.initialized||busy;
+  $('Manage').disabled=!baseline?.body.initialized||busy||recordOpen;
   $('ManagePanel').hidden=!managing;
   form.hidden=!editingOpen;
   $('Add').disabled=!writable()||editingOpen;
@@ -120,6 +229,7 @@ function mount({doc,host,controller,syncFactory,cloudWritesEnabled=false,now=()=
      button(s.enabled?'disable':'enable',s.enabled?'停用':'重新启用')+'</div></article>';
    }).join(''):'<p class="fine">暂无补剂</p>';
   }
+  renderDaily();
  }
  function resetEditor(){
   editing=null;editingOpen=false;form.hidden=true;
@@ -156,23 +266,24 @@ function mount({doc,host,controller,syncFactory,cloudWritesEnabled=false,now=()=
  async function readLatest(s,{initialize=false}={}){
   const result=await service.read();
   if(!current(s))return 'failure';
-  ready=result.status==='READ_VERIFIED';
-  if(ready)baseline=result;
+  ready=accepted(result);
+  if(ready){baseline=result;confirmedNeedsRead=false;}
   await review(s);
   if(!current(s))return 'failure';
-  if(!ready){message(statusText(result.status));return 'failure';}
+  if(!ready){message(readError(result));return 'failure';}
   if(!baseline.body.initialized&&initialize&&queueOK&&!pending&&!conflict&&cloudWritesEnabled){
    message('正在初始化家庭补剂配置…');
    const saved=await service.initialize(baseline,now());
    if(!current(s))return 'failure';
+   acknowledge(saved);
    // A second family member may have initialized first. Read only, never replay.
    const latest=await service.read();
    if(!current(s))return 'failure';
-   ready=latest.status==='READ_VERIFIED';
-   if(ready)baseline=latest;
+   ready=accepted(latest);
+   if(ready){baseline=latest;confirmedNeedsRead=false;}
    await review(s);
    if(!current(s))return 'failure';
-   if(!ready||!baseline.body.initialized){message(statusText(saved.status));return 'failure';}
+   if(!ready||!baseline.body.initialized){message(!ready?readError(latest):statusText(saved.status));return 'failure';}
   }
   message(!queueOK?'补剂配置已读取，本地保存队列无法确认。':pending?statusText('PENDING_REQUEST'):
    conflict?'补剂配置已读取，旧冲突请求可明确放弃。':
@@ -183,32 +294,32 @@ function mount({doc,host,controller,syncFactory,cloudWritesEnabled=false,now=()=
   if(!scope||!current(scope)||busy||!service)return 'failure';
   const s=scope;busy=true;render();
   try{return await work(s);}
-  catch(_){if(current(s)){ready=false;message('补剂操作未完成，请下拉刷新后重试。');}return 'failure';}
+  catch(_){if(current(s)){ready=false;message(confirmedNeedsRead?readError(null):'补剂操作未完成，请下拉刷新后重试。');}return 'failure';}
   finally{if(current(s)){busy=false;render();}}
  }
  function refresh(){return run(s=>readLatest(s,{initialize:true}));}
- async function save(next){
+ async function save(next,kind='配置'){
   if(!writable()||next===baseline.body){if(next===baseline?.body){resetEditor();render();message('配置没有变化，无需保存。');}return;}
   return run(async s=>{
-   message('正在保存补剂配置…');
+   message('正在保存补剂'+kind+'…');
    const result=await service.save({baseline,nextBody:next});
    if(!current(s))return;
-   const committed=['COMMITTED','COMMITTED_NEEDS_REFRESH','COMMITTED_QUEUE_UNVERIFIED'].includes(result.status);
-   if(committed||result.status==='REVISION_CONFLICT')resetEditor();
+   const confirmed=acknowledge(result);
+   if(confirmed||result.status==='REVISION_CONFLICT'){resetEditor();resetRecord();}
    await readLatest(s);
    if(!current(s))return;
-   if(committed)message(result.status==='COMMITTED'&&ready&&!pending?'补剂配置已保存。':statusText(result.status));
+   if(confirmed)message(!ready?readError(null):!pending&&queueOK?'补剂'+kind+'已保存。':statusText('COMMITTED_QUEUE_UNVERIFIED'));
    else message(statusText(result.status));
   });
  }
  function setContext(next){
   if(!scope&&!next||scopeSame(scope,next))return;
   scope=next?{...next}:null;
-  baseline=null;busy=ready=pending=queueOK=false;conflict=null;managing=false;resetEditor();
+  baseline=null;busy=ready=pending=queueOK=false;conflict=null;managing=false;minimumRevision=0;confirmedNeedsRead=false;resetEditor();resetRecord();$('OccasionalDetails').open=false;
   message(next?'尚未读取家庭补剂配置。':'等待家庭账号验证完成。');render();
   if(scope&&active())void refresh();
  }
- $('Manage').addEventListener('click',()=>{if(!baseline?.body.initialized)return;managing=true;render();});
+ $('Manage').addEventListener('click',()=>{if(!baseline?.body.initialized||busy||recordOpen)return;managing=true;render();});
  $('Back').addEventListener('click',()=>{if(busy)return;managing=false;resetEditor();render();});
  $('Add').addEventListener('click',()=>openEditor(null));
  $('Cancel').addEventListener('click',()=>{resetEditor();render();});
@@ -229,16 +340,52 @@ function mount({doc,host,controller,syncFactory,cloudWritesEnabled=false,now=()=
    void save(next);
   }catch(_){message('补剂配置已变化，请下拉刷新。');}
  });
+ $('HistoryAdd').addEventListener('click',()=>openRecord(null));
+ $('RecordCancel').addEventListener('click',()=>{if(!busy){resetRecord();render();}});
+ $('RecordDate').addEventListener('change',fillRecordPlan);
+ $('RecordItem').addEventListener('change',fillRecordPlan);
+ $('RecordForm').addEventListener('submit',event=>{
+  event.preventDefault();if(!recordOpen||!writable())return;
+  try{
+   const at=now(),patch=recordInput(at);
+   const next=recordId!==null?Model.editRecord(baseline.body,recordId,patch,at):
+    Model.addRecord(baseline.body,{...patch,supplementId:$('RecordItem').value,id:uuid(host)},at);
+   void save(next,'服用记录');
+  }catch(error){message(error.message.startsWith('supplements:')?'请检查实际服用日期、时间、数量及补剂。':error.message);}
+ });
+ $('DailyPanel').addEventListener('click',event=>{
+  const button=event.target?.closest?.('[data-intake-action]');
+  if(!button||button.disabled||!writable()||recordOpen||managing)return;
+  const {intakeAction:action,intakeId:id,recordId:shownRecordId}=button.dataset;
+  const at=now(),today=Model.beijing(at).date,body=baseline.body;
+  try{
+   if(action==='quick'){
+    if(!Model.enabledAt(body,id,today)){render();message('该补剂当前已停用，请使用历史补记。');return;}
+    void save(Model.addRecord(body,{id:uuid(host),supplementId:id},at),'服用记录');
+   }else if(action==='custom')openRecord(id);
+   else if(action==='edit-record'){
+    const record=body.records.find(r=>r.id===id&&r.date===today);
+    if(record)openRecord(record.supplementId,record);else render();
+   }else if(action==='undo'||action==='delete-record'){
+    const record=action==='undo'?Model.recordsAt(body,id,today)[0]:body.records.find(r=>r.id===id&&r.date===today);
+    if(!record||(action==='undo'&&record.id!==shownRecordId)){render();message('今日记录已变化，请核对后再操作。');return;}
+    const name=body.supplements.find(s=>s.id===record.supplementId)?.name;
+    if(!doc.defaultView?.confirm('确定删除 '+record.date+' '+record.time+' '+name+' 的服用记录？'))return;
+    if(writable())void save(Model.deleteRecord(body,record.id),'服用记录');
+   }
+  }catch(_){message('服用记录操作未完成，请核对后重试。');}
+ });
  $('Recover').addEventListener('click',()=>run(async s=>{
   const result=await service.send();if(!current(s))return;
-  if(['COMMITTED','COMMITTED_NEEDS_REFRESH','COMMITTED_QUEUE_UNVERIFIED'].includes(result.status))resetEditor();
-  await readLatest(s);if(current(s))message(result.status==='COMMITTED'?'原补剂保存已确认。':statusText(result.status));
+  const confirmed=acknowledge(result);
+  if(confirmed){resetEditor();resetRecord();}
+  await readLatest(s);if(current(s))message(confirmed?(!ready?readError(null):pending||!queueOK?statusText('COMMITTED_QUEUE_UNVERIFIED'):'原补剂保存已确认。'):statusText(result.status));
  }));
  $('Abandon').addEventListener('click',()=>{
   if(!doc.defaultView?.confirm('放弃本机待确认的补剂保存？云端已提交的记录不会删除。'))return;
   return run(async s=>{
    const result=await service.abandonAndRefresh({userConfirmed:true});if(!current(s))return;
-   if(['ABANDONED','EMPTY'].includes(result.status))resetEditor();
+   if(['ABANDONED','EMPTY'].includes(result.status)){resetEditor();resetRecord();}
    await readLatest(s);if(current(s))message(['ABANDONED','EMPTY'].includes(result.status)?'已放弃原补剂请求；'+$('Status').textContent:statusText(result.status));
   });
  });
@@ -249,9 +396,9 @@ function mount({doc,host,controller,syncFactory,cloudWritesEnabled=false,now=()=
    if(!current(s))return;await readLatest(s);if(current(s)&&result.status!=='ABANDONED')message(statusText(result.status));
   });
  });
- resetEditor();render();
- return {setContext,refresh,active,canPullRefresh:()=>Boolean(scope&&current(scope)&&!busy&&!editingOpen&&service),
-  onSelect:()=>{if(active()&&!editingOpen)void refresh();}};
+ resetEditor();resetRecord();render();
+ return {setContext,refresh,active,canPullRefresh:()=>Boolean(scope&&current(scope)&&!busy&&!editingOpen&&!recordOpen&&service),
+  onSelect:()=>{if(active()){render();if(!editingOpen&&!recordOpen)void refresh();}}};
 }
 const api=Object.freeze({mount,prepareEdit,editorState,groupRows,move});
 if(root)root.XBMaternalSupplementManagement=api;

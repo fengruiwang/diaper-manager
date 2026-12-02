@@ -138,6 +138,13 @@ body[data-formal-maternal-only="true"] .wrap .tabs{grid-template-columns:repeat(
 #maternal-health #maternalSupplementCategory .supp-editor{border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
 #maternal-health #maternalSupplementCategory .maternal-sync-line{margin:8px 0}
 #maternal-health #maternalSupplementCategory .supp-row .maternal-actions{flex-wrap:wrap}
+#maternal-health #maternalSupplementDailyPanel .supp-row .btn{min-height:44px}
+#maternal-health #maternalSupplementDailyPanel .supp-quick{flex:1;min-width:115px}
+#maternal-health #maternalSupplementDailyPanel summary{cursor:pointer;padding:10px 0;font-weight:700;color:var(--deep)}
+#maternal-health #maternalSupplementDailyPanel .supp-count{font-size:18px;font-weight:800;color:var(--deep)}
+#maternal-health #maternalSupplementDailyPanel .supp-detail{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#maternal-health #maternalSupplementDailyPanel .supp-detail p{margin:3px 0}
+
 @media(max-width:480px){#maternal-health .maternal-category-tabs{width:100%}#maternal-health .maternal-category-tab{flex:1;min-width:0;padding:8px 6px;font-size:13px}}
 
 #maternal-health .maternal-card{min-width:0;padding:18px}
@@ -678,13 +685,36 @@ body[data-formal-state="ready"] #formalNotice[data-pull-phase="failure"]::before
       <div id="maternalSupplementCategory" role="tabpanel" aria-labelledby="maternalSupplementTab" hidden>
         <div class="card maternal-card">
           <div class="supp-heading"><h3 class="section-title">补剂记录</h3><button id="maternalSupplementManage" class="btn secondary sm" type="button" disabled>补剂管理</button></div>
-          <p class="fine">先设置常用补剂和服用方案。每日服用记录将在下一阶段接入。</p>
           <p class="maternal-sync-line" id="maternalSupplementStatus" role="status" aria-live="polite">尚未读取家庭补剂配置。</p>
           <div id="maternalSupplementRecovery" class="maternal-actions" hidden>
             <button id="maternalSupplementRecover" class="btn secondary sm" type="button" hidden>核验并继续原保存</button>
             <button id="maternalSupplementAbandon" class="btn ghost sm" type="button" hidden>放弃本次保存，恢复使用</button>
             <button id="maternalSupplementArchive" class="btn ghost sm" type="button" hidden>放弃旧冲突请求</button>
           </div>
+        </div>
+        <div id="maternalSupplementDailyPanel" class="card maternal-card">
+          <div class="supp-heading"><h3 class="section-title">今日服用</h3><span id="maternalSupplementTodayDate" class="fine"></span></div>
+          <dl class="maternal-trend-stats"><div><dt>今日记录次数</dt><dd id="maternalSupplementTodayCount">—</dd></div><div><dt>常用补剂次数目标达成</dt><dd id="maternalSupplementTodayGoals">—</dd></div></dl>
+          <div class="maternal-actions"><button id="maternalSupplementHistoryAdd" type="button" class="btn secondary" disabled>自定义记录 / 历史补记</button></div>
+          <form id="maternalSupplementRecordForm" class="supp-editor" novalidate hidden>
+            <h3 id="maternalSupplementRecordHeading" class="section-title">自定义服用记录</h3>
+            <div class="maternal-fields">
+              <label class="field">补剂<select id="maternalSupplementRecordItem" required></select></label>
+              <label class="field">服用日期<input id="maternalSupplementRecordDate" type="date" required></label>
+              <label class="field">服用时间<input id="maternalSupplementRecordTime" type="time" step="1" required></label>
+              <label class="field">实际数量<input id="maternalSupplementRecordQuantity" type="number" min="0.001" max="1000000" step="0.001" inputmode="decimal" placeholder="可留空"></label>
+              <label class="field">实际单位<input id="maternalSupplementRecordUnit" list="maternalSupplementRecordUnits" maxlength="40" placeholder="无单位 / 自定义"></label>
+              <datalist id="maternalSupplementRecordUnits"><option value="片"><option value="粒"><option value="颗"><option value="袋"><option value="包"><option value="支"><option value="滴"><option value="勺"><option value="ml"><option value="g"><option value="mg"></datalist>
+              <label class="field">品牌或产品名称<input id="maternalSupplementRecordBrand" maxlength="200"></label>
+              <label class="field">产品规格<input id="maternalSupplementRecordSpec" maxlength="200"></label>
+              <label class="field maternal-field-wide">备注<textarea id="maternalSupplementRecordNote" rows="2" maxlength="500"></textarea></label>
+            </div>
+            <p class="fine" id="maternalSupplementRecordHint"></p>
+            <div class="maternal-actions"><button id="maternalSupplementRecordSave" class="btn" type="submit" disabled>保存服用记录</button><button id="maternalSupplementRecordCancel" class="btn ghost" type="button">取消</button></div>
+          </form>
+          <section class="supp-group"><h4>每日常用</h4><div id="maternalSupplementTodayDaily"></div></section>
+          <details id="maternalSupplementOccasionalDetails" class="supp-group"><summary id="maternalSupplementOccasionalSummary">偶尔服用</summary><div id="maternalSupplementTodayOccasional"></div></details>
+          <section class="supp-group"><h4>今日服用明细</h4><div id="maternalSupplementTodayRecords"></div></section>
         </div>
         <div id="maternalSupplementManagePanel" class="card maternal-card" hidden>
           <div class="supp-heading"><h3 class="section-title">补剂管理</h3><div class="maternal-actions"><button id="maternalSupplementAdd" class="btn sm" type="button" disabled>新增补剂</button><button id="maternalSupplementBack" class="btn ghost sm" type="button">返回</button></div></div>

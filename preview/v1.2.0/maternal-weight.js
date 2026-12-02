@@ -619,7 +619,15 @@ function mount({doc,host,controller,clientFactory,operationsFactory,refreshBabyD
   if(previous||profile.prePregnancyWeightKg!==null)nextBody.maternalProfile={...previous,...profile};
   return run('正在保存妈妈健康档案…',started=>saveDocument(started,nextBody,{profileSave:true}),profileStatus);
  });
- const refreshCloudRecords=()=>supplements?.active()?supplements.refresh():refresh({babyDates:true});
+ const refreshCloudRecords=async()=>{
+  if(!supplements?.active())return refresh({babyDates:true});
+  // Independent documents: health/profile/date reads remain available even
+  // when supplement reads fail, without touching either pending queue.
+  const results=await Promise.allSettled([refresh({babyDates:true}),supplements.refresh()]);
+  const phases=results.map(r=>r.status==='fulfilled'?r.value:'failure');
+  return phases.every(p=>p==='success')?'success':
+   phases.some(p=>p==='success'||p==='partial')?'partial':'failure';
+ };
  pregnancyButton?.addEventListener('click',()=>selectStage('pregnancy'));
  postpartumButton?.addEventListener('click',()=>selectStage('postpartum'));
  for(const button of periodButtons)button.addEventListener('click',()=>{

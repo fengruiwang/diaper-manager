@@ -57,7 +57,7 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
 function fixture({body=Model.emptyBody(),readStatus='READ_VERIFIED',initConflict=false}={}){
  let currentBody=body,revision=body.initialized?1:0;
  let context={app:{},familyId:'f',actorUid:'a'},pending=0,conflict=null;
- let status=readStatus,saveStatus='COMMITTED',readOverride=null;
+ let status=readStatus,saveStatus='COMMITTED',readOverride=null,clock=now,saveHook=null;
  const nodes=new Map(),calls=[],writes=[];
  function el(key){
   return {id:'maternalSupplement'+key,value:'',checked:false,hidden:false,disabled:false,innerHTML:'',textContent:'',handlers:{},
@@ -76,18 +76,23 @@ function fixture({body=Model.emptyBody(),readStatus='READ_VERIFIED',initConflict
    if(initConflict){conflict={requestId:'init-conflict',expectedRevision:0};return {status:'REVISION_CONFLICT'};}
    return {status:'COMMITTED',document:snapshot(),revision};},
   save:async({baseline,nextBody})=>{calls.push('save');writes.push(nextBody);assert.equal(baseline.revision,revision);
-   if(saveStatus!=='COMMITTED'){pending=1;return {status:saveStatus};}
-   currentBody=structuredClone(nextBody);revision++;return {status:'COMMITTED',document:snapshot(),revision};},
+   if(saveHook)await saveHook();
+   if(!['COMMITTED','COMMITTED_NEEDS_REFRESH','COMMITTED_QUEUE_UNVERIFIED'].includes(saveStatus)){pending=1;return {status:saveStatus};}
+   currentBody=structuredClone(nextBody);revision++;
+   return {status:saveStatus,...(saveStatus==='COMMITTED'?{document:snapshot()}:{}),revision};},
   send:async()=>{calls.push('send');pending=0;return {status:'COMMITTED'};},
   abandonAndRefresh:async({userConfirmed})=>{assert.equal(userConfirmed,true);calls.push('abandon');pending=0;return {status:'ABANDONED',document:snapshot()};},
   abandonConflict:async()=>{calls.push('archive');conflict=null;return {status:'ABANDONED'};}
  };
  const panel=UI.mount({doc,host:{crypto:{randomUUID:opts.newId}},controller:{verifiedContext:()=>context},
-  cloudWritesEnabled:true,now:()=>new Date(now),syncFactory:{create:()=>service}});
+  cloudWritesEnabled:true,now:()=>new Date(clock),syncFactory:{create:()=>service}});
  panel.setContext(context);
  const click=key=>$(key).handlers.click();
  const action=(suppAction,suppId)=>$('ManagePanel').handlers.click({target:{closest:()=>({dataset:{suppAction,suppId},disabled:false})}});
- return {$,panel,calls,writes,click,action,
+ const intake=(intakeAction,intakeId,recordId)=>$('DailyPanel').handlers.click({target:{closest:()=>({dataset:{intakeAction,intakeId,recordId},disabled:false})}});
+ return {$,panel,calls,writes,click,action,intake,
+  async submitRecord(){$('RecordForm').handlers.submit({preventDefault(){}});await tick();},
+  setClock(value){clock=value;},setSaveHook(fn){saveHook=fn;},snapshot,
   async enter(){$('Category').hidden=false;panel.onSelect();await tick();},
   async submit(){$('Form').handlers.submit({preventDefault(){}});await tick();},
   async refresh(){await panel.refresh();await tick();},
@@ -142,4 +147,102 @@ test('T11-02 uncertain save does not replay on ordinary refresh; abandon and acc
  f.switchTo(other,otherBody);await tick();
  assert.equal(f.$('ManagePanel').hidden,true);assert.equal(f.$('Form').hidden,true);assert.equal(f.$('Name').value,'');
  assert.doesNotMatch(f.$('Daily').innerHTML,/钙剂|旧账号草稿/);assert.match(f.$('Daily').innerHTML,/新家庭/);
+});
+
+function configured(body=initialized()){
+ return Model.setPlan(body,id,{brand:'旧产品',spec:'A',category:'daily',targetCount:1,defaultQuantity:2,unit:'片'},{id:'today-plan',when:'today',now});
+}
+test('T11-03 quick record uses current plan, two pieces one record, above target remains enabled, future plan not used',async()=>{
+ let body=configured();
+ body=Model.setPlan(body,id,{brand:'明日产品',unit:'粒',defaultQuantity:3},{id:'tomorrow-plan',when:'tomorrow',now});
+ const f=fixture({body});await f.enter();
+ assert.equal(f.$('TodayDate').textContent,day);assert.equal(f.$('TodayCount').textContent,'0');assert.equal(f.$('TodayGoals').textContent,'0 / 1');
+ assert.match(f.$('TodayDaily').innerHTML,/记录一次（2片）/);
+ assert.doesNotMatch(f.$('TodayDaily').innerHTML,/明日产品/);
+ f.intake('quick',id);await tick();
+ assert.equal(f.body.records.length,1);assert.deepEqual([f.body.records[0].quantity,f.body.records[0].planId,f.body.records[0].brand,f.body.records[0].time],[2,'today-plan','旧产品','09:00:00']);
+ assert.equal(f.$('TodayCount').textContent,'1');assert.equal(f.$('TodayGoals').textContent,'1 / 1');
+ assert.match(f.$('TodayDaily').innerHTML,/最近 2026-12-02 09:00:00 · 不足1分钟/);
+ f.setClock('2026-12-02T02:00:00Z');f.intake('quick',id);await tick();
+ assert.equal(f.body.records.length,2);assert.equal(Model.dayStatistics(f.body,id,day).quantities[0].quantity,4);
+ f.intake('quick','default-iron');await tick();
+ assert.equal(f.body.records.at(-1).quantity,null);assert.equal(f.$('TodayCount').textContent,'3');
+ assert.match(f.$('TodayRecords').innerHTML,/数量未记录/);
+ assert.equal(f.writes.length,3);
+});
+test('T11-03 actual DOM custom quantity leaves defaults unchanged, past date uses historical plan, disabled backfill and no prior plan',async()=>{
+ let body=Model.initialize(Model.emptyBody(),'2026-11-30T01:00:00Z');
+ body=Model.setPlan(body,id,{brand:'历史产品',defaultQuantity:0.5,unit:'袋'},{id:'past',when:'today',now:'2026-12-01T01:00:00Z'});
+ body=configured(body);
+ body=Model.setEnabled(body,'default-iron',false,now);
+ const f=fixture({body});await f.enter();
+ f.intake('custom',id);assert.equal(f.$('RecordQuantity').value,2);
+ f.$('RecordQuantity').value='1.25';f.$('RecordNote').value='自定义';
+ await f.submitRecord();assert.equal(f.body.records[0].quantity,1.25);assert.equal(Model.planAt(f.body,id,day).defaultQuantity,2);
+ f.click('HistoryAdd');f.$('RecordDate').value='2026-12-01';f.$('RecordDate').handlers.change();
+ assert.equal(f.$('RecordQuantity').value,0.5);assert.equal(f.$('RecordBrand').value,'历史产品');assert.equal(f.$('RecordUnit').value,'袋');
+ await f.submitRecord();assert.equal(f.body.records[1].planId,'past');
+ f.click('HistoryAdd');f.$('RecordItem').value='default-iron';f.$('RecordItem').handlers.change();
+ assert.match(f.$('RecordItem').innerHTML,/铁剂（已停用）/);f.$('RecordDate').value='2026-12-01';f.$('RecordDate').handlers.change();
+ await f.submitRecord();assert.equal(f.body.records[2].supplementId,'default-iron');
+ f.click('HistoryAdd');f.$('RecordDate').value='2026-11-29';f.$('RecordDate').handlers.change();
+ assert.equal(f.$('RecordBrand').value,'');assert.match(f.$('RecordHint').textContent,/无适用方案/);await f.submitRecord();
+ assert.equal(f.body.records[3].planId,null);
+ f.click('HistoryAdd');f.$('RecordDate').value='2026-12-03';f.$('RecordDate').handlers.change();
+ await f.submitRecord();assert.equal(f.writes.length,4);assert.match(f.$('Status').textContent,/未来日期/);
+});
+test('T11-03 same-day changed products separate totals; edit keeps old snapshot; exact undo and delete; disabled details remain',async()=>{
+ let body=configured();
+ body=Model.addRecord(body,{id:'old',supplementId:id,quantity:1,time:'07:00:00'},now);
+ body=Model.setPlan(body,id,{brand:'新产品',spec:'B',defaultQuantity:2,unit:'粒'},{id:'new-plan',when:'today',now});
+ body=Model.addRecord(body,{id:'new',supplementId:id,time:'08:00:00'},now);
+ body=Model.addRecord(body,{id:'disabled-today',supplementId:'default-iron',time:'08:30:00'},now);
+ body=Model.setEnabled(body,'default-iron',false,now);
+ const f=fixture({body});await f.enter();
+ assert.match(f.$('TodayDaily').innerHTML,/2 次 · 当前方案 1 \/ 1 次（其他方案 1 次）/);
+ assert.match(f.$('TodayDaily').innerHTML,/新产品 · B：2粒；旧产品 · A：1片/);
+ assert.doesNotMatch(f.$('TodayDaily').innerHTML,/铁剂/);
+ assert.match(f.$('TodayRecords').innerHTML,/08:30:00 铁剂.*08:00:00 钙剂.*07:00:00 钙剂/s);
+ f.intake('edit-record','old');assert.equal(f.$('RecordItem').disabled,true);assert.equal(f.$('RecordQuantity').value,1);
+ f.$('RecordDate').value='2026-12-01';f.$('RecordDate').handlers.change();assert.equal(f.$('RecordBrand').value,'旧产品');
+ f.$('RecordDate').value=day;f.$('RecordNote').value='保留旧产品';await f.submitRecord();
+ const old=f.body.records.find(r=>r.id==='old');assert.equal(old.planId,'today-plan');assert.equal(old.unit,'片');assert.equal(old.quantity,1);
+ f.intake('undo',id,'old');await tick();assert.equal(f.writes.length,1); // stale visible identity cannot delete newer record
+ f.intake('undo',id,'new');await tick();assert.equal(f.body.records.some(r=>r.id==='new'),false);
+ assert.equal(f.$('TodayCount').textContent,'2');assert.equal(f.$('TodayGoals').textContent,'0 / 1');
+ f.intake('delete-record','disabled-today');await tick();assert.equal(f.body.records.length,1);
+ assert.equal(f.body.records[0].id,'old');assert.equal(f.body.supplements.length,6);assert.equal(f.body.plans.length,8);
+});
+test('T11-03 Beijing midnight updates actual date, plan and interval on next record operation; prior day retained',async()=>{
+ let body=configured();
+ body=Model.setPlan(body,id,{defaultQuantity:3,unit:'粒'},{id:'next',when:'tomorrow',now});
+ const f=fixture({body});await f.enter();f.setClock('2026-12-02T15:59:59Z');f.intake('quick',id);await tick();
+ const before=f.body.records[0];
+ f.setClock('2026-12-02T16:00:00Z');f.intake('undo',id,before.id);await tick();
+ assert.equal(f.body.records.length,1);assert.equal(f.$('TodayDate').textContent,'2026-12-03');assert.equal(f.$('TodayCount').textContent,'0');
+ f.intake('quick',id);await tick();assert.deepEqual(f.body.records.map(r=>[r.date,r.time,r.quantity,r.unit]),[['2026-12-02','23:59:59',2,'片'],['2026-12-03','00:00:00',3,'粒']]);
+ assert.equal(f.$('TodayCount').textContent,'1');
+});
+test('T11-03 in-flight double click prevented and pending request is not replayed by refresh',async()=>{
+ const f=fixture({body:configured()});await f.enter();
+ let release;f.setSaveHook(()=>new Promise(resolve=>{release=resolve;}));
+ f.intake('quick',id);f.intake('quick',id);assert.equal(f.writes.length,1);
+ release();await tick();assert.equal(f.body.records.length,1);assert.match(f.$('Status').textContent,/已保存/);
+ f.setSaveHook(null);f.setSaveStatus('UNKNOWN');f.intake('quick',id);await tick();assert.equal(f.$('Recovery').hidden,false);
+ await f.refresh();assert.equal(f.calls.includes('send'),false);f.click('Abandon');await tick();
+ assert.equal(f.$('Recovery').hidden,true);assert.equal(f.body.records.length,1);
+});
+test('T11-03 confirmed revision floor survives failed and stale reads; refresh returns latest; account switch resets state',async()=>{
+ const f=fixture({body:configured()});await f.enter();const stale=f.snapshot();
+ f.setSaveStatus('COMMITTED_NEEDS_REFRESH');f.setRead(()=>stale);
+ f.intake('quick',id);await tick();assert.match(f.$('Status').textContent,/保存已确认.*最新版本/);
+ assert.equal(f.$('HistoryAdd').disabled,true);assert.equal(f.body.records.length,1);
+ f.intake('quick',id);await tick();assert.equal(f.writes.length,1);
+ f.setRead(()=>({status:'UNAVAILABLE'}));await f.refresh();assert.match(f.$('Status').textContent,/保存已确认/);
+ f.setRead(null);await f.refresh();assert.equal(f.$('HistoryAdd').disabled,false);assert.equal(f.$('TodayCount').textContent,'1');
+ const next=Model.addRecord(f.body,{id:'other-account-record',supplementId:id},now);
+ f.switchTo({...f.context,actorUid:'b'},next);await tick();assert.equal(f.$('TodayCount').textContent,'2');
+ f.intake('custom',id);f.$('RecordNote').value='上一家庭';
+ f.switchTo({...f.context,familyId:'other'},initialized());await tick();
+ assert.equal(f.$('RecordForm').hidden,true);assert.equal(f.$('RecordNote').value,'');assert.equal(f.$('TodayCount').textContent,'0');
 });

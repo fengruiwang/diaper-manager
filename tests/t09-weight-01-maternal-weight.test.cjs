@@ -1942,9 +1942,24 @@ if(!packageTest.dir)test('T11-02 third category routes pull refresh independentl
  assert.equal(selected,1);assert.equal(f.get('maternalSupplementCategory').hidden,false);
  assert.equal(f.get('maternalWeightCategory').hidden,true);
  assert.equal(f.canPullRefresh(),true);assert.equal(await f.refreshCloudRecords(),'success');
- assert.equal(pulls,1);assert.equal(f.reads,initialReads);
+ assert.equal(pulls,1);assert.equal(f.reads,initialReads+1);
  f.get('maternalWeightTab').handlers.click();
  assert.equal(f.get('maternalWeightJin').value,'103');assert.equal(f.canPullRefresh(),false);
  assert.equal(f.get('maternalWeightSave').disabled,false);
  f.switchScope('new-actor','new-family');assert.equal(contexts,2);
+});
+
+if(!packageTest.dir)test('T11-03 supplement pull refresh also reads health and baby dates, reports partial failures independently',async()=>{
+ let pulls=0,dates=0,phase='failure';
+ const f=await mountedCategories([first],{refreshBabyDates:async()=>{dates++;return true;},supplementsFactory:({doc})=>({
+  active:()=>doc.getElementById('maternalSupplementCategory').hidden===false,
+  onSelect(){},setContext(){},canPullRefresh:()=>true,refresh:async()=>{pulls++;return phase;}
+ })});
+ f.get('maternalSupplementTab').handlers.click();const reads=f.reads,baseDates=dates;
+ assert.equal(await f.refreshCloudRecords(),'partial');assert.equal(f.reads,reads+1);assert.equal(dates,baseDates+1);assert.equal(pulls,1);
+ assert.equal(f.get('maternalWeightSave').disabled,false);
+ phase='success';assert.equal(await f.refreshCloudRecords(),'success');
+ f.setRead(async()=>({status:'UNAVAILABLE'}));
+ assert.equal(await f.refreshCloudRecords(),'partial');assert.equal(f.get('maternalWeightSave').disabled,true);
+ phase='failure';assert.equal(await f.refreshCloudRecords(),'partial'); // baby dates still succeeded
 });
