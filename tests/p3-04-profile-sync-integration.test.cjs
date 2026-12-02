@@ -40,7 +40,7 @@ function readOriginalProfileForm(overrides={},page=html){
  const fields={
   dueDate:'2027-01-08',birthDate:'2026-10-20',
   birthHour:'09',birthMinute:'12',birthSecond:'25',
-  birthWeight:'3.3',birthLength:'50',babyName:' 小宝 ',babySex:'女',
+  birthWeight:page===preview?'6.6':'3.3',birthLength:'50',babyName:' 小宝 ',babySex:'女',
   ...overrides
  };
  const box=id=>({value:fields[id]??''});
@@ -48,7 +48,8 @@ function readOriginalProfileForm(overrides={},page=html){
  // validation. Never reimplement the validation in the test fixture.
  const output=vm.runInNewContext(
   page.slice(begin,end)+'\nformalDocumentAction({id:"saveProfile",dataset:{}})',
-  {$:box,XBGrowth:Growth,localDate:()=> '2026-11-14'}
+  {$:box,XBGrowth:page===preview?previewModule('XBGrowth'):Growth,
+   state:{babyProfile:oldProfile.babyProfile},localDate:()=> '2026-11-14'}
  );
  return output===null?null:clone(output);
 }

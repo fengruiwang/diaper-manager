@@ -46,7 +46,46 @@ test('V1.3.0 local preview adds maternal health to the five intact stable busine
   const stableBusiness = businessMarkup(preview)
     .replace(/^ .*data-tab="maternal-health".*\n/m, '')
     .replace(/^    <section class="panel" id="maternal-health"[\s\S]*?^    <\/section>\n/m, '');
-  assert.equal(stableBusiness, businessMarkup(stableHtml));
+  const unitFields=[
+  [
+    "测量时间（可选）",
+    "测量时间"
+  ],
+  [
+    "<label for=\"weightNote\">备注（可选）</label>",
+    "<label for=\"weightNote\">备注</label>"
+  ],
+  [
+    "<label for=\"weightKg\">体重（kg）</label><input type=\"number\" id=\"weightKg\" min=\"0.3\" max=\"40\" step=\"0.001\" inputmode=\"decimal\" placeholder=\"如 3.250\"",
+    "<label for=\"weightKg\">体重（斤）</label><input type=\"number\" id=\"weightKg\" min=\"0.6\" max=\"80\" step=\"0.01\" inputmode=\"decimal\" placeholder=\"如 8.6\""
+  ],
+  [
+    "性别（可选）",
+    "性别"
+  ],
+  [
+    "实际出生日期（未出生留空）",
+    "出生日期"
+  ],
+  [
+    "出生时间（可选，时 / 分 / 秒）",
+    "出生时间"
+  ],
+  [
+    "<label for=\"birthWeight\">出生体重（kg，可选）</label><input id=\"birthWeight\" type=\"number\" min=\"0.3\" max=\"10\" step=\"0.001\" inputmode=\"decimal\" placeholder=\"如 3.250\"",
+    "<label for=\"birthWeight\">出生体重（斤）</label><input id=\"birthWeight\" type=\"number\" min=\"0.6\" max=\"20\" step=\"0.01\" inputmode=\"decimal\" placeholder=\"如 6.5\""
+  ],
+  [
+    "出生身长（cm，可选）",
+    "出生身高（cm）"
+  ]
+];
+  let expected=businessMarkup(stableHtml);
+  for(const [before,after] of unitFields){
+    assert.ok(expected.includes(before),before);
+    expected=expected.replace(before,after);
+  }
+  assert.equal(stableBusiness,expected);
   assert.match(tags, /<input type="date" id="dueDate"/);
   assert.match(tags, /<input type="date" id="birthDate"/);
   assert.match(tags, /<strong id="maternalProfileDue">/);
@@ -186,7 +225,84 @@ test('V1.3.0 keeps the original inline logic outside the navigation and maternal
       '   const requestId=uuid();\n')
     .replace(/      :status==='PROFILE_REQUEST_ID_UNAVAILABLE'[^\n]*\n      :status==='DOCUMENT_LOCAL_QUEUE_UNVERIFIED_KEEP_REQUEST_ID'\n       \?[^\n]*\n/, '')
     .replace('宝宝资料保存结果待核验，原请求编号已保留，请勿重复提交。', '宝宝资料保存结果待核验，请勿重复提交');
-  assert.deepEqual(current.map(withoutIntegration), scripts.map(withoutIntegration));
+  const prior=execFileSync('git',['show','bec8c73525337e10da17256219ce5302a524bee3:'+entry],{cwd:root,encoding:'utf8'});
+  const before=inlineScripts(prior);
+  const growthSource=read('preview/v1.3.0/growth.js').trim();
+  const oldGrowth=stable('growth.js').trim();
+  const expected=before.map(script=>script.includes('root.XBGrowth=api')
+    ?script.replace(oldGrowth,growthSource):script);
+  const unitEdits=[
+  [
+    "latest.weight.toFixed(2)+' kg'",
+    "XBGrowth.formatJin(latest.weight)+' 斤'"
+  ],
+  [
+    "gain.toFixed(2)+' kg'",
+    "XBGrowth.formatJin(gain)+' 斤'"
+  ],
+  [
+    "const date=$('weightDate').value,time=$('weightTime').value,raw=$('weightKg').value.trim(),weight=Number(raw);",
+    "const date=$('weightDate').value,time=$('weightTime').value,raw=$('weightKg').value.trim();\n const previous=state.weightRecords.find(x=>x.id===editingWeightId);\n const weight=XBGrowth.jinToKg(raw,previous?.weight);"
+  ],
+  [
+    "请填写有效测量时间及体重（0.3–40 kg）",
+    "请填写有效测量时间及体重（0.6–80 斤，最多两位小数）"
+  ],
+  [
+    "weight:Math.round(weight*1000)/1000",
+    "weight"
+  ],
+  [
+    "latest.weight.toFixed(2)+' kg → 推荐 '",
+    "XBGrowth.formatJin(latest.weight)+' 斤 → 推荐 '"
+  ],
+  [
+    "$('birthWeight').value=p.birthWeight??''",
+    "$('birthWeight').value=XBGrowth.formatJin(p.birthWeight)"
+  ],
+  [
+    "const rawWeight=$('birthWeight').value.trim(),rawLength=$('birthLength').value.trim();",
+    "const rawWeight=$('birthWeight').value.trim(),rawLength=$('birthLength').value.trim();\n const birthWeight=XBGrowth.jinToKg(rawWeight,state.babyProfile?.birthWeight);"
+  ],
+  [
+    "(!XBGrowth.validWeight(rawWeight)||Number(rawWeight)>10)",
+    "(!XBGrowth.validWeight(birthWeight)||birthWeight>10)"
+  ],
+  [
+    "请检查出生体重或身长",
+    "请检查出生体重或身高"
+  ],
+  [
+    "birthWeight:rawWeight?Number(rawWeight):''",
+    "birthWeight"
+  ],
+  [
+    "$('weightKg').value=rec.weight",
+    "$('weightKg').value=XBGrowth.formatJin(rec.weight)"
+  ],
+  [
+    "const raw=$('weightKg').value.trim(),weight=Number(raw);",
+    "const raw=$('weightKg').value.trim();\n  const previous=state.weightRecords.find(x=>x.id===editingWeightId);\n  const weight=XBGrowth.jinToKg(raw,previous?.weight);"
+  ],
+  [
+    "  const rawWeight=$('birthWeight').value.trim();",
+    "  const rawWeight=$('birthWeight').value.trim();\n  const birthWeight=XBGrowth.jinToKg(rawWeight,state.babyProfile?.birthWeight);"
+  ],
+  [
+    "(!XBGrowth.validWeight(rawWeight)\n     ||Number(rawWeight)>10)",
+    "(!XBGrowth.validWeight(birthWeight)\n     ||birthWeight>10)"
+  ]
+];
+  for(const [from,to] of unitEdits){
+    let changed=false;
+    for(let i=0;i<expected.length;i++){
+      if(expected[i].includes(from)){expected[i]=expected[i].replaceAll(from,()=>to);changed=true;}
+    }
+    assert.ok(changed,from);
+  }
+  assert.deepEqual(current,expected);
+  // Prior R2-C was compared against the historical stable inline logic.
+  assert.deepEqual(before.map(withoutIntegration),scripts.map(withoutIntegration));
   for (const script of current) assert.doesNotThrow(() => new vm.Script(script));
 
   const { version, channel, source_sha } = JSON.parse(read('version.json'));
