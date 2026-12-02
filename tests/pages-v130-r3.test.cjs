@@ -7,7 +7,7 @@ const git=(...args)=>execFileSync('git',args,{cwd:root}).toString().trim();
 test('T11-05A temporary R3 package: deterministic bytes, assets, PWA and packaged business tests',async t=>{
  const temp=fs.mkdtempSync(path.join(os.tmpdir(),'xb-r3-')),out=path.join(temp,'package');
  t.after(()=>fs.rmSync(temp,{recursive:true,force:true}));
- const source=git('rev-parse','HEAD'),builder=path.join(root,'scripts/build-pages-v130-final.cjs');
+ const source=process.env.XIAOBAO_R3_SOURCE||git('rev-parse','HEAD'),builder=path.join(root,'scripts/build-pages-v130-final.cjs');
  const run=(...args)=>execFileSync(process.execPath,[builder,'--r3','--source',source,'--output',out,...args],{cwd:root,encoding:'utf8'});
  run();
  const read=n=>fs.readFileSync(path.join(out,n)),names=fs.readdirSync(out,{recursive:true}).filter(n=>fs.statSync(path.join(out,n)).isFile()).map(n=>n.replaceAll(path.sep,'/')).sort();

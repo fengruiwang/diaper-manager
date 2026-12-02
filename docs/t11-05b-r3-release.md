@@ -1,0 +1,3 @@
+# V1.3.0 R3 release
+
+Authorized release source: e072a18e91ff438256ec14bb842636692369a6b5. R2 rollback: be4163f61a2fa6297848b1d2a0a7e2ddf6d8d68e. SQL 029 production deployment was confirmed by the user (PG 17.11); do not rerun. R3 introduces the maternal supplement management, intake and seven-day history, compact confirmed supplement outbox entries, and new PWA shell. Preserve all R2 functionality and existing browser storage. The release workflow builds the fixed source twice, checks the 23-file ZIP and runs the existing R3 integration tests, then verifies actual deployed bytes through a separate read-only job. The static deployment is appended to the existing Pages branch only after the package is verified. User real RPC and Android acceptance remain required.

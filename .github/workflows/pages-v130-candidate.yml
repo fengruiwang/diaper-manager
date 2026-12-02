@@ -47,10 +47,37 @@ jobs:
           node scripts/build-pages-v130-final.cjs --check
       - name: Run Stable package tests
         run: node --test tests/pages-v130-final.test.cjs
-      - name: Verify temporary R3 integration (no tracked output)
+      - name: Build reviewed R3 release twice and verify exact files
+        env:
+          XIAOBAO_R3_SOURCE: e072a18e91ff438256ec14bb842636692369a6b5
+        run: |
+          out="$RUNNER_TEMP/xiaobao-r3"
+          node scripts/build-pages-v130-final.cjs --r3 --source "$XIAOBAO_R3_SOURCE" --output "$out"
+          (cd "$out" && find . -type f -print0 | sort -z | xargs -0 sha256sum) > "$RUNNER_TEMP/r3-first.sha256"
+          node scripts/build-pages-v130-final.cjs --r3 --source "$XIAOBAO_R3_SOURCE" --output "$out"
+          (cd "$out" && sha256sum -c "$RUNNER_TEMP/r3-first.sha256")
+          node scripts/build-pages-v130-final.cjs --r3 --source "$XIAOBAO_R3_SOURCE" --output "$out" --check
+          test "$(find "$out" -type f | wc -l)" -eq 23
+          git diff --exit-code -- release-candidate
+          while IFS= read -r file; do
+            printf 'R3_BLOB %s %s\n' "$(git hash-object "$out/$file")" "$file"
+          done < <(cd "$out" && find . -type f -printf '%P\n' | sort)
+      - name: Verify fixed-source R3 package
+        env:
+          XIAOBAO_R3_SOURCE: e072a18e91ff438256ec14bb842636692369a6b5
         run: node --test tests/pages-v130-r3.test.cjs
       - name: Actual Chrome DOM and IndexedDB upgrade smoke (local synthetic data)
+        env:
+          XIAOBAO_R3_SOURCE: e072a18e91ff438256ec14bb842636692369a6b5
         run: node scripts/test-pages-v130-r3-browser.cjs
+      - name: Archive verified R3 release ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: XiaoBao-V1.3.0-R3-stable
+          path: ${{ runner.temp }}/xiaobao-r3/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 90
       - name: Archive verified candidate
         uses: actions/upload-artifact@v4
         with:
@@ -74,11 +101,29 @@ jobs:
       pages: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Read actual Pages configuration
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh api repos/${{ github.repository }}/pages --jq '{html_url,build_type,source,status}'
-          gh api repos/${{ github.repository }}/pages | jq -e '.source.branch == "deploy/v1.3.0-bug-maternal-01-r1" and .source.path == "/" and .html_url == "https://fengruiwang.github.io/diaper-manager/"'
-      - name: Check online R1 or R2 static bytes against committed package
-        run: python3 scripts/check-pages-v130-online.py
+          gh api repos/${{ github.repository }}/pages | jq -e ' .build_type == "legacy" and .source.branch == "deploy/v1.3.0-bug-maternal-01-r1" and .source.path == "/" and .html_url == "https://fengruiwang.github.io/diaper-manager/"'
+      - name: Check online release against actual deployment and fixed-source build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          XIAOBAO_R3_SOURCE: e072a18e91ff438256ec14bb842636692369a6b5
+        run: |
+          git fetch --no-tags origin refs/heads/deploy/v1.3.0-bug-maternal-01-r1
+          deployed=$(git rev-parse FETCH_HEAD)
+          echo "PAGES_BRANCH_HEAD=$deployed"
+          if [ "$deployed" = be4163f61a2fa6297848b1d2a0a7e2ddf6d8d68e ]; then
+            python3 scripts/check-pages-v130-online.py
+          else
+            git cat-file -e "$XIAOBAO_R3_SOURCE^{commit}" || git fetch --no-tags origin "$XIAOBAO_R3_SOURCE"
+            out="$RUNNER_TEMP/xiaobao-r3-online"
+            node scripts/build-pages-v130-final.cjs --r3 --source "$XIAOBAO_R3_SOURCE" --output "$out"
+            gh api repos/${{ github.repository }}/pages/builds/latest --jq '{status,commit,error}'
+            gh api repos/${{ github.repository }}/pages/builds/latest | jq -e --arg sha "$deployed" '.status=="built" and .commit==$sha'
+            python3 scripts/check-pages-v130-online.py "$out" "$deployed" "$XIAOBAO_R3_SOURCE"
+          fi
