@@ -229,7 +229,7 @@ test('V1.3.0 keeps the original inline logic outside the navigation and maternal
   const before=inlineScripts(prior);
   const growthSource=read('preview/v1.3.0/growth.js').trim();
   const oldGrowth=stable('growth.js').trim();
-  const expected=before.map(script=>script.includes('root.XBGrowth=api')
+  const expectedScripts=before.map(script=>script.includes('root.XBGrowth=api')
     ?script.replace(oldGrowth,growthSource):script);
   const unitEdits=[
   [
@@ -295,12 +295,12 @@ test('V1.3.0 keeps the original inline logic outside the navigation and maternal
 ];
   for(const [from,to] of unitEdits){
     let changed=false;
-    for(let i=0;i<expected.length;i++){
-      if(expected[i].includes(from)){expected[i]=expected[i].replaceAll(from,()=>to);changed=true;}
+    for(let i=0;i<expectedScripts.length;i++){
+      if(expectedScripts[i].includes(from)){expectedScripts[i]=expectedScripts[i].replaceAll(from,()=>to);changed=true;}
     }
     assert.ok(changed,from);
   }
-  assert.deepEqual(current,expected);
+  assert.deepEqual(current,expectedScripts);
   // Prior R2-C was compared against the historical stable inline logic.
   assert.deepEqual(before.map(withoutIntegration),scripts.map(withoutIntegration));
   for (const script of current) assert.doesNotThrow(() => new vm.Script(script));
