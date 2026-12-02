@@ -3,10 +3,10 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
-const stablePackage=process.env.XIAOBAO_R1_STABLE_TEST==='1';
-const weight=require(stablePackage?'../release-candidate/pages-v1.3.0-final/maternal-weight.js'
- :'../preview/v1.2.0/maternal-weight.js');
-const client=require('../sync/maternal-health-client.js');
+const packageTest=require('./helpers/pages-package.cjs');
+const stablePackage=packageTest.r1;
+const weight=require(packageTest.dir?packageTest.dir+'/maternal-weight.js':'../preview/v1.2.0/maternal-weight.js');
+const client=require(packageTest.r2?packageTest.dir+'/maternal-health-client.js':'../sync/maternal-health-client.js');
 
 const today='2026-11-21';
 const measurement=(id,date,weightKg)=>({id,kind:'weight',date,weightKg});
@@ -123,7 +123,7 @@ async function mountedWeights(items,{legacy=false,profile,extensions={},autoRead
   doc,host:{crypto:{randomUUID:()=> 'new-record'}},
   controller:{verifiedContext:()=>scope},cloudWritesEnabled:true,
   refreshBabyDates,constipationFactory,onRecoveryStateChange,
-  clientFactory:{validConstipation:require('../sync/maternal-health-client.js').validConstipation,
+  clientFactory:{validConstipation:require(packageTest.r2?packageTest.dir+'/maternal-health-client.js':'../sync/maternal-health-client.js').validConstipation,
    create:()=>({read:context=>{reads++;return read(context);}})},
   operationsFactory:{create:()=>({
    pending:()=>readPending(),
@@ -196,7 +196,7 @@ const recordedBowel={...other,entryVersion:1,didDefecate:true,defecationCount:2,
  extension:{keep:true}};
 
 async function mountedBowel(items=[]){
- const {mount}=require('../preview/v1.3.0/maternal-constipation.js');
+ const {mount}=require(packageTest.r2?packageTest.dir+'/maternal-constipation.js':'../preview/v1.3.0/maternal-constipation.js');
  const selects=['DidDefecate','Count','StoolType','Difficulty','Bloating','Pain','Water'];
  const f=await mountedWeights(items,{constipationFactory:options=>{
   for(const name of selects)options.doc.getElementById('maternalConstipation'+name).options=[{}];
@@ -346,7 +346,7 @@ test('R2-02: duplicate bowel dates require selecting a specific historical recor
 
 test('R2-02: a weight can still be added on a day with both weight and bowel records',async()=>{
  const f=await mountedWeights([second,recordedBowel],{constipationFactory:
-  require('../preview/v1.3.0/maternal-constipation.js').mount});
+  require(packageTest.r2?packageTest.dir+'/maternal-constipation.js':'../preview/v1.3.0/maternal-constipation.js').mount});
  f.get('maternalWeightDate').value=today;
  f.jin.value='105';
  await f.submit();
@@ -446,7 +446,7 @@ test('R2-03: editing a no-bowel legacy day clears an inapplicable historical Bri
  assert.deepEqual(f.queued[0].nextBody.items,[{...entry,stoolType:null,note:'synthetic correction'}]);
 });
 
-const {bowelStatistics}=require('../preview/v1.3.0/maternal-constipation.js');
+const {bowelStatistics}=require(packageTest.r2?packageTest.dir+'/maternal-constipation.js':'../preview/v1.3.0/maternal-constipation.js');
 const bowelDay=(date,count,id=date)=>({...recordedBowel,id,date,
  didDefecate:count>0,defecationCount:count,stoolType:null});
 const statistics=(...items)=>bowelStatistics({items},new Date(2026,0,4,1,30),weight.localDate);
@@ -642,7 +642,7 @@ test('R2-04: refresh and account switching use only the current verified snapsho
 });
 
 const mountedCategories=(items=[],options)=>mountedWeights(items,{
- categoryTabs:true,constipationFactory:require('../preview/v1.3.0/maternal-constipation.js').mount,...options
+ categoryTabs:true,constipationFactory:require(packageTest.r2?packageTest.dir+'/maternal-constipation.js':'../preview/v1.3.0/maternal-constipation.js').mount,...options
 });
 function assertCategory(f,active){
  for(const name of ['Weight','Bowel']){
@@ -886,7 +886,7 @@ test('R2-06: refresh still reports reading, queue verification and success in th
 });
 
 test('bowel Save follows the verified read, storage, pending receipt and account state',async()=>{
- const {mount}=require('../preview/v1.3.0/maternal-constipation.js');
+ const {mount}=require(packageTest.r2?packageTest.dir+'/maternal-constipation.js':'../preview/v1.3.0/maternal-constipation.js');
  const f=await mountedWeights([],{constipationFactory:mount,autoRead:false});
  const b=name=>f.get('maternalConstipation'+name);
  const submit=()=>b('Form').handlers.submit({preventDefault(){}});
@@ -938,7 +938,7 @@ test('bowel Save follows the verified read, storage, pending receipt and account
 
 test('a stalled maternal read releases the disabled state for a fresh verified retry',async t=>{
  t.mock.timers.enable({apis:['setTimeout']});
- const {mount}=require('../preview/v1.3.0/maternal-constipation.js');
+ const {mount}=require(packageTest.r2?packageTest.dir+'/maternal-constipation.js':'../preview/v1.3.0/maternal-constipation.js');
  const f=await mountedWeights([],{constipationFactory:mount,autoRead:false});
  let lateRead;
  f.setRead(()=>new Promise(resolve=>{lateRead=resolve;}));
@@ -963,7 +963,7 @@ const savedRequest={requestId:'persisted-original',nextBody:{schemaVersion:1,ite
 for(const cloudRead of ['failure','timeout']){
  test('reopened page verifies the original request after cloud read '+cloudRead,async t=>{
   t.mock.timers.enable({apis:['setTimeout']});
-  const {mount}=require('../preview/v1.3.0/maternal-constipation.js');
+  const {mount}=require(packageTest.r2?packageTest.dir+'/maternal-constipation.js':'../preview/v1.3.0/maternal-constipation.js');
   const f=await mountedWeights([],{autoRead:false,constipationFactory:mount,reopenedRequest:savedRequest});
   f.setRead(cloudRead==='failure'?async()=>({status:'UNKNOWN'}):()=>new Promise(()=>{}));
   const recover=f.get('maternalWeightRecover');
@@ -1007,7 +1007,7 @@ test('failure in both cloud and queue reads hides any stale recovery status and 
 for(const stalled of ['pending','conflicts','both']){
  test('local '+stalled+' read times out, and late responses cannot replace a verified retry',async t=>{
   t.mock.timers.enable({apis:['setTimeout']});
-  const {mount}=require('../preview/v1.3.0/maternal-constipation.js');
+  const {mount}=require(packageTest.r2?packageTest.dir+'/maternal-constipation.js':'../preview/v1.3.0/maternal-constipation.js');
   const f=await mountedWeights([first],{autoRead:false,constipationFactory:mount});
   const late=[];
   const wait=response=>()=>new Promise(resolve=>late.push(()=>resolve(response)));
@@ -1055,7 +1055,7 @@ test('account changes discard in-flight queue results and keep V1.2 weight write
 });
 
 test('bowel save distinguishes enqueue rejection, unknown receipts, and post-ACK review failure',async()=>{
- const {mount}=require('../preview/v1.3.0/maternal-constipation.js');
+ const {mount}=require(packageTest.r2?packageTest.dir+'/maternal-constipation.js':'../preview/v1.3.0/maternal-constipation.js');
  const f=await mountedWeights([],{constipationFactory:mount});
  const b=name=>f.get('maternalConstipation'+name);
  const submit=()=>b('Form').handlers.submit({preventDefault(){}});
@@ -1090,7 +1090,7 @@ test('bowel save distinguishes enqueue rejection, unknown receipts, and post-ACK
 });
 
 test('the maternal verification button restores bowel controls after reopening with a pending save',async()=>{
- const {mount}=require('../preview/v1.3.0/maternal-constipation.js');
+ const {mount}=require(packageTest.r2?packageTest.dir+'/maternal-constipation.js':'../preview/v1.3.0/maternal-constipation.js');
  const original={requestId:'original-bowel-request',nextBody:{schemaVersion:1,items:[recordedBowel]}};
  const availability=[];
  let f;
@@ -1123,8 +1123,8 @@ test('the maternal verification button restores bowel controls after reopening w
 });
 
 test('an incomplete legacy bowel record can save a note and only upgrades after explicit completion',async()=>{
- const {mount}=require('../preview/v1.3.0/maternal-constipation.js');
- const {validBody}=require('../sync/maternal-health-client.js');
+ const {mount}=require(packageTest.r2?packageTest.dir+'/maternal-constipation.js':'../preview/v1.3.0/maternal-constipation.js');
+ const {validBody}=require(packageTest.r2?packageTest.dir+'/maternal-health-client.js':'../sync/maternal-health-client.js');
  const entry={...other,details:[{id:'legacy-marker'}],extension:{keep:true}};
  const f=await mountedWeights([first,entry],{constipationFactory:mount});
  const b=name=>f.get('maternalConstipation'+name);
@@ -1151,7 +1151,7 @@ test('an incomplete legacy bowel record can save a note and only upgrades after 
 });
 
 test('bowel summary shares revision, protects both drafts and only acknowledges confirmed saves',async()=>{
- const {mount}=require('../preview/v1.3.0/maternal-constipation.js');
+ const {mount}=require(packageTest.r2?packageTest.dir+'/maternal-constipation.js':'../preview/v1.3.0/maternal-constipation.js');
  const f=await mountedWeights([first],{constipationFactory:mount,
   profile:{prePregnancyWeightKg:48},extensions:{tag:'keep'}});
  const b=name=>f.get('maternalConstipation'+name);
@@ -1211,7 +1211,7 @@ test('bowel summary shares revision, protects both drafts and only acknowledges 
 });
 
 test('bowel editing blocks pull refresh, and duplicate legacy days stay visible until explicitly removed',async()=>{
- const {mount}=require('../preview/v1.3.0/maternal-constipation.js');
+ const {mount}=require(packageTest.r2?packageTest.dir+'/maternal-constipation.js':'../preview/v1.3.0/maternal-constipation.js');
  const f=await mountedWeights([first,other,{...other,id:'legacy-duplicate'}],{constipationFactory:mount});
  const b=name=>f.get('maternalConstipation'+name);
  assert.equal(f.canPullRefresh(),true);
@@ -1762,7 +1762,7 @@ test('history sorts descending and SVG uses the same records plotted by date in 
 });
 
 test('trend SVG renders single and multiple measurements without Array.prototype.at',()=>{
- const filename=require.resolve('../preview/v1.2.0/maternal-weight.js');
+ const filename=require.resolve(packageTest.r2?packageTest.dir+'/maternal-weight.js':'../preview/v1.2.0/maternal-weight.js');
  const legacy=vm.createContext({module:{exports:{}}});
  vm.runInContext('delete Array.prototype.at',legacy);
  assert.equal(vm.runInContext('typeof Array.prototype.at',legacy),'undefined');
@@ -1802,7 +1802,7 @@ test('health client distinguishes missing RPCs for the undeployed preview',async
 });
 
 if(!stablePackage)test('R2 confirmed receipt clears pending but both save buttons wait for a fresh baseline',async()=>{
- const {mount}=require('../preview/v1.3.0/maternal-constipation.js');
+ const {mount}=require(packageTest.r2?packageTest.dir+'/maternal-constipation.js':'../preview/v1.3.0/maternal-constipation.js');
  const original={requestId:'original-weight-request',nextBody:{schemaVersion:1,items:[first,second]}};
  const f=await mountedWeights([first],{constipationFactory:mount,reopenedRequest:original});
  const weightSave=f.get('maternalWeightSave'),bowelSave=f.get('maternalConstipationSave');
@@ -1825,7 +1825,7 @@ if(!stablePackage)test('R2 confirmed receipt clears pending but both save button
 if(!stablePackage){
  for(const firstReadFails of [false,true]){
   test('R2-B abandon reopened request and restore all save controls, first refresh fails='+firstReadFails,async()=>{
-   const {mount}=require('../preview/v1.3.0/maternal-constipation.js');
+   const {mount}=require(packageTest.r2?packageTest.dir+'/maternal-constipation.js':'../preview/v1.3.0/maternal-constipation.js');
    const original={requestId:'old-unknown-request',nextBody:{schemaVersion:1,items:[second]}};
    const f=await mountedWeights([first],{constipationFactory:mount,reopenedRequest:original});
    const abandon=f.get('maternalWeightAbandon'),recover=f.get('maternalWeightRecover');
@@ -1874,7 +1874,7 @@ if(!stablePackage){
   assert.equal(f.get('maternalWeightSave').disabled,false);
  });
  test('R2-B abandoning an active bowel save clears its form and permits a new save',async()=>{
-  const {mount}=require('../preview/v1.3.0/maternal-constipation.js');
+  const {mount}=require(packageTest.r2?packageTest.dir+'/maternal-constipation.js':'../preview/v1.3.0/maternal-constipation.js');
   const f=await mountedWeights([first],{constipationFactory:mount});
   const b=name=>f.get('maternalConstipation'+name);
   const set=(name,value)=>{b(name).value=value;b(name).handlers.change?.();};

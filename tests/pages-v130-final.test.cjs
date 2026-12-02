@@ -15,7 +15,9 @@ const stableDir = 'release-candidate/pages-v1.3.0-final';
 const builder = 'scripts/build-pages-v130-final.cjs';
 const rc1Sha = '0c63dfa682f3df2de07b2315af18b108b8ebeccf';
 const stableSha = '04aab625670b42fdfbd09666f4fc51b2c090ede2';
-const businessSha = '7b619d2267c7071e2e2cceb5a708e60d6ea4ecba';
+const businessSha = '9ddd8af51863a12d1f781c0bc98a2b8468e56a51';
+const r1Sha = 'a1c50aea321c170b80ad1d93c61efe5186557fbe';
+const r1 = name => git('cat-file','blob', `${r1Sha}:${stableDir}/${name}`);
 const git = (...args) => execFileSync('git', args, { cwd: root });
 const pinned = name => git('cat-file', 'blob', `${rc1Sha}:${rc1Dir}/${name}`);
 const prior = name => git('cat-file', 'blob', `${stableSha}:${stableDir}/${name}`);
@@ -28,7 +30,7 @@ const files = [
   'maternal-health-operations.js', 'maternal-weight.js', 'outbox-contract.js', 'pwa.js', 'sw.js', 'version.json',
   'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/icon.svg',
 ];
-test('Stable R1 has exactly 20 files and changes only the approved assets relative to Stable', () => {
+test('Stable R2 has exactly 20 files and preserves the historical RC1', () => {
   for (const dir of [stableDir, rc1Dir]) {
     const actual = fs.readdirSync(path.join(root, dir), { recursive: true }).map(name => name.replaceAll(path.sep, '/'));
     assert.deepEqual(actual.sort(), [...files, 'icons'].sort(), dir);
@@ -36,52 +38,66 @@ test('Stable R1 has exactly 20 files and changes only the approved assets relati
   for (const name of files) {
     assert.deepEqual(fs.readFileSync(path.join(root, rc1Dir, name)), pinned(name), `Modified RC1 file: ${name}`);
   }
-  assert.deepEqual(files.filter(name => !read(name).equals(prior(name))).sort(), [
-    'formal-controller.js', 'index.html', 'maternal-health-client.js',
-    'maternal-health-operations.js', 'maternal-weight.js', 'sw.js', 'version.json',
-  ]);
-  const oldVersion = JSON.parse(prior('version.json'));
+  assert.deepEqual(files.filter(name => !read(name).equals(r1(name))).sort(), ["growth.js","idb-outbox.js","index.html","maternal-constipation.js","maternal-health-client.js","maternal-health-operations.js","maternal-weight.js","sw.js","version.json"]);
+  const oldVersion = JSON.parse(r1('version.json'));
   assert.deepEqual(JSON.parse(read('version.json')), {
-    ...oldVersion, source_sha: businessSha,
-    notes: oldVersion.notes + ' R1 修复妈妈健康待确认保存与顶部核验。',
+    ...oldVersion, source_sha: businessSha, revision: 'R2', revision_released: '2026-12-02', notes: "保留五个宝宝业务页面和 PWA 更新机制。妈妈健康支持家庭双账号共享、孕前档案、孕期及产后体重、排便记录及统计、进入页面自动读取和全局下拉刷新、待确认保存核验及冲突处理。 R2 修复原请求幂等恢复、主动放弃与正常使用恢复，精简妈妈健康界面，宝宝体重统一斤录入及展示（底层 kg）。",
   });
-  assert.equal(html, prior('index.html').toString('utf8').replace(
-    `name="xiaobao-pages-candidate-source" content="${oldVersion.source_sha}"`,
-    `name="xiaobao-pages-candidate-source" content="${businessSha}"`,
-  ));
-  assert.equal(read('sw.js').toString('utf8'), prior('sw.js').toString('utf8').replace(
-    "'xiaobao-shell-v1.3.0'", "'xiaobao-shell-v1.3.0-r1'",
+  assert.equal(read('sw.js').toString('utf8'), r1('sw.js').toString('utf8').replace(
+    "'xiaobao-shell-v1.3.0-r1'", "'xiaobao-shell-v1.3.0-r2'",
   ));
 });
 
-test('packaged recovery code matches the reviewed changes and retains the prior Stable presentation', () => {
-  for (const file of ['maternal-health-client.js', 'maternal-health-operations.js']) {
-    assert.deepEqual(read(file), reviewed('sync/' + file), file);
+test('R2 package matches all reviewed maintenance assets and adapts only PWA presentation', () => {
+  const sources = {
+  "growth.js": "preview/v1.3.0/growth.js",
+  "formal-controller.js": "preview/v1.3.0/formal-controller.js",
+  "maternal-weight.js": "preview/v1.2.0/maternal-weight.js",
+  "maternal-constipation.js": "preview/v1.3.0/maternal-constipation.js",
+  "maternal-health-client.js": "sync/maternal-health-client.js",
+  "maternal-health-operations.js": "sync/maternal-health-operations.js",
+  "idb-outbox.js": "sync/idb-outbox.js",
+  "outbox-contract.js": "sync/outbox-contract.js"
+};
+  for (const [name, source] of Object.entries(sources)) {
+    const expected = reviewed(source).toString('utf8');
+    assert.equal(read(name).toString('utf8'), name==='formal-controller.js'
+      ?expected.replace('/* Standalone V1.2.0 stable full-write release.', '/* Standalone V1.3.0 stable full-write release.'):expected,name);
   }
-  const controller = reviewed('preview/v1.3.0/formal-controller.js').toString('utf8')
-    .replace('/* Standalone V1.2.0 stable full-write release.', '/* Standalone V1.3.0 stable full-write release.');
-  assert.equal(read('formal-controller.js').toString('utf8'), controller);
-  const weight = reviewed('preview/v1.2.0/maternal-weight.js').toString('utf8')
-    .replace("const recover=$('maternalWeightRecover');", "const refreshButton=$('maternalWeightRefresh'),recover=$('maternalWeightRecover');")
-    .replace('cancel.disabled=disabled;', 'cancel.disabled=refreshButton.disabled=disabled;')
-    .replace(' function recoverPending(){', " refreshButton.addEventListener('click',refreshCloudRecords);\n function recoverPending(){")
-    .replaceAll('请下拉刷新或重新进入妈妈健康。', '请点击「刷新云端记录」重试。');
-  assert.equal(read('maternal-weight.js').toString('utf8'), weight);
-  assert.match(html, /<button id="maternalWeightRefresh"[^>]*>/);
+  assert.ok(html.includes(read('growth.js').toString('utf8').trim()));
+  assert.doesNotMatch(html,/maternalWeightRefresh|maternalHealthBack|maternal-cloud-actions|查看宝宝业务状态|刷新云端记录/);
+  assert.match(html,/id="maternalRecoveryActions" hidden>/);
+  assert.match(html,/id="maternalWeightAbandon"[^>]*>放弃本次保存，恢复使用/);
+  assert.match(html,/id="maternalWeightRecover"[^>]*>核验并继续原保存/);
+  for(const label of ['性别','出生日期','出生时间','出生体重（斤）','出生身高（cm）','测量时间','体重（斤）','备注'])
+    assert.ok(html.includes('>'+label+'</label>'),label);
+  assert.doesNotMatch(html, /(?:性别|测量时间)（可选）|出生体重（kg|出生身长（cm/);
+  const preview=reviewed('preview/v1.3.0/formal/index.html').toString('utf8');
+  const scripts=s=>[...s.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
+  assert.deepEqual(scripts(html),scripts(preview),'All inline business code is identical');
+  for(const code of scripts(html))assert.doesNotThrow(()=>new vm.Script(code));
+  for(const flag of ['FORMAL_WRITE_ENABLED','FORMAL_DOCUMENT_WRITE_ENABLED','FORMAL_PURCHASE_ENABLED'])
+    assert.ok(read('formal-controller.js').toString('utf8').includes('const '+flag+'=true;'));
+  for(const name of ['manifest.webmanifest','pwa.js','m1-controller.js',...files.filter(f=>f.startsWith('icons/'))])
+    assert.deepEqual(read(name),r1(name),name);
 });
-
 test('the packaged controller, panel and queue pass maternal header and recovery behavior tests', () => {
-  const env = { ...process.env, XIAOBAO_R1_STABLE_TEST: '1' };
+  const env = { ...process.env, XIAOBAO_R2_STABLE_TEST: '1' };
   delete env.NODE_TEST_CONTEXT;
   const result = spawnSync(process.execPath, ['--test', '--test-reporter=tap',
     'tests/t05-p2-01-mobile-pull-refresh.test.cjs',
     'tests/t09-sync-01-maternal-health.test.cjs',
     'tests/t09-weight-01-maternal-weight.test.cjs',
+    'tests/t11-baby-weight-jin.test.cjs',
   ], {
     cwd: root, env, encoding: 'utf8',
   });
   assert.equal(result.status, 0, result.error?.message ?? result.stdout + result.stderr);
   assert.match(result.stdout, /^# skipped 0$/m);
+  assert.match(result.stdout,/R2-B abandons pending/);
+  assert.match(result.stdout,/R2-C recovery action container/);
+  assert.match(result.stdout,/R2-D profile jin input/);
+  console.log('Actual R2 package suite:',result.stdout.split('\n').filter(x=>/^# (tests|pass|fail|skipped)/.test(x)).join(' '));
 });
 
 test('the isolated build is repeatable and --check only reads its output', t => {
@@ -121,7 +137,7 @@ test('the isolated build is repeatable and --check only reads its output', t => 
   assert.equal(fs.readFileSync(target('icons/extra.txt'), 'utf8'), 'synthetic extra');
 });
 
-test('Stable preserves the PWA identity and auth key with the R1 cache key and source metadata', () => {
+test('Stable preserves the PWA identity and auth key with the R2 cache key and source metadata', () => {
   const { version, channel, source_sha, released, notes } = JSON.parse(read('version.json'));
   assert.deepEqual({ version, channel, source_sha, released }, {
     version: '1.3.0', channel: 'stable', source_sha: businessSha, released: '2026-11-23',
@@ -133,14 +149,14 @@ test('Stable preserves the PWA identity and auth key with the R1 cache key and s
   assert.ok(html.includes(`<meta name="xiaobao-pages-candidate-source" content="${businessSha}" />`));
   const manifest = JSON.parse(read('manifest.webmanifest'));
   assert.deepEqual([manifest.id, manifest.start_url, manifest.scope, manifest.display], ['./', './', './', 'standalone']);
-  assert.match(read('sw.js').toString('utf8'), /const CACHE_NAME = 'xiaobao-shell-v1\.3\.0-r1';/);
+  assert.match(read('sw.js').toString('utf8'), /const CACHE_NAME = 'xiaobao-shell-v1\.3\.0-r2';/);
   assert.match(read('formal-controller.js').toString('utf8'), /const OTP_STORAGE_KEY='xiaobao_v120_formal_otp_resend_until';/);
   for (const name of files.filter(file => !file.endsWith('.png'))) {
     assert.doesNotMatch(read(name).toString('utf8'), /\/xb-test\//i, name);
   }
 });
 
-test('R1 precaches the new shell and removes the old shell only on activation', async () => {
+test('R2 precaches the new shell and removes the old shell only on activation', async () => {
   const listeners = new Map(), removed = [], opened = [];
   const scope = 'https://example.invalid/diaper-manager/';
   let precached, claimed = 0, skipped = 0;
@@ -157,7 +173,7 @@ test('R1 precaches the new shell and removes the old shell only on activation', 
         opened.push(name);
         return { addAll: requests => { precached = Array.from(requests, request => request.url); } };
       },
-      keys: async () => ['xiaobao-shell-v1.3.0', 'xiaobao-shell-v1.3.0-r1', 'unrelated-cache'],
+      keys: async () => ['xiaobao-shell-v1.3.0', 'xiaobao-shell-v1.3.0-r1', 'xiaobao-shell-v1.3.0-r2', 'unrelated-cache'],
       delete: async name => { removed.push(name); },
     },
   });
@@ -165,7 +181,7 @@ test('R1 precaches the new shell and removes the old shell only on activation', 
     listeners.get(event)({ waitUntil: promise => promise.then(resolve, reject) });
   });
   await dispatch('install');
-  assert.deepEqual(opened, ['xiaobao-shell-v1.3.0-r1']);
+  assert.deepEqual(opened, ['xiaobao-shell-v1.3.0-r2']);
   assert.deepEqual(precached.sort(), files.filter(file => !['.nojekyll', 'sw.js', 'version.json'].includes(file))
     .map(file => scope + file).sort());
   assert.deepEqual(removed, []);
@@ -173,7 +189,7 @@ test('R1 precaches the new shell and removes the old shell only on activation', 
   listeners.get('message')({ data: { type: 'SKIP_WAITING' } });
   assert.equal(skipped, 1);
   await dispatch('activate');
-  assert.deepEqual(removed, ['xiaobao-shell-v1.3.0']);
+  assert.deepEqual(removed, ['xiaobao-shell-v1.3.0','xiaobao-shell-v1.3.0-r1']);
   assert.equal(claimed, 1);
 });
 
@@ -181,7 +197,7 @@ test('every asset and HTML, manifest, and Service Worker reference serves HTTP 2
   const scripts = [...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g)].map(match => match[1]);
   assert.equal(scripts.length, 9);
   for (const src of scripts) {
-    assert.match(src, /^\.\/[\w-]+\.js\?v=1\.3\.0$/);
+    assert.match(src, /^\.\/[\w-]+\.js\?v=1\.3\.0-r2$/);
     assert.ok(files.includes(src.slice(2).split('?')[0]), src);
   }
   const links = [...html.matchAll(/<link\b[^>]*\bhref="([^"]+)"/g)].map(match => match[1]);

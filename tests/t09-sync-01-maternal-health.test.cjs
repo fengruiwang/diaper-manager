@@ -1,13 +1,14 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const stablePackage=process.env.XIAOBAO_R1_STABLE_TEST==='1';
-const healthDir=stablePackage?'../release-candidate/pages-v1.3.0-final/':'../sync/';
+const packageTest=require('./helpers/pages-package.cjs');
+const stablePackage=packageTest.r1;
+const healthDir=packageTest.dir?packageTest.dir+'/':'../sync/';
 const Client=require(healthDir+'maternal-health-client.js');
 const Ops=require(healthDir+'maternal-health-operations.js');
-const Contract=require('../sync/outbox-contract.js');
-const Durable=require('../sync/idb-outbox.js');
-const {deleteDocument,formatJin,profileInput}=require('../preview/v1.2.0/maternal-weight.js');
+const Contract=require(packageTest.r2?healthDir+'outbox-contract.js':'../sync/outbox-contract.js');
+const Durable=require(packageTest.r2?healthDir+'idb-outbox.js':'../sync/idb-outbox.js');
+const {deleteDocument,formatJin,profileInput}=require(packageTest.r2?healthDir+'maternal-weight.js':'../preview/v1.2.0/maternal-weight.js');
 
 const familyId='f1300000-0000-4000-8000-000000000001';
 const otherFamily='f1300000-0000-4000-8000-000000000002';
@@ -156,7 +157,7 @@ test('a verified ACK survives local receipt-write failure and reopening checks t
 });
 
 test('A and B share daily bowel edits and deletes with the same document CAS',async()=>{
- const {updateDocument,deleteDocument}=require('../preview/v1.3.0/maternal-constipation.js');
+ const {updateDocument,deleteDocument}=require(packageTest.r2?healthDir+'maternal-constipation.js':'../preview/v1.3.0/maternal-constipation.js');
  const f=fixture();
  const weight={id:'synthetic-weight',kind:'weight',date:'2026-11-21',weightKg:50};
  const summary={id:'synthetic-bowel',kind:'constipation',entryVersion:1,date:weight.date,

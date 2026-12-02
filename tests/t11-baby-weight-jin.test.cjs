@@ -1,9 +1,10 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-const G=require('../preview/v1.3.0/growth.js');
+const packageTest=require('./helpers/pages-package.cjs');
+const G=require(packageTest.r2?packageTest.dir+'/growth.js':'../preview/v1.3.0/growth.js');
 const Old=require('../growth.js');
-const html=fs.readFileSync(path.join(__dirname,'../preview/v1.3.0/formal/index.html'),'utf8');
+const html=fs.readFileSync(packageTest.r2?packageTest.dir+'/index.html':path.join(__dirname,'../preview/v1.3.0/formal/index.html'),'utf8');
 const clone=x=>JSON.parse(JSON.stringify(x));
 const begin=html.indexOf('function formalDocumentAction(el){');
 const end=html.indexOf('\nwindow.XBFormalUIData=',begin);

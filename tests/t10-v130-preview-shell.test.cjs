@@ -310,7 +310,7 @@ test('V1.3.0 keeps the original inline logic outside the navigation and maternal
   if (version === '1.3.0') {
     assert.equal(channel, 'stable');
     if (source_sha === '7b619d2267c7071e2e2cceb5a708e60d6ea4ecba') {
-      expected = file => read('release-candidate/pages-v1.3.0-final/' + file);
+      expected = file => execFileSync('git',['show','a1c50aea321c170b80ad1d93c61efe5186557fbe:release-candidate/pages-v1.3.0-final/'+file],{cwd:root,encoding:'utf8'});
     } else {
       assert.equal(source_sha, '734e8730cf8f263fd210cd8917c898db98b1d88b');
       expected = file => execFileSync('git', ['show',
