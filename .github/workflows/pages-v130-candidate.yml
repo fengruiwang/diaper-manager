@@ -45,6 +45,8 @@ jobs:
         run: node --test tests/pages-v130-final.test.cjs
       - name: Verify temporary R3 integration (no tracked output)
         run: node --test tests/pages-v130-r3.test.cjs
+      - name: Actual Chrome DOM and IndexedDB upgrade smoke (local synthetic data)
+        run: node scripts/test-pages-v130-r3-browser.cjs
       - name: Archive verified candidate
         uses: actions/upload-artifact@v4
         with:

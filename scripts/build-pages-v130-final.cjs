@@ -90,7 +90,7 @@ function buildFiles() {
   assert.ok(html.includes(files.get('growth.js').toString('utf8').trim()), 'Inline growth must match independent growth asset');
   assert.doesNotMatch(html, /maternalWeightRefresh|maternalHealthBack|maternal-cloud-actions/);
   files.set('index.html', Buffer.from(html));
-  let sw=replaceOnce(files.get('sw.js').toString('utf8'),"'xiaobao-shell-v1.3.0-r1'","'xiaobao-shell-"+assetVersion+"'");
+  let sw=replaceOnce(files.get('sw.js').toString('utf8'),"'xiaobao-shell-v1.3.0-r1'","'xiaobao-shell-v"+assetVersion+"'");
   if(r3)sw=replaceOnce(sw,"'./maternal-weight.js','./maternal-constipation.js',","'./maternal-weight.js','./maternal-constipation.js',\n  './maternal-supplements-model.js','./maternal-supplements.js','./maternal-supplement-management.js',");
   files.set('sw.js', Buffer.from(sw));
   const version = JSON.parse(files.get('version.json'));

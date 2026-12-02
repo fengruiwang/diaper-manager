@@ -57,3 +57,28 @@ jobs:
               -f cloudbase/sql/029_xb_maternal_supplements_DRAFT_DO_NOT_DEPLOY.sql \
               -f tests/postgres/t11_maternal_supplements_contract.sql \
               -f tests/postgres/t11_supplement_year.sql
+
+  supplement-pg15:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_PASSWORD: test-only-ephemeral
+          POSTGRES_DB: xb_supplement_contract
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d xb_supplement_contract"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: SQL 029 compatibility without PG16 input validator (isolated PG15)
+        run: |
+          docker run --rm --network host \
+            -e PGPASSWORD=test-only-ephemeral \
+            -v "$GITHUB_WORKSPACE:/work:ro" -w /work postgres:15 \
+            psql -X -h 127.0.0.1 -U postgres -d xb_supplement_contract -v ON_ERROR_STOP=1 \
+              -f tests/postgres/t11_supplement_pg15.sql
