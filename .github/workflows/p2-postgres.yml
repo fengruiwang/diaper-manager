@@ -47,3 +47,12 @@ jobs:
       - name: Verify family health CAS with two independent disposable PostgreSQL sessions
         run: |
           bash tests/postgres/t09_maternal_health_concurrency.sh
+
+      - name: Verify T11-01 supplement draft in disposable PostgreSQL
+        run: |
+          docker run --rm --network host \
+            -e PGPASSWORD=test-only-ephemeral \
+            -v "$GITHUB_WORKSPACE:/work:ro" -w /work postgres:16 \
+            psql -X -h 127.0.0.1 -U postgres -d xb_p2_contract -v ON_ERROR_STOP=1 \
+              -f cloudbase/sql/029_xb_maternal_supplements_DRAFT_DO_NOT_DEPLOY.sql \
+              -f tests/postgres/t11_maternal_supplements_contract.sql

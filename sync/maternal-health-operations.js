@@ -16,10 +16,11 @@ const isConflict=op=>op?.type===TYPE&&op.status==='conflict'
  &&op.error==='conflict'&&op.receipt===null;
 
 function create({controller,client,host=root,cloudWritesEnabled=false,
- uuid=()=>host.crypto.randomUUID()}={}){
+ uuid=()=>host.crypto.randomUUID(),document=null}={}){
+ const validate=document?.validBody??validBody;
  if(typeof controller?.verifiedContext!=='function'||!client?.read||!client?.put||!client?.checkRequest)
   throw Error('maternal_health:dependencies_required');
- const outbox=outboxFactory.create({indexedDB:host?.indexedDB,contract,dbName:DB_NAME});
+ const outbox=outboxFactory.create({indexedDB:host?.indexedDB,contract,dbName:document?.dbName??DB_NAME});
  const enabled=cloudWritesEnabled===true&&client.cloudWritesEnabled===true;
  const online=()=>host.navigator?.onLine!==false;
  let busy=false;
@@ -101,14 +102,14 @@ function create({controller,client,host=root,cloudWritesEnabled=false,
   const expectedRevision=baseline?.revision;
   if(baseline?.status!=='READ_VERIFIED'||!sameScope(scope,baseline)
     ||!Number.isSafeInteger(expectedRevision)||expectedRevision<0
-    ||!Number.isSafeInteger(expectedRevision+1)||!validBody(nextBody))
+    ||!Number.isSafeInteger(expectedRevision+1)||!validate(nextBody))
    return outcome('INVALID_INPUT');
   if(busy)return outcome('BUSY');
   busy=true;
   let requestId;
   try{
    const payload={nextBody:JSON.parse(JSON.stringify(nextBody))};
-   if(!validBody(payload.nextBody))return outcome('INVALID_INPUT');
+   if(!validate(payload.nextBody))return outcome('INVALID_INPUT');
    const [existing]=await outbox.ready(scope);
    if(!sameScope(scope,identity()))return outcome('SCOPE_CHANGED');
    if(existing)return outcome('PENDING_REQUEST',{requestId:existing.id});
