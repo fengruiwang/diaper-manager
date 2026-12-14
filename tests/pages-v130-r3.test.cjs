@@ -3,11 +3,11 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),http=require('node:http'),vm=require('node:vm');
 const {execFileSync,spawnSync}=require('node:child_process');
 const root=path.resolve(__dirname,'..');
-const git=(...args)=>execFileSync('git',args,{cwd:root}).toString().trim();
+const reviewedR3='e072a18e91ff438256ec14bb842636692369a6b5';
 test('T11-05A temporary R3 package: deterministic bytes, assets, PWA and packaged business tests',async t=>{
  const temp=fs.mkdtempSync(path.join(os.tmpdir(),'xb-r3-')),out=path.join(temp,'package');
  t.after(()=>fs.rmSync(temp,{recursive:true,force:true}));
- const source=process.env.XIAOBAO_R3_SOURCE||git('rev-parse','HEAD'),builder=path.join(root,'scripts/build-pages-v130-final.cjs');
+ const source=process.env.XIAOBAO_R3_SOURCE||reviewedR3,builder=path.join(root,'scripts/build-pages-v130-final.cjs');
  const run=(...args)=>execFileSync(process.execPath,[builder,'--r3','--source',source,'--output',out,...args],{cwd:root,encoding:'utf8'});
  run();
  const read=n=>fs.readFileSync(path.join(out,n)),names=fs.readdirSync(out,{recursive:true}).filter(n=>fs.statSync(path.join(out,n)).isFile()).map(n=>n.replaceAll(path.sep,'/')).sort();
@@ -61,4 +61,16 @@ test('T11-05A temporary R3 package: deterministic bytes, assets, PWA and package
  assert.match(child.stdout,/^# skipped 0$/m);
  console.log('T11-05A_R3_PACKAGE '+child.stdout.split('\n').filter(x=>/^# (tests|pass|fail|skipped)/.test(x)).join(' '));
  console.log('T11-05A_R3_FILES '+JSON.stringify(names));
+});
+
+test('legacy R3 builder refuses a T12 preview with a script not included in its package',t=>{
+ const temp=fs.mkdtempSync(path.join(os.tmpdir(),'xb-r3-t12-')),out=path.join(temp,'package');
+ t.after(()=>fs.rmSync(temp,{recursive:true,force:true}));
+ // First T12-B source intentionally has assets outside the fixed R3 package.
+ const source='fe85fc01fd712eb30b064fe9fa8f3d58695a6b31';
+ const builder=path.join(root,'scripts/build-pages-v130-final.cjs');
+ const result=spawnSync(process.execPath,[builder,'--r3','--source',source,'--output',out],{cwd:root,encoding:'utf8'});
+ assert.equal(result.status,1,result.error?.message??result.stdout);
+ assert.match(result.stderr,/Script not included in Stable package: t12\/recovery\.js/);
+ assert.equal(fs.existsSync(out),false);
 });

@@ -89,6 +89,12 @@ function buildFiles() {
   const html = buildHtml(files.get('index.html').toString('utf8'), git('cat-file', 'blob', reviewedSha + ':' + previewEntry).toString('utf8'));
   assert.ok(html.includes(files.get('growth.js').toString('utf8').trim()), 'Inline growth must match independent growth asset');
   assert.doesNotMatch(html, /maternalWeightRefresh|maternalHealthBack|maternal-cloud-actions/);
+  // Each generated local script must exist in the same package.
+  // Legacy R3 cannot silently package newer preview entries missing their assets.
+  for (const [, source] of html.matchAll(/<script\b[^>]*\ssrc="(\.\/[^"]+)"/g)) {
+    const asset = source.slice(2).split(/[?#]/, 1)[0];
+    assert.ok(files.has(asset), 'Script not included in Stable package: ' + asset);
+  }
   files.set('index.html', Buffer.from(html));
   let sw=replaceOnce(files.get('sw.js').toString('utf8'),"'xiaobao-shell-v1.3.0-r1'","'xiaobao-shell-v"+assetVersion+"'");
   if(r3)sw=replaceOnce(sw,"'./maternal-weight.js','./maternal-constipation.js',","'./maternal-weight.js','./maternal-constipation.js',\n  './maternal-supplements-model.js','./maternal-supplements.js','./maternal-supplement-management.js',");
