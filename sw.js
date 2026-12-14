@@ -1,6 +1,6 @@
 /* 小宝纸尿裤管家 PWA V1.3.0 stable release — cache ONLY app shell, never cached user data. */
 'use strict';
-const CACHE_NAME = 'xiaobao-shell-v1.3.0-r4';
+const CACHE_NAME = 'xiaobao-shell-v1.3.0-r4.1';
 const CACHE_PREFIX = 'xiaobao-shell-';
 const SHELL = ['./index.html','./pwa.js','./m1-controller.js',
   './formal-controller.js','./growth.js','./manifest.webmanifest',
@@ -20,7 +20,7 @@ self.addEventListener('install', event => {
     // An incomplete deployment must not activate a broken offline version.
     await cache.addAll(SHELL_URLS.map(url => new Request(url,{cache:'reload'})));
     const index = await cache.match(INDEX_URL);
-    if (!index || !(await index.text()).includes('id="xbReleaseVersion">V1.3.0 R4')) throw Error('R4 app shell is not ready');
+    if (!index || !(await index.text()).includes('id="xbReleaseVersion">V1.3.0 R4.1</small>')) throw Error('R4.1 app shell is not ready');
   })());
   // No automatic skipWaiting: changes become active only on user's request.
 });
