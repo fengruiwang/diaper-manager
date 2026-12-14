@@ -76,9 +76,13 @@ async function main() {
   const base='http://127.0.0.1:'+server.address().port+prefix;
   const navigate=async file=>{
     const url=base+file;
-    await run('Page.navigate',{url});
-    await wait('location.href==='+JSON.stringify(url)+' && document.readyState==="complete"',file);
+    const result=await run('Page.navigate',{url});
+    if(result.errorText)throw Error('Navigation to '+file+' failed: '+result.errorText);
+    // These checks concern the application DOM, not completion of external fonts or SDK downloads.
+    await wait('location.href==='+JSON.stringify(url)+' && document.readyState!=="loading"',file);
   };
+  await run('Network.enable');
+  await run('Network.setBlockedURLs',{urls:['https://*']});
   await run('Emulation.setDeviceMetricsOverride',{width:320,height:740,deviceScaleFactor:2,mobile:true});
   await navigate('harness.html');
   await call(async()=>{
@@ -256,7 +260,7 @@ async function main() {
   await call(async()=>{const reg=await navigator.serviceWorker.getRegistration();await reg.update();});
   await wait('!document.getElementById("pwaUpdateNotice").hidden','actual rollback prompt');
   await call(()=>{window.confirm=()=>true;document.getElementById('pwaUpdateNow').click();});
-  await wait('document.readyState==="complete" && !document.getElementById("t12Entry")','R3 index after confirming rollback');
+  await wait('document.readyState!=="loading" && !document.getElementById("t12Entry")','R3 index after confirming rollback');
   await call(async()=>{
     const keys=await caches.keys();
     if(!keys.includes('xiaobao-shell-v1.3.0-r3')||keys.includes('xiaobao-shell-v1.3.0-r4'))throw Error('R4 cache remained active');
