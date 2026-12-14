@@ -159,8 +159,10 @@ async function main() {
     document.getElementById('t12Open').click();
   },formalR4);
   const open=async()=>{
+    await wait('document.getElementById("t12Entry")?.hidden===false','T12 controller mounted after navigation');
+    if(formalR4) await wait('window.XBDurableOutbox!==undefined','main app deferred modules loaded');
     await enter();
-    await wait('document.getElementById("t12Version").textContent.includes("待审核")','research bundle loaded');
+    await wait('document.getElementById("t12Guide").open && document.getElementById("t12Version").textContent.includes("待审核")','research bundle loaded');
   };
   await open();
   await call(formal=>{
@@ -260,7 +262,7 @@ async function main() {
   await call(async()=>{const reg=await navigator.serviceWorker.getRegistration();await reg.update();});
   await wait('!document.getElementById("pwaUpdateNotice").hidden','actual rollback prompt');
   await call(()=>{window.confirm=()=>true;document.getElementById('pwaUpdateNow').click();});
-  await wait('document.readyState!=="loading" && !document.getElementById("t12Entry")','R3 index after confirming rollback');
+  await wait('document.readyState!=="loading" && !document.getElementById("t12Entry") && window.XBDurableOutbox!==undefined','R3 index after confirming rollback');
   await call(async()=>{
     const keys=await caches.keys();
     if(!keys.includes('xiaobao-shell-v1.3.0-r3')||keys.includes('xiaobao-shell-v1.3.0-r4'))throw Error('R4 cache remained active');
