@@ -9,15 +9,18 @@ const root = path.resolve(__dirname, '..');
 const releaseDir = path.join(root, 'release-candidate');
 const args = process.argv.slice(2);
 const t12 = args.includes('--t12-candidate');
-const r4 = args.includes('--r4');
+const r4Patch = args.includes('--r4-patch');
+const r4 = r4Patch || args.includes('--r4');
+const r4Revision = r4Patch ? 'R4.1' : 'R4';
+const r4Label = 'V1.3.0 '+r4Revision;
 const withT12 = t12 || r4;
 const r3 = withT12 || args.includes('--r3');
 const check = args.includes('--check');
 const getArg = name => args[args.indexOf(name)+1];
 if(r3){
-  assert.ok(args.length === (check?6:5) && args[0]===(t12?'--t12-candidate':r4?'--r4':'--r3') && args[1]==='--source' && args[3]==='--output'
+  assert.ok(args.length === (check?6:5) && args[0]===(t12?'--t12-candidate':r4Patch?'--r4-patch':r4?'--r4':'--r3') && args[1]==='--source' && args[3]==='--output'
     && /^[a-f0-9]{40}$/.test(getArg('--source')) && path.isAbsolute(getArg('--output'))
-    && (!check||args[5]==='--check'), 'Usage: --r3|--r4|--t12-candidate --source <commit SHA> --output <absolute temp directory> [--check]');
+    && (!check||args[5]==='--check'), 'Usage: --r3|--r4|--r4-patch|--t12-candidate --source <commit SHA> --output <absolute temp directory> [--check]');
 }else assert.ok(args.length===0||(args.length===1&&check),'Usage: [--check]');
 const output = r3?path.resolve(getArg('--output')):path.join(releaseDir,'pages-v1.3.0-final');
 // R3 preparation can only write outside the checkout, never the tracked R2 package.
@@ -25,7 +28,7 @@ if(r3)assert.ok(output!==root&&!output.startsWith(root+path.sep),'R3 output must
 
 const stableTree = 'a1c50aea321c170b80ad1d93c61efe5186557fbe:release-candidate/pages-v1.3.0-final';
 const reviewedSha = r3?getArg('--source'):'9ddd8af51863a12d1f781c0bc98a2b8468e56a51';
-const assetVersion = r4?'1.3.0-r4':t12?'1.3.0-t12.'+reviewedSha.slice(0,12):r3?'1.3.0-r3':'1.3.0-r2';
+const assetVersion = r4?'1.3.0-'+r4Revision.toLowerCase():t12?'1.3.0-t12.'+reviewedSha.slice(0,12):r3?'1.3.0-r3':'1.3.0-r2';
 const previewEntry = 'preview/v1.3.0/formal/index.html';
 const sources = {
   "growth.js": "preview/v1.3.0/growth.js",
@@ -101,12 +104,20 @@ function buildFiles() {
   assert.ok(html.includes(files.get('growth.js').toString('utf8').trim()), 'Inline growth must match independent growth asset');
   assert.doesNotMatch(html, /maternalWeightRefresh|maternalHealthBack|maternal-cloud-actions/);
   if(r4) {
-    html=replaceOnce(html,'<h1>小宝管家</h1>','<h1>小宝管家 <small class="sub" id="xbReleaseVersion">V1.3.0 R4</small></h1>');
+    html=replaceOnce(html,'<h1>小宝管家</h1>','<h1>小宝管家 <small class="sub" id="xbReleaseVersion">'+r4Label+'</small></h1>');
     html=replaceOnce(html,'<p>从备货到日常使用，轻松管理宝宝的每一片纸尿裤。</p>',
-      '<p>从备货到日常使用，轻松管理宝宝的每一片纸尿裤。 · V1.3.0 R4</p>');
+      '<p>从备货到日常使用，轻松管理宝宝的每一片纸尿裤。 · '+r4Label+'</p>');
     const dialog=extract(html,/^      <dialog id="t12Guide"[\s\S]*?^      <\/dialog>/gm);
     html=replaceOnce(html,dialog,'');
     html=replaceOnce(html,'</body>',dialog+'\n</body>');
+    // The R4 dialog lives outside maternal-health so the offline gate can
+    // open it. Pass its own read-only buttons through the formal capture
+    // without exempting any legacy business actions.
+    const capture="    if(!el||doc.getElementById('maternal-health')?.contains?.(el))return;";
+    if(r4Patch) html=replaceOnce(html,capture,capture+`
+    const recovery=doc.getElementById('t12Guide');
+    if(recovery?.open&&recovery.contains(el)
+      &&el.matches('button[type="button"]:not([data-action]):not([data-preset])'))return;`);
     html=replaceOnce(html,'  <div id="formalLoginCard" hidden>',
       '  <button id="t12OfflineOpen" class="btn secondary" type="button" aria-haspopup="dialog" hidden>离线查看产后恢复</button>\n  <div id="formalLoginCard" hidden>');
     html=replaceOnce(html,'<script src="./t12/recovery.js" defer></script>',
@@ -161,12 +172,12 @@ function buildFiles() {
     sw=replaceOnce(sw,"    await cache.addAll(SHELL_URLS.map(url => new Request(url,{cache:'reload'})));",
       `    await cache.addAll(SHELL_URLS.map(url => new Request(url,{cache:'reload'})));
     const index = await cache.match(INDEX_URL);
-    if (!index || !(await index.text()).includes('id="xbReleaseVersion">V1.3.0 R4')) throw Error('R4 app shell is not ready');`);
+    if (!index || !(await index.text()).includes('id="xbReleaseVersion">${r4Label}${r4Patch?'</small>':''}')) throw Error('${r4Revision} app shell is not ready');`);
   }
   files.set('sw.js', Buffer.from(sw));
   const version = JSON.parse(files.get('version.json'));
   files.set('version.json', Buffer.from(JSON.stringify({
-    ...version, source_sha: reviewedSha, revision: r4?'R4':t12?'T12-NO-DEPLOY':r3?'R3':'R2', revision_released: r4?'2026-12-14':'2026-12-02', notes:r4?notes+' R4 新增只读产后恢复家庭参考、独立更新和离线阅读。':t12?'非部署 T12 研究候选；不连接正式数据库。':r3?notes+' R3 增加妈妈补剂管理、每日服用及历史统计。':notes,
+    ...version, source_sha: reviewedSha, revision: r4?r4Revision:t12?'T12-NO-DEPLOY':r3?'R3':'R2', revision_released: r4?'2026-12-14':'2026-12-02', notes:r4?notes+' R4 新增只读产后恢复家庭参考、独立更新和离线阅读。'+(r4Patch?' R4.1 修复正式模式误拦产后恢复弹窗按键。':''):t12?'非部署 T12 研究候选；不连接正式数据库。':r3?notes+' R3 增加妈妈补剂管理、每日服用及历史统计。':notes,
   }, null, 2) + '\n'));
   return files;
 }

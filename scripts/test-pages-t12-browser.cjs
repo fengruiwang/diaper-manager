@@ -5,13 +5,18 @@ const {execFileSync,spawn}=require('node:child_process');
 const {compile}=require('./build-t12-content.cjs');
 const root=path.resolve(__dirname,'..'),tmp=fs.mkdtempSync(path.join(os.tmpdir(),'xb-t12-browser-'));
 const src=path.join(root,'preview/v1.3.0/formal/t12/content'), r3=path.join(tmp,'r3'), prefix='/diaper-manager/';
-const out=process.argv[2], formalR4=process.argv[3]==='--r4';
+const out=process.argv[2], r4Patch=process.argv[3]==='--r4-patch';
+const formalR4=r4Patch||process.argv[3]==='--r4';
+const revision=r4Patch?'R4.1':'R4', previous=r4Patch?'R4':'R3';
+const cacheName=rev=>'xiaobao-shell-v1.3.0-'+rev.toLowerCase();
 const reviewFile=formalR4?'index.html':'t12-review.html';
 assert.ok(out&&path.isAbsolute(out),'Pass the absolute path of a built T12 candidate');
 const gitR3='e072a18e91ff438256ec14bb842636692369a6b5';
 execFileSync(process.execPath,[path.join(root,'scripts/build-pages-v130-final.cjs'),'--r3','--source',gitR3,'--output',r3]);
+const r4Initial=path.join(tmp,'r4');
+if(r4Patch) execFileSync(process.execPath,[path.join(root,'scripts/build-pages-v130-final.cjs'),'--r4','--source','448d23939d63bd7ab6ad92cb4bc0931256a106a4','--output',r4Initial]);
 const shipped=JSON.parse(fs.readFileSync(path.join(out,'t12/content/bundled.json'),'utf8'));
-let phase=r3, current=shipped.descriptor, offlineServer=false;
+let phase=r4Patch?r4Initial:r3, current=shipped.descriptor, offlineServer=false;
 const packages=new Map([[shipped.descriptor.sha256,shipped.raw]]);
 const requests=[];
 const pending=new Map();let browser,server,seq=0,buf='';
@@ -81,9 +86,36 @@ async function main() {
     // These checks concern the application DOM, not completion of external fonts or SDK downloads.
     await wait('location.href==='+JSON.stringify(url)+' && document.readyState!=="loading"',file);
   };
+  const attachReadyCapture=()=>call(()=>{
+      // A ready-family flag alone does not activate the production capture.
+      if (window.t12TestCapture) return;
+      const forbidden=()=>{throw Error('Unexpected T12 business operation');};
+      window.t12TestCapture=XBPrimaryFormalUIActions.create({
+        commands:{submit:forbidden},primary:{read:forbidden},
+        readPurchase:forbidden,readQuote:forbidden,readTransaction:forbidden,
+        formalModeSelected:()=>true,notify:()=>{}
+      }).attach(document);
+      const control=document.createElement('button');
+      control.type='button';document.body.append(control);
+      let reached=false;control.addEventListener('click',()=>{reached=true;});
+      if (control.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}))||reached)
+        throw Error('Ready-mode business capture not active');
+      control.remove();
+  });
   await run('Network.enable');
   await run('Network.setBlockedURLs',{urls:['https://*']});
   await run('Emulation.setDeviceMetricsOverride',{width:320,height:740,deviceScaleFactor:2,mobile:true});
+  const tapSelector=async selector=>{
+    const point=await call(selector=>{
+      const el=document.querySelector(selector);
+      el.scrollIntoView({block:'center',behavior:'instant'});
+      const r=el.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;
+      if(!el.contains(document.elementFromPoint(x,y)))throw Error('Touch target obscured: '+selector);
+      return {x,y};
+    },selector);
+    await run('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});
+    await run('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  };
   await navigate('harness.html');
   await call(async()=>{
     window.loadScript=src=>new Promise((ok,fail)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=fail;document.head.append(s);});
@@ -97,32 +129,32 @@ async function main() {
     window.reg=await navigator.serviceWorker.register('./sw.js');
     await navigator.serviceWorker.ready;
   });
-  await wait('Boolean(navigator.serviceWorker.controller)','R3 controller');
+  await wait('Boolean(navigator.serviceWorker.controller)',previous+' controller');
   phase=out;
   await evaluate('reg.update().then(()=>true)');
   await wait('Boolean(reg.waiting)','candidate waits for acceptance');
-  assert.ok((await evaluate('caches.keys()')).includes('xiaobao-shell-v1.3.0-r3'));
-  await call(async(formal)=>{
+  assert.ok((await evaluate('caches.keys()')).includes(cacheName(previous)));
+  await call(async(formal,oldCache,newCache)=>{
     const activated=new Promise(ok=>navigator.serviceWorker.addEventListener('controllerchange',ok,{once:true}));
     reg.waiting.postMessage({type:'SKIP_WAITING'});
     await activated;
     const row=await store.get(scope,id);
     if(row.status!=='pending'||localStorage.getItem('xb-review-test-sentinel')!=='retained')throw Error('R3 app data changed');
-    if(formal) for(let i=0;i<80&&(await caches.keys()).includes('xiaobao-shell-v1.3.0-r3');i++) await new Promise(r=>setTimeout(r,50));
+    if(formal) for(let i=0;i<80&&(await caches.keys()).includes(oldCache);i++) await new Promise(r=>setTimeout(r,50));
     const keys=await caches.keys();
     if(formal) {
-      if(keys.includes('xiaobao-shell-v1.3.0-r3')||!keys.includes('xiaobao-shell-v1.3.0-r4'))throw Error('release shell must activate without mixed caches');
+      if(keys.includes(oldCache)||!keys.includes(newCache))throw Error('release shell must activate without mixed caches');
     } else if(!keys.includes('xiaobao-shell-v1.3.0-r3')||!keys.some(k=>k.startsWith('xiaobao-t12-candidate-shell-')))throw Error('R3 cache isolated');
-  },formalR4);
-  console.log(formalR4?'R4_BROWSER PASS R3→R4 shell replacement and pending outbox preservation':'T12_E_BROWSER PASS candidate waits; R3 cache, localStorage and pending outbox preserved');
+  },formalR4,cacheName(previous),cacheName(revision));
+  console.log(formalR4?revision+'_BROWSER PASS '+previous+'→'+revision+' shell replacement and pending outbox preservation':'T12_E_BROWSER PASS candidate waits; R3 cache, localStorage and pending outbox preserved');
 
   await navigate('index.html');
   await wait('!document.getElementById("t12Entry").hidden','integrated T12 entry mounted');
+  if(r4Patch) await attachReadyCapture();
   await call(()=>{
     const q=id=>document.getElementById(id);
     q('t12Open').click();
     if(q('t12Guide').open)throw Error('unverified T12 opened in the main app');
-    // Synthetic verified-family flag only inside this localhost test browser.
     document.body.dataset.formalFamilyReady='true';
     q('tabMaternalHealth').click();
     for(const id of ['maternalBowelTab','maternalSupplementTab','maternalWeightTab']){
@@ -134,19 +166,28 @@ async function main() {
     q('t12Open').click();
     if(!q('t12Guide').open)throw Error('T12 must open from the existing maternal page');
     q('t12Close').click();
-    if(q('t12Guide').open||q('maternalBowelTab').getAttribute('aria-selected')!=='true')
+    if(q('t12Guide').open)throw Error('return button did not close the T12 dialog');
+    if(q('maternalBowelTab').getAttribute('aria-selected')!=='true')
       throw Error('return changed the active maternal tab');
     q('t12Open').click();
-    document.querySelector('[data-tab=overview]').click();
   });
+  if(r4Patch){
+    await wait('document.getElementById("t12Version").textContent.includes("待审核")','integrated reference ready to tap');
+    await tapSelector('[data-t12-view="food"]');
+    await wait(`document.querySelector('[data-t12-view="food"]').getAttribute("aria-pressed")==="true"`,'touch switches columns with production capture active');
+    await tapSelector('#t12Close');
+    await wait('!document.getElementById("t12Guide").open','touch exits with production capture active');
+    await call(()=>document.getElementById('t12Open').click());
+  }
+  await call(()=>document.querySelector('[data-tab=overview]').click());
   await wait('!document.getElementById("t12Guide").open','leaving maternal page closes T12');
   console.log('T12_E_BROWSER PASS integrated candidate entry and existing weight, bowel and supplement tabs');
 
   await navigate(reviewFile);
   await wait('!document.getElementById("t12Entry").hidden','T12 review script mounted');
-  const enter=()=>call(formal=>{
+  const enter=()=>call((formal,release)=>{
     if(formal) {
-      if(document.getElementById('xbReleaseVersion')?.textContent!=='V1.3.0 R4')throw Error('R4 revision marker missing');
+      if(document.getElementById('xbReleaseVersion')?.textContent!=='V1.3.0 '+release)throw Error('R4 revision marker missing');
       if(!navigator.onLine) {
         const b=document.getElementById('t12OfflineOpen');
         if(b.hidden || document.body.dataset.formalFamilyReady==='true')throw Error('offline reference must be separate from family access');
@@ -157,10 +198,11 @@ async function main() {
       document.getElementById('tabMaternalHealth').click();
     }
     document.getElementById('t12Open').click();
-  },formalR4);
+  },formalR4,revision);
   const open=async()=>{
     await wait('document.getElementById("t12Entry")?.hidden===false','T12 controller mounted after navigation');
     if(formalR4) await wait('window.XBDurableOutbox!==undefined','main app deferred modules loaded');
+    if(r4Patch && await evaluate('navigator.onLine')) await attachReadyCapture();
     await enter();
     await wait('document.getElementById("t12Guide").open && document.getElementById("t12Version").textContent.includes("待审核")','research bundle loaded');
   };
@@ -263,15 +305,15 @@ async function main() {
   await wait('!document.getElementById("pwaUpdateNotice").hidden','actual rollback prompt');
   await call(()=>{window.confirm=()=>true;document.getElementById('pwaUpdateNow').click();});
   await wait('document.readyState!=="loading" && !document.getElementById("t12Entry") && window.XBDurableOutbox!==undefined','R3 index after confirming rollback');
-  await call(async()=>{
+  await call(async(activeCache)=>{
     const keys=await caches.keys();
-    if(!keys.includes('xiaobao-shell-v1.3.0-r3')||keys.includes('xiaobao-shell-v1.3.0-r4'))throw Error('R4 cache remained active');
+    if(!keys.includes('xiaobao-shell-v1.3.0-r3')||keys.includes(activeCache))throw Error('R4 cache remained active');
     const scope={familyId:'f1310000-0000-4000-8000-000000000001',actorUid:'a'};
     const store=XBDurableOutbox.create({indexedDB,contract:XBOutboxContract,dbName:'xiaobao-maternal-health-v130'});
     for(const id of ['a1310000-0000-4000-8000-000000000001','a1310000-0000-4000-8000-000000000002'])
       if((await store.get(scope,id))?.status!=='pending')throw Error('rollback lost pending record');
     if(localStorage.getItem('xb-review-test-sentinel')!=='retained')throw Error('rollback lost local storage');
-  });
+  },cacheName(revision));
   offlineServer=true;await net(true);await navigate('index.html');
   if(await evaluate('Boolean(document.getElementById("t12Entry"))'))throw Error('R3 offline shell incorrectly serves R4');
   console.log('R4_BROWSER PASS real PWA rollback prompt, offline R3 shell and both pending records');

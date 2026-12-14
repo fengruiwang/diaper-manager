@@ -127,11 +127,12 @@ jobs:
             out="$RUNNER_TEMP/xiaobao-production-online"
             gh api repos/${{ github.repository }}/pages/builds/latest --jq '{status,commit,error}'
             gh api repos/${{ github.repository }}/pages/builds/latest | jq -e --arg sha "$deployed" '.status=="built" and .commit==$sha'
-            if [ "$(git show "$deployed:version.json" | jq -r .revision)" = R4 ]; then
+            revision=$(git show "$deployed:version.json" | jq -er .revision)
+            if [ "$revision" = R4 ] || [ "$revision" = R4.1 ]; then
               mkdir -p "$out"
               r4_source=$(git show "$deployed:version.json" | jq -er '.source_sha | select(test("^[a-f0-9]{40}$"))')
               git archive "$deployed" -- .nojekyll '*.js' manifest.webmanifest version.json index.html icons t12 | tar -x -C "$out"
-              python3 scripts/check-pages-v130-online.py "$out" "$deployed" "$r4_source" R4
+              python3 scripts/check-pages-v130-online.py "$out" "$deployed" "$r4_source" "$revision"
             else
               node scripts/build-pages-v130-final.cjs --r3 --source "$XIAOBAO_R3_SOURCE" --output "$out"
               python3 scripts/check-pages-v130-online.py "$out" "$deployed" "$XIAOBAO_R3_SOURCE"
@@ -150,21 +151,21 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Build and verify the exact formal R4 static package (no deployment)
+      - name: Build and verify the exact formal R4.1 static package (no deployment)
         run: |
           out="$RUNNER_TEMP/xiaobao-r4"
-          node scripts/build-pages-v130-final.cjs --r4 --source "$GITHUB_SHA" --output "$out"
+          node scripts/build-pages-v130-final.cjs --r4-patch --source "$GITHUB_SHA" --output "$out"
           (cd "$out" && find . -type f -print0 | sort -z | xargs -0 sha256sum) > "$RUNNER_TEMP/R4-SHA256SUMS"
-          node scripts/build-pages-v130-final.cjs --r4 --source "$GITHUB_SHA" --output "$out" --check
+          node scripts/build-pages-v130-final.cjs --r4-patch --source "$GITHUB_SHA" --output "$out" --check
           (cd "$out" && sha256sum -c "$RUNNER_TEMP/R4-SHA256SUMS")
           test "$(find "$out" -type f | wc -l)" -eq 27
           test ! -e "$out/t12-review.html"
           node --test tests/t12-*.test.cjs
       - name: Real Chrome upgrade, formal reading and PWA rollback
-        run: node scripts/test-pages-t12-browser.cjs "$RUNNER_TEMP/xiaobao-r4" --r4
+        run: node scripts/test-pages-t12-browser.cjs "$RUNNER_TEMP/xiaobao-r4" --r4-patch
       - uses: actions/upload-artifact@v4
         with:
-          name: XiaoBao-V1.3.0-R4-STABLE-VERIFIED
+          name: XiaoBao-V1.3.0-R4.1-STABLE-VERIFIED
           path: |
             ${{ runner.temp }}/xiaobao-r4/
             ${{ runner.temp }}/R4-SHA256SUMS
