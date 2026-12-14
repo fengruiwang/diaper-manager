@@ -15,6 +15,7 @@
   ]);
   const MODES = Object.freeze(['vaginal', 'caesarean']);
   const MEAL_LABELS = Object.freeze({breakfast:'早餐', lunch:'午餐', dinner:'晚餐', snack:'可选加餐'});
+  const MEDIA_TARGET = Object.freeze({recipe_video:'recipes', activity_video:'activities'});
   const DAY_MS = 86400000;
   const VIEWS = Object.freeze(['overview', 'days', 'food', 'activity', 'care', 'warnings']);
   const validObject = x => Boolean(x && typeof x === 'object' && !Array.isArray(x));
@@ -100,8 +101,19 @@
       requireValue(actual.length === item.refs?.recipes?.length &&
         actual.every(id => item.refs.recipes.includes(id)), '菜谱与菜单引用不一致：' + item.id);
     }
+    requireValue(nonempty(documents.activities.researchContext) && catalog.activities.size === 7, '活动目录不完整');
+    for (let i = 0; i < 7; i++) {
+      const item = catalog.activities.get('X' + i), card = item?.researchPreview;
+      requireValue(validObject(card) && [card.title,card.purpose,card.before,card.amount,card.stop].every(nonempty) &&
+        Array.isArray(card.steps) && card.steps.length >= 2 && card.steps.every(nonempty) &&
+        validObject(card.deliveryNotes) && Object.keys(card.deliveryNotes).length === MODES.length &&
+        MODES.every(mode => nonempty(card.deliveryNotes[mode])) &&
+        item.refs?.evidence?.length > 0, '活动研究说明或依据不完整：X' + i);
+    }
     for (const item of catalog.media.values()) {
-      requireValue(item.kind === 'recipe_video' && item.refs?.recipes?.length === 1, '视频须关联一道已有菜谱：' + item.id);
+      const target = MEDIA_TARGET[item.kind];
+      requireValue(Object.hasOwn(MEDIA_TARGET,item.kind) && item.refs?.[target]?.length === 1 &&
+        Object.values(MEDIA_TARGET).every(kind => kind === target || !item.refs[kind]?.length), '视频须只关联一种具体内容：' + item.id);
     }
     requireValue(catalog.days.size === 42, '日卡覆盖不完整');
     for (let n = 1; n <= 42; n++) {
@@ -153,7 +165,7 @@
       requireValue(validObject(copy) && nonempty(copy.title) && nonempty(copy.body) &&
         nonempty(copy.evidenceNote) && validSources(copy.sources), '缺少警示原文或依据：' + item.id);
     }
-    return {manifest, catalog, weeks, emergency, household};
+    return {manifest, catalog, weeks, emergency, household, activityContext:documents.activities.researchContext};
   }
 
   async function loadContent(fetchResource, scriptUrl) {
@@ -235,11 +247,11 @@
     };
   }
 
-  function recipeVideos(pack, recipeId, today) {
-    if (!pack.catalog.recipes.has(recipeId)) return [];
+  function videosFor(pack, kind, id, today) {
+    if (!Object.hasOwn(MEDIA_TARGET,kind) || !pack.catalog[MEDIA_TARGET[kind]].has(id)) return [];
     const now = parseDate(today);
     return [...pack.catalog.media.values()].filter(item => {
-      if (item.kind !== 'recipe_video' || item.refs?.recipes?.[0] !== recipeId ||
+      if (item.kind !== kind || item.refs?.[MEDIA_TARGET[kind]]?.[0] !== id ||
         item.reviewStatus !== 'approved' || item.releaseStatus !== 'released' ||
         item.linkStatus !== 'valid' || !safeHttps(item.url) ||
         ![item.title,item.source,item.applicability,item.notes].every(nonempty)) return false;
@@ -248,6 +260,9 @@
         checked <= now && now <= expires;
     });
   }
+
+  const recipeVideos = (pack, id, today) => videosFor(pack,'recipe_video',id,today);
+  const activityVideos = (pack, id, today) => videosFor(pack,'activity_video',id,today);
 
   function localDate(now) {
     const parts = new Intl.DateTimeFormat('en-CA', {
@@ -275,6 +290,8 @@
       browse.append(option);
     }
     let view = 'overview', state = 'idle', pack = null, pending = null, researchEnabled = false;
+    let activityId = '', activityFromReading = false;
+    function resetActivity() { activityId = ''; activityFromReading = false; }
     let foodPane = 'menu', recipeId = '', previousFoodPane = 'menu', menuOverride = '', foodFromDay = false;
 
     function resetFood() {
@@ -346,6 +363,55 @@
       });
     }
 
+    function renderVideos(videos, title, container) {
+      if (!videos.length) return;
+      add('h4',title,container);
+      for (const video of videos) {
+        const a = add('a',video.title,container);
+        a.href = video.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+        add('p',video.source + ' · ' + video.applicability + ' · ' + video.notes,container);
+      }
+    }
+
+    function renderActivity() {
+      if (!researchEnabled) {
+        body.textContent = pack.catalog.activities.size + ' 类活动研究资料。这里没有列出可跟练动作，也不会按日期自动开启训练。';
+        return;
+      }
+      add('p',pack.activityContext,body);
+      if (!activityId) {
+        for (const item of pack.catalog.activities.values()) {
+          button(item.researchPreview.title,body,()=>{ activityId=item.id;render(); });
+        }
+      } else {
+        button('返回活动目录',body,()=>{ activityId='';render(); });
+        const item = pack.catalog.activities.get(activityId), card = item.researchPreview;
+        const mode = delivery.value;
+        renderCards([{title:card.title,lines:[
+          card.purpose, '开始前：' + card.before, ...card.steps.map((step,i)=> (i+1) + '．' + step),
+          '活动量参考：' + card.amount,
+          ...(mode === 'caesarean' ? [] : ['顺产补充：' + card.deliveryNotes.vaginal]),
+          ...(mode === 'vaginal' ? [] : ['剖宫产补充：' + card.deliveryNotes.caesarean]),
+          '何时暂停：' + card.stop
+        ],evidence:evidenceFor(pack,item)}]);
+        const videos = activityVideos(pack,item.id,localDate(new Date()));
+        if (videos.length) {
+          const group = add('section','',body);group.className='t12-card';
+          add('p','示范供查看，不代表可以跟练；开始与调整以专业指导为准。',group);
+          renderVideos(videos,'活动示范视频',group);
+        }
+        button('身体异常与就医指南',body,()=>{ view='warnings';render(); });
+      }
+      if (activityFromReading) button('返回当前阅读',body,()=>{ view='days';render(); });
+    }
+
+    function openActivity(id) {
+      activityId=id;
+      activityFromReading=true;
+      view='activity';
+      render();
+    }
+
     function renderRecipe(item) {
       const recipe = item.householdRecipe;
       button(previousFoodPane === 'catalog' ? '返回全部菜谱' : '返回配餐示例', body, () => {
@@ -377,15 +443,7 @@
         const a = add('a',source.title,add('li','',evidence));
         a.href=source.url;a.target='_blank';a.rel='noopener noreferrer';
       }
-      const available = recipeVideos(pack, item.id, localDate(new Date()));
-      if (available.length) {
-        add('h4', '做菜视频', section);
-        for (const video of available) {
-          const a = add('a', video.title, section);
-          a.href=video.url;a.target='_blank';a.rel='noopener noreferrer';
-          add('p', video.source + ' · ' + video.applicability + ' · ' + video.notes, section);
-        }
-      }
+      renderVideos(recipeVideos(pack,item.id,localDate(new Date())),'做菜视频',section);
     }
 
     function renderFood() {
@@ -447,7 +505,7 @@
 
     function render() {
       buttons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.t12View === view)));
-      options.hidden = !pack || (view !== 'days' && view !== 'care');
+      options.hidden = !pack || (!['days','care','activity'].includes(view));
       browse.parentElement.hidden = date.parentElement.hidden = view !== 'days';
       retry.hidden = state !== 'error';
       research.hidden = !pack;
@@ -471,7 +529,8 @@
         renderFood();
         return;
       } else if (view === 'activity') {
-        body.textContent = n('activities') + ' 类活动已登记。没有列出可跟练动作，也不会按日期自动开启训练。';
+        renderActivity();
+        return;
       } else if (view === 'care') {
         body.textContent = researchEnabled ? '通用照护单独查阅，日卡不会重复展示。' : '这部分收录共通、顺产和剖宫产照护。打开研究稿预览后可读待审文字。';
       } else if (view === 'warnings') {
@@ -489,6 +548,7 @@
       }
       renderCards(getResearchView(pack, view, {enabled: researchEnabled, selection, deliveryMode: delivery.value}));
       if (view === 'days' && selection?.kind === 'day' && researchEnabled) {
+        button('查看关联活动资料',body,()=>openActivity(selection.record.refs.activities[0]));
         button('查看当天配餐与菜谱',body,()=>{
           resetFood();
           foodFromDay = true;
@@ -522,6 +582,7 @@
       browse.value = '';
       researchEnabled = false;
       resetFood();
+      resetActivity();
       dialog.showModal();
       if (state === 'idle') void load();
       else render();
@@ -534,6 +595,7 @@
       browse.value = '';
       researchEnabled = false;
       resetFood();
+      resetActivity();
       // Drop research text even while the dialog is closed.
       body.textContent = '';
       if (access()) open.focus();
@@ -541,6 +603,7 @@
     buttons.forEach(button => button.addEventListener('click', () => {
       if (!dialog.open || !access() || !VIEWS.includes(button.dataset.t12View)) return;
       if (view !== button.dataset.t12View && button.dataset.t12View === 'food') resetFood();
+      if (button.dataset.t12View === 'activity') resetActivity();
       view = button.dataset.t12View;
       render();
     }));
@@ -548,7 +611,7 @@
     research.addEventListener('click', () => {
       if (!dialog.open || !access() || !pack) return;
       researchEnabled = !researchEnabled;
-      if (!researchEnabled) resetFood();
+      if (!researchEnabled) { resetFood();resetActivity(); }
       render();
     });
     for (const input of [date, delivery, browse]) input.addEventListener('change', () => {
@@ -569,5 +632,5 @@
     entry.hidden = false;
   }
 
-  return Object.freeze({checkManifest, validateContent, loadContent, selectDay, selectReadingDay, getResearchView, mealFor, recipeVideos, mount});
+  return Object.freeze({checkManifest, validateContent, loadContent, selectDay, selectReadingDay, getResearchView, mealFor, recipeVideos, activityVideos, mount});
 });

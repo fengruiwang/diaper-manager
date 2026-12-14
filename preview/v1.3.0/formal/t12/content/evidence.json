@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "contentVersion": "0.4.0-c.2",
+  "contentVersion": "0.4.0-c.3",
   "items": [
     {
       "id": "E-A",
@@ -140,6 +140,17 @@
         {
           "title": "WHO 避孕医学适用标准第六版，2025",
           "url": "https://www.who.int/publications/i/item/9789240115583"
+        }
+      ]
+    },
+    {
+      "id": "E-H",
+      "reviewStatus": "research_only",
+      "summary": "剖宫产活动与体位应结合手术团队安排；不按天数作活动许可。",
+      "sources": [
+        {
+          "title": "NHS 剖宫产恢复",
+          "url": "https://www.nhs.uk/tests-and-treatments/caesarean-section/recovery/"
         }
       ]
     }

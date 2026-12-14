@@ -29,7 +29,7 @@ test('real preview entry is in maternal health, outside its original three recor
 
 test('catalog reads exact versions, approved baseline coverage and special ID namespaces', () => {
   const p = pack();
-  assert.equal(p.manifest.contentVersion, '0.4.0-c.2');
+  assert.equal(p.manifest.contentVersion, '0.4.0-c.3');
   assert.equal(p.manifest.productBaseline, 'v0.4');
   assert.equal(p.catalog.days.size, 42);
   assert.equal(p.catalog.weeks.size, 20);
@@ -169,7 +169,7 @@ test('entry opens only in the verified maternal page; navigation and return do n
   els.t12Open.fire('click');assert.ok(!els.t12Guide.open);
   mock.authorize();els.t12Open.fire('click');assert.ok(els.t12Guide.open);
   await mock.settle();
-  assert.match(els.t12Version.textContent,/0\.4\.0-c\.2/);
+  assert.match(els.t12Version.textContent,/0\.4\.0-c\.3/);
   buttons.days.fire('click');assert.equal(els.t12Options.hidden,false);
   buttons.food.fire('click');assert.match(els.t12Body.textContent,/14 组配餐与 20 道家常菜/);
   buttons.activity.fire('click');assert.match(els.t12Body.textContent,/没有列出可跟练/);
@@ -193,7 +193,7 @@ test('load failure leaves navigation safe and retry can recover', async () => {
   x.buttons.warnings.fire('click');assert.match(x.els.t12Body.textContent,/紧急情况/);
   ok=true;x.els.t12Retry.fire('click');await x.settle();
   assert.equal(x.els.t12Retry.hidden,true);
-  assert.match(x.els.t12Version.textContent,/0\.4\.0-c\.2/);
+  assert.match(x.els.t12Version.textContent,/0\.4\.0-c\.3/);
 });
 
 test('old R3 service worker does not intercept or mutate the T12 package or unrelated requests', () => {
@@ -362,7 +362,7 @@ test('missing recipe methods, mismatched menu graph and invalid video associatio
   assert.throws(()=>api.validateContent(manifest,docs),/菜谱与菜单引用不一致/);
   meal.recipeIds=old;
   docs.media.items.push({...testVideo,refs:{recipes:['R01','R02']}});
-  assert.throws(()=>api.validateContent(manifest,docs),/须关联一道/);
+  assert.throws(()=>api.validateContent(manifest,docs),/须只关联一种具体内容/);
 });
 
 // Synthetic registry record, never used by the application catalog or requested over the network.
@@ -473,4 +473,52 @@ test('a replacement menu stays selected on recipe return and does not change the
   assert.match(x.els.t12Body.textContent,/产后第 1 天.*配餐 M10/s);
   clickText(x.els.t12Body,'返回每日重点');
   assert.equal(x.els.t12BrowseDay.value,'1');assert.equal(x.els.t12Delivery.value,'vaginal');
+});
+
+test('all seven research activity cards have conditions, steps, amount and two delivery branches, without calendar permission', () => {
+  const p = pack();
+  assert.match(p.activityContext,/不判断身体能否进行/);
+  for (const [id,item] of p.catalog.activities) {
+    const a=item.researchPreview;
+    assert.ok(a.purpose && a.before && a.amount && a.stop && a.steps.length>=2 && item.refs.evidence.length);
+    assert.ok(a.deliveryNotes.vaginal && a.deliveryNotes.caesarean,id);
+    assert.equal(item.reviewStatus,'research_only');
+  }
+  const {manifest,docs}=fixture();
+  delete docs.activities.items[1].researchPreview.stop;
+  assert.throws(()=>api.validateContent(manifest,docs),/活动研究说明/);
+});
+
+test('activity and recipe video admission share expiry rules without leaking across target types', () => {
+  const {manifest,docs}=fixture();
+  const today='2027-01-08';
+  const v={id:'V-X3',kind:'activity_video',title:'合约测试',url:'https://video.example/fixture',source:'fixture',
+    applicability:'fixture',notes:'fixture',checkedOn:today,validUntil:today,linkStatus:'valid',reviewStatus:'approved',releaseStatus:'released',refs:{activities:['X3']}};
+  docs.media.items.push(v,{...v,id:'V-X3-expired',checkedOn:'2026-12-01',validUntil:'2027-01-07'},
+    {...v,id:'V-X3-review',reviewStatus:'research_only'}, {...v,id:'V-X3-unreleased',releaseStatus:'withdrawn'},
+    {...v,id:'V-X3-invalid',linkStatus:'invalid'}, {...v,id:'V-X3-insecure',url:'http://video.example/fixture'});
+  const p=api.validateContent(manifest,docs);
+  assert.deepEqual(api.activityVideos(p,'X3',today).map(m=>m.id),['V-X3']);
+  assert.deepEqual(api.activityVideos(p,'X4',today),[]);
+  assert.deepEqual(api.recipeVideos(p,'R06',today),[]);
+  v.refs.recipes=['R06'];
+  assert.throws(()=>api.validateContent(manifest,docs),/须只关联一种具体内容/);
+});
+
+test('activity directory is research-only, independent of day; linked detail preserves day and route on return', async () => {
+  const x=browserFixture(),{els,buttons}=x;
+  x.authorize();els.t12Open.fire('click');await x.settle();
+  buttons.activity.fire('click');
+  assert.doesNotMatch(els.t12Body.textContent,/盆底收缩与放松/);
+  els.t12Research.fire('click');
+  assert.match(els.t12Body.textContent,/盆底收缩与放松/);
+  buttons.days.fire('click');els.t12BrowseDay.value='1';els.t12Delivery.value='caesarean';els.t12BrowseDay.fire('change');
+  els.t12Body.children.find(c=>c.textContent==='查看关联活动资料').fire('click');
+  assert.match(els.t12Body.textContent,/院内休息与活动.*剖宫产补充/);
+  assert.doesNotMatch(els.t12Body.textContent,/顺产补充|活动示范视频/);
+  els.t12Delivery.value='';els.t12Delivery.fire('change');
+  assert.match(els.t12Body.textContent,/顺产补充.*剖宫产补充/);
+  els.t12Body.children.find(c=>c.textContent==='返回当前阅读').fire('click');
+  assert.match(els.t12Body.textContent,/产后第 1 天/);
+  assert.equal(els.t12BrowseDay.value,'1');
 });
