@@ -75,6 +75,15 @@
 .stock-current{margin-bottom:14px}
 .stock-details{margin:12px 0}
 @media(max-width:600px){.stock-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.stock-size{padding:10px}}
+.t12-dialog{width:min(38rem,calc(100% - 24px));max-height:85vh;padding:16px;border:1px solid var(--line);border-radius:16px;color:inherit;background:#fff}
+.t12-dialog::backdrop{background:#17293373}
+.t12-heading,.t12-nav,.t12-options:not([hidden]){display:flex;gap:8px;flex-wrap:wrap}
+.t12-heading{align-items:center;justify-content:space-between}
+.t12-nav{margin:12px 0}
+.t12-nav .btn,.t12-heading .btn{min-height:44px}
+.t12-nav [aria-pressed="true"]{outline:2px solid var(--deep);outline-offset:-2px}
+.t12-options label{display:flex;flex-direction:column;gap:4px;min-width:0}
+.t12-options input,.t12-options select{min-height:44px}
 </style>
 
 <style>
@@ -577,6 +586,31 @@ body[data-formal-state="ready"] #formalNotice[data-pull-phase="failure"]::before
           </div>
         </div>
       </div>
+      <div class="card maternal-card" id="t12Entry" hidden>
+        <button id="t12Open" class="btn secondary" type="button" aria-haspopup="dialog">产后恢复助手</button>
+      </div>
+      <dialog id="t12Guide" class="t12-dialog" aria-labelledby="t12Title">
+        <div class="t12-heading">
+          <h3 id="t12Title">产后恢复助手</h3>
+          <button id="t12Close" class="btn secondary" type="button" autofocus>返回妈妈健康</button>
+        </div>
+        <p class="sub">先按自己的节奏浏览，不需要打卡。本轮为内容结构预览，不展示未经审核的护理或训练指导。</p>
+        <nav id="t12Nav" aria-label="产后恢复助手栏目" class="t12-nav">
+          <button class="btn secondary" type="button" data-t12-view="overview" aria-pressed="true">概览</button>
+          <button class="btn secondary" type="button" data-t12-view="days" aria-pressed="false">每日与续期</button>
+          <button class="btn secondary" type="button" data-t12-view="food" aria-pressed="false">饮食与菜谱</button>
+          <button class="btn secondary" type="button" data-t12-view="activity" aria-pressed="false">活动与通用照护</button>
+          <button class="btn secondary" type="button" data-t12-view="warnings" aria-pressed="false">ⓘ 身体异常与就医指南</button>
+        </nav>
+        <div id="t12Options" class="t12-options" hidden>
+          <label>实际分娩日期（可不填）<input id="t12Date" type="date" /></label>
+          <label>分娩方式<select id="t12Delivery"><option value="">未选择</option><option value="vaginal">顺产</option><option value="caesarean">剖宫产</option></select></label>
+        </div>
+        <p id="t12Version" class="sub" role="status"></p>
+        <p id="t12Body" aria-live="polite"></p>
+        <button id="t12Retry" class="btn secondary" type="button" hidden>重新读取内容</button>
+      </dialog>
+
       <div id="maternalCategoryTabs" class="maternal-category-tabs" role="tablist" aria-label="妈妈健康分类">
         <button id="maternalWeightTab" class="maternal-category-tab" type="button" role="tab" data-maternal-category="weight" aria-controls="maternalWeightCategory" aria-selected="true" tabindex="0">体重记录</button>
         <button id="maternalBowelTab" class="maternal-category-tab" type="button" role="tab" data-maternal-category="bowel" aria-controls="maternalBowelCategory" aria-selected="false" tabindex="-1">排便记录</button>
@@ -7928,6 +7962,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;
 <script src="../../../sync/maternal-supplements.js" defer></script>
 <script src="../maternal-supplement-management.js" defer></script>
 <script src="../formal-controller.js" defer></script>
+<script src="./t12/recovery.js" defer></script>
 
 </body>
 </html>

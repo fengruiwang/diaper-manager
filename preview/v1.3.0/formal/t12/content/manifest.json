@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "contentVersion": "0.4.0-b.1",
+  "releaseStatus": "research_only",
+  "productBaseline": "v0.4",
+  "files": {
+    "days": "days.json",
+    "weeks": "weeks.json",
+    "stages": "stages.json",
+    "care-topics": "care-topics.json",
+    "menus": "menus.json",
+    "recipes": "recipes.json",
+    "activities": "activities.json",
+    "warnings": "warnings.json",
+    "evidence": "evidence.json",
+    "media": "media.json"
+  }
+}

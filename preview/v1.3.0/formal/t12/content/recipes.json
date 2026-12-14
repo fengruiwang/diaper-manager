@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "contentVersion": "0.4.0-b.1",
+  "items": [
+    {
+      "id": "R01",
+      "reviewStatus": "research_only"
+    },
+    {
+      "id": "R02",
+      "reviewStatus": "research_only"
+    },
+    {
+      "id": "R03",
+      "reviewStatus": "research_only"
+    },
+    {
+      "id": "R04",
+      "reviewStatus": "research_only"
+    },
+    {
+      "id": "R05",
+      "reviewStatus": "research_only"
+    },
+    {
+      "id": "R06",
+      "reviewStatus": "research_only"
+    },
+    {
+      "id": "R07",
+      "reviewStatus": "research_only"
+    },
+    {
+      "id": "R08",
+      "reviewStatus": "research_only"
+    },
+    {
+      "id": "R09",
+      "reviewStatus": "research_only"
+    },
+    {
+      "id": "R10",
+      "reviewStatus": "research_only"
+    },
+    {
+      "id": "R11",
+      "reviewStatus": "research_only"
+    },
+    {
+      "id": "R12",
+      "reviewStatus": "research_only"
+    },
+    {
+      "id": "R13",
+      "reviewStatus": "research_only"
+    },
+    {
+      "id": "R14",
+      "reviewStatus": "research_only"
+    },
+    {
+      "id": "R15",
+      "reviewStatus": "research_only"
+    },
+    {
+      "id": "R16",
+      "reviewStatus": "research_only"
+    },
+    {
+      "id": "R17",
+      "reviewStatus": "research_only"
+    },
+    {
+      "id": "R18",
+      "reviewStatus": "research_only"
+    },
+    {
+      "id": "R19",
+      "reviewStatus": "research_only"
+    },
+    {
+      "id": "R20",
+      "reviewStatus": "research_only"
+    }
+  ]
+}

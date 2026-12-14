@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "contentVersion": "0.4.0-b.1",
+  "items": [
+    {
+      "id": "X0",
+      "reviewStatus": "research_only",
+      "refs": {
+        "evidence": [
+          "E-C"
+        ]
+      }
+    },
+    {
+      "id": "X1",
+      "reviewStatus": "research_only",
+      "refs": {
+        "evidence": [
+          "E-C"
+        ]
+      }
+    },
+    {
+      "id": "X2",
+      "reviewStatus": "research_only",
+      "refs": {
+        "evidence": [
+          "E-C"
+        ]
+      }
+    },
+    {
+      "id": "X3",
+      "reviewStatus": "research_only",
+      "refs": {
+        "evidence": [
+          "E-C"
+        ]
+      }
+    },
+    {
+      "id": "X4",
+      "reviewStatus": "research_only",
+      "refs": {
+        "evidence": [
+          "E-C"
+        ]
+      }
+    },
+    {
+      "id": "X5",
+      "reviewStatus": "research_only",
+      "refs": {
+        "evidence": [
+          "E-C"
+        ]
+      }
+    },
+    {
+      "id": "X6",
+      "reviewStatus": "research_only",
+      "refs": {
+        "evidence": [
+          "E-C"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "contentVersion": "0.4.0-b.1",
+  "items": [
+    {
+      "id": "E-A",
+      "reviewStatus": "research_only",
+      "summary": "WHO 2022 母体评估、NICE NG194 恶露和会阴、NHS 剖宫产恢复"
+    },
+    {
+      "id": "E-B",
+      "reviewStatus": "research_only",
+      "summary": "CDC 紧急危险信号、NICE 产后风险"
+    },
+    {
+      "id": "E-C",
+      "reviewStatus": "research_only",
+      "summary": "CSEP 产后活动指南、NICE NG210 盆底"
+    },
+    {
+      "id": "E-D",
+      "reviewStatus": "research_only",
+      "summary": "中国居民膳食指南及菜谱研究稿"
+    },
+    {
+      "id": "E-E",
+      "reviewStatus": "research_only",
+      "summary": "NICE 喂养、ABM #36"
+    },
+    {
+      "id": "E-F",
+      "reviewStatus": "research_only",
+      "summary": "WHO 产后支持、NICE CG192"
+    },
+    {
+      "id": "E-G",
+      "reviewStatus": "research_only",
+      "summary": "国家基本公卫规范/WHO 随访；实际预约优先"
+    }
+  ]
+}

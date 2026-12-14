@@ -1,0 +1,176 @@
+{
+  "schemaVersion": 1,
+  "contentVersion": "0.4.0-b.1",
+  "items": [
+    {
+      "id": "M01",
+      "reviewStatus": "research_only",
+      "refs": {
+        "recipes": [
+          "R01",
+          "R06",
+          "R08",
+          "R15"
+        ]
+      }
+    },
+    {
+      "id": "M02",
+      "reviewStatus": "research_only",
+      "refs": {
+        "recipes": [
+          "R02",
+          "R05",
+          "R07",
+          "R16"
+        ]
+      }
+    },
+    {
+      "id": "M03",
+      "reviewStatus": "research_only",
+      "refs": {
+        "recipes": [
+          "R03",
+          "R09",
+          "R20",
+          "R15"
+        ]
+      }
+    },
+    {
+      "id": "M04",
+      "reviewStatus": "research_only",
+      "refs": {
+        "recipes": [
+          "R04",
+          "R19",
+          "R10",
+          "R16"
+        ]
+      }
+    },
+    {
+      "id": "M05",
+      "reviewStatus": "research_only",
+      "refs": {
+        "recipes": [
+          "R18",
+          "R06",
+          "R13",
+          "R14",
+          "R15"
+        ]
+      }
+    },
+    {
+      "id": "M06",
+      "reviewStatus": "research_only",
+      "refs": {
+        "recipes": [
+          "R17",
+          "R07",
+          "R08",
+          "R16"
+        ]
+      }
+    },
+    {
+      "id": "M07",
+      "reviewStatus": "research_only",
+      "refs": {
+        "recipes": [
+          "R01",
+          "R20",
+          "R09",
+          "R15"
+        ]
+      }
+    },
+    {
+      "id": "M08",
+      "reviewStatus": "research_only",
+      "refs": {
+        "recipes": [
+          "R02",
+          "R05",
+          "R11",
+          "R14",
+          "R16"
+        ]
+      }
+    },
+    {
+      "id": "M09",
+      "reviewStatus": "research_only",
+      "refs": {
+        "recipes": [
+          "R03",
+          "R19",
+          "R07",
+          "R15"
+        ]
+      }
+    },
+    {
+      "id": "M10",
+      "reviewStatus": "research_only",
+      "refs": {
+        "recipes": [
+          "R04",
+          "R06",
+          "R10",
+          "R16"
+        ]
+      }
+    },
+    {
+      "id": "M11",
+      "reviewStatus": "research_only",
+      "refs": {
+        "recipes": [
+          "R18",
+          "R09",
+          "R20",
+          "R15"
+        ]
+      }
+    },
+    {
+      "id": "M12",
+      "reviewStatus": "research_only",
+      "refs": {
+        "recipes": [
+          "R17",
+          "R05",
+          "R08",
+          "R16"
+        ]
+      }
+    },
+    {
+      "id": "M13",
+      "reviewStatus": "research_only",
+      "refs": {
+        "recipes": [
+          "R01",
+          "R07",
+          "R19",
+          "R15"
+        ]
+      }
+    },
+    {
+      "id": "M14",
+      "reviewStatus": "research_only",
+      "refs": {
+        "recipes": [
+          "R02",
+          "R20",
+          "R06",
+          "R16"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,126 @@
+{
+  "schemaVersion": 1,
+  "contentVersion": "0.4.0-b.1",
+  "items": [
+    {
+      "id": "week:W07",
+      "reviewStatus": "research_only",
+      "start": 43,
+      "end": 49
+    },
+    {
+      "id": "week:W08",
+      "reviewStatus": "research_only",
+      "start": 50,
+      "end": 56
+    },
+    {
+      "id": "week:W09",
+      "reviewStatus": "research_only",
+      "start": 57,
+      "end": 63
+    },
+    {
+      "id": "week:W10",
+      "reviewStatus": "research_only",
+      "start": 64,
+      "end": 70
+    },
+    {
+      "id": "week:W11",
+      "reviewStatus": "research_only",
+      "start": 71,
+      "end": 77
+    },
+    {
+      "id": "week:W12",
+      "reviewStatus": "research_only",
+      "start": 78,
+      "end": 84
+    },
+    {
+      "id": "week:W13",
+      "reviewStatus": "research_only",
+      "start": 85,
+      "end": 91
+    },
+    {
+      "id": "week:W14",
+      "reviewStatus": "research_only",
+      "start": 92,
+      "end": 98
+    },
+    {
+      "id": "week:W15",
+      "reviewStatus": "research_only",
+      "start": 99,
+      "end": 105
+    },
+    {
+      "id": "week:W16",
+      "reviewStatus": "research_only",
+      "start": 106,
+      "end": 112
+    },
+    {
+      "id": "week:W17",
+      "reviewStatus": "research_only",
+      "start": 113,
+      "end": 119
+    },
+    {
+      "id": "week:W18",
+      "reviewStatus": "research_only",
+      "start": 120,
+      "end": 126
+    },
+    {
+      "id": "week:W19",
+      "reviewStatus": "research_only",
+      "start": 127,
+      "end": 133
+    },
+    {
+      "id": "week:W20",
+      "reviewStatus": "research_only",
+      "start": 134,
+      "end": 140
+    },
+    {
+      "id": "week:W21",
+      "reviewStatus": "research_only",
+      "start": 141,
+      "end": 147
+    },
+    {
+      "id": "week:W22",
+      "reviewStatus": "research_only",
+      "start": 148,
+      "end": 154
+    },
+    {
+      "id": "week:W23",
+      "reviewStatus": "research_only",
+      "start": 155,
+      "end": 161
+    },
+    {
+      "id": "week:W24",
+      "reviewStatus": "research_only",
+      "start": 162,
+      "end": 168
+    },
+    {
+      "id": "week:W25",
+      "reviewStatus": "research_only",
+      "start": 169,
+      "end": 175
+    },
+    {
+      "id": "week:W26",
+      "reviewStatus": "research_only",
+      "start": 176,
+      "end": 180
+    }
+  ]
+}

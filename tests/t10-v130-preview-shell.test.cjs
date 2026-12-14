@@ -191,8 +191,9 @@ test('V1.3.0 loads existing sync and weight scripts before its write-enabled for
     '/sync/maternal-supplements-model.js', '/sync/maternal-supplements.js',
     '/preview/v1.3.0/maternal-supplement-management.js', '/preview/v1.3.0/formal-controller.js',
   ];
-  assert.deepEqual(externalScripts(preview).map(src => new URL(src, pageUrl).pathname), files);
-  for (const file of files) {
+  const recovery = '/preview/v1.3.0/formal/t12/recovery.js';
+  assert.deepEqual(externalScripts(preview).map(src => new URL(src, pageUrl).pathname), [...files, recovery]);
+  for (const file of [...files, recovery]) {
     assert.doesNotThrow(() => new vm.Script(read(file.slice(1))));
   }
   const controller = read(files.at(-1).slice(1));

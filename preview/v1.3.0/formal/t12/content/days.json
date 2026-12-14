@@ -1,0 +1,1065 @@
+{
+  "schemaVersion": 1,
+  "contentVersion": "0.4.0-b.1",
+  "items": [
+    {
+      "id": "D01",
+      "reviewStatus": "research_only",
+      "day": 1,
+      "refs": {
+        "stages": [
+          "S01"
+        ],
+        "menus": [
+          "M01"
+        ],
+        "recipes": [
+          "R17"
+        ],
+        "activities": [
+          "X0"
+        ],
+        "evidence": [
+          "E-A",
+          "E-B"
+        ]
+      },
+      "deliveryModes": [
+        "vaginal",
+        "caesarean"
+      ]
+    },
+    {
+      "id": "D02",
+      "reviewStatus": "research_only",
+      "day": 2,
+      "refs": {
+        "stages": [
+          "S01"
+        ],
+        "menus": [
+          "M02"
+        ],
+        "recipes": [
+          "R01"
+        ],
+        "activities": [
+          "X1"
+        ],
+        "evidence": [
+          "E-A",
+          "E-B"
+        ]
+      },
+      "deliveryModes": [
+        "vaginal",
+        "caesarean"
+      ]
+    },
+    {
+      "id": "D03",
+      "reviewStatus": "research_only",
+      "day": 3,
+      "refs": {
+        "stages": [
+          "S01"
+        ],
+        "menus": [
+          "M03"
+        ],
+        "recipes": [
+          "R08"
+        ],
+        "activities": [
+          "X0"
+        ],
+        "evidence": [
+          "E-A",
+          "E-G"
+        ]
+      },
+      "deliveryModes": [
+        "vaginal",
+        "caesarean"
+      ]
+    },
+    {
+      "id": "D04",
+      "reviewStatus": "research_only",
+      "day": 4,
+      "refs": {
+        "stages": [
+          "S01"
+        ],
+        "menus": [
+          "M04"
+        ],
+        "recipes": [
+          "R02"
+        ],
+        "activities": [
+          "X4"
+        ],
+        "evidence": [
+          "E-A",
+          "E-E"
+        ]
+      },
+      "deliveryModes": [
+        "vaginal",
+        "caesarean"
+      ]
+    },
+    {
+      "id": "D05",
+      "reviewStatus": "research_only",
+      "day": 5,
+      "refs": {
+        "stages": [
+          "S01"
+        ],
+        "menus": [
+          "M05"
+        ],
+        "recipes": [
+          "R05"
+        ],
+        "activities": [
+          "X1"
+        ],
+        "evidence": [
+          "E-A",
+          "E-D",
+          "E-B"
+        ]
+      },
+      "deliveryModes": [
+        "vaginal",
+        "caesarean"
+      ]
+    },
+    {
+      "id": "D06",
+      "reviewStatus": "research_only",
+      "day": 6,
+      "refs": {
+        "stages": [
+          "S01"
+        ],
+        "menus": [
+          "M06"
+        ],
+        "recipes": [
+          "R06"
+        ],
+        "activities": [
+          "X1"
+        ],
+        "evidence": [
+          "E-F"
+        ]
+      },
+      "deliveryModes": []
+    },
+    {
+      "id": "D07",
+      "reviewStatus": "research_only",
+      "day": 7,
+      "refs": {
+        "stages": [
+          "S01"
+        ],
+        "menus": [
+          "M07"
+        ],
+        "recipes": [
+          "R20"
+        ],
+        "activities": [
+          "X1"
+        ],
+        "evidence": [
+          "E-A",
+          "E-G"
+        ]
+      },
+      "deliveryModes": [
+        "vaginal",
+        "caesarean"
+      ]
+    },
+    {
+      "id": "D08",
+      "reviewStatus": "research_only",
+      "day": 8,
+      "refs": {
+        "stages": [
+          "S02"
+        ],
+        "menus": [
+          "M08"
+        ],
+        "recipes": [
+          "R11"
+        ],
+        "activities": [
+          "X1"
+        ],
+        "evidence": [
+          "E-A",
+          "E-B"
+        ]
+      },
+      "deliveryModes": [
+        "vaginal",
+        "caesarean"
+      ]
+    },
+    {
+      "id": "D09",
+      "reviewStatus": "research_only",
+      "day": 9,
+      "refs": {
+        "stages": [
+          "S02"
+        ],
+        "menus": [
+          "M09"
+        ],
+        "recipes": [
+          "R04"
+        ],
+        "activities": [
+          "X2"
+        ],
+        "evidence": [
+          "E-A",
+          "E-C"
+        ]
+      },
+      "deliveryModes": [
+        "vaginal",
+        "caesarean"
+      ]
+    },
+    {
+      "id": "D10",
+      "reviewStatus": "research_only",
+      "day": 10,
+      "refs": {
+        "stages": [
+          "S02"
+        ],
+        "menus": [
+          "M10"
+        ],
+        "recipes": [
+          "R07"
+        ],
+        "activities": [
+          "X1"
+        ],
+        "evidence": [
+          "E-B"
+        ]
+      },
+      "deliveryModes": []
+    },
+    {
+      "id": "D11",
+      "reviewStatus": "research_only",
+      "day": 11,
+      "refs": {
+        "stages": [
+          "S02"
+        ],
+        "menus": [
+          "M11"
+        ],
+        "recipes": [
+          "R09"
+        ],
+        "activities": [
+          "X1"
+        ],
+        "evidence": [
+          "E-A",
+          "E-B"
+        ]
+      },
+      "deliveryModes": [
+        "vaginal",
+        "caesarean"
+      ]
+    },
+    {
+      "id": "D12",
+      "reviewStatus": "research_only",
+      "day": 12,
+      "refs": {
+        "stages": [
+          "S02"
+        ],
+        "menus": [
+          "M12"
+        ],
+        "recipes": [
+          "R08"
+        ],
+        "activities": [
+          "X4"
+        ],
+        "evidence": [
+          "E-E",
+          "E-C"
+        ]
+      },
+      "deliveryModes": []
+    },
+    {
+      "id": "D13",
+      "reviewStatus": "research_only",
+      "day": 13,
+      "refs": {
+        "stages": [
+          "S02"
+        ],
+        "menus": [
+          "M13"
+        ],
+        "recipes": [
+          "R02"
+        ],
+        "activities": [
+          "X2"
+        ],
+        "evidence": [
+          "E-A",
+          "E-D",
+          "E-B"
+        ]
+      },
+      "deliveryModes": [
+        "vaginal",
+        "caesarean"
+      ]
+    },
+    {
+      "id": "D14",
+      "reviewStatus": "research_only",
+      "day": 14,
+      "refs": {
+        "stages": [
+          "S02"
+        ],
+        "menus": [
+          "M14"
+        ],
+        "recipes": [
+          "R12"
+        ],
+        "activities": [
+          "X1"
+        ],
+        "evidence": [
+          "E-F"
+        ]
+      },
+      "deliveryModes": []
+    },
+    {
+      "id": "D15",
+      "reviewStatus": "research_only",
+      "day": 15,
+      "refs": {
+        "stages": [
+          "S03"
+        ],
+        "menus": [
+          "M01"
+        ],
+        "recipes": [
+          "R07"
+        ],
+        "activities": [
+          "X3"
+        ],
+        "evidence": [
+          "E-A",
+          "E-C"
+        ]
+      },
+      "deliveryModes": [
+        "vaginal",
+        "caesarean"
+      ]
+    },
+    {
+      "id": "D16",
+      "reviewStatus": "research_only",
+      "day": 16,
+      "refs": {
+        "stages": [
+          "S03"
+        ],
+        "menus": [
+          "M02"
+        ],
+        "recipes": [
+          "R20"
+        ],
+        "activities": [
+          "X2"
+        ],
+        "evidence": [
+          "E-D"
+        ]
+      },
+      "deliveryModes": []
+    },
+    {
+      "id": "D17",
+      "reviewStatus": "research_only",
+      "day": 17,
+      "refs": {
+        "stages": [
+          "S03"
+        ],
+        "menus": [
+          "M03"
+        ],
+        "recipes": [
+          "R19"
+        ],
+        "activities": [
+          "X4"
+        ],
+        "evidence": [
+          "E-C",
+          "E-F"
+        ]
+      },
+      "deliveryModes": []
+    },
+    {
+      "id": "D18",
+      "reviewStatus": "research_only",
+      "day": 18,
+      "refs": {
+        "stages": [
+          "S03"
+        ],
+        "menus": [
+          "M04"
+        ],
+        "recipes": [
+          "R10"
+        ],
+        "activities": [
+          "X1"
+        ],
+        "evidence": [
+          "E-B",
+          "E-D"
+        ]
+      },
+      "deliveryModes": []
+    },
+    {
+      "id": "D19",
+      "reviewStatus": "research_only",
+      "day": 19,
+      "refs": {
+        "stages": [
+          "S03"
+        ],
+        "menus": [
+          "M05"
+        ],
+        "recipes": [
+          "R05"
+        ],
+        "activities": [
+          "X1"
+        ],
+        "evidence": [
+          "E-F"
+        ]
+      },
+      "deliveryModes": []
+    },
+    {
+      "id": "D20",
+      "reviewStatus": "research_only",
+      "day": 20,
+      "refs": {
+        "stages": [
+          "S03"
+        ],
+        "menus": [
+          "M06"
+        ],
+        "recipes": [
+          "R03"
+        ],
+        "activities": [
+          "X1"
+        ],
+        "evidence": [
+          "E-A",
+          "E-B"
+        ]
+      },
+      "deliveryModes": [
+        "vaginal",
+        "caesarean"
+      ]
+    },
+    {
+      "id": "D21",
+      "reviewStatus": "research_only",
+      "day": 21,
+      "refs": {
+        "stages": [
+          "S03"
+        ],
+        "menus": [
+          "M07"
+        ],
+        "recipes": [
+          "R06"
+        ],
+        "activities": [
+          "X2"
+        ],
+        "evidence": [
+          "E-A",
+          "E-F",
+          "E-G"
+        ]
+      },
+      "deliveryModes": []
+    },
+    {
+      "id": "D22",
+      "reviewStatus": "research_only",
+      "day": 22,
+      "refs": {
+        "stages": [
+          "S04"
+        ],
+        "menus": [
+          "M08"
+        ],
+        "recipes": [
+          "R17"
+        ],
+        "activities": [
+          "X2"
+        ],
+        "evidence": [
+          "E-C"
+        ]
+      },
+      "deliveryModes": []
+    },
+    {
+      "id": "D23",
+      "reviewStatus": "research_only",
+      "day": 23,
+      "refs": {
+        "stages": [
+          "S04"
+        ],
+        "menus": [
+          "M09"
+        ],
+        "recipes": [
+          "R08"
+        ],
+        "activities": [
+          "X4"
+        ],
+        "evidence": [
+          "E-E",
+          "E-B"
+        ]
+      },
+      "deliveryModes": []
+    },
+    {
+      "id": "D24",
+      "reviewStatus": "research_only",
+      "day": 24,
+      "refs": {
+        "stages": [
+          "S04"
+        ],
+        "menus": [
+          "M10"
+        ],
+        "recipes": [
+          "R14"
+        ],
+        "activities": [
+          "X3"
+        ],
+        "evidence": [
+          "E-A",
+          "E-C"
+        ]
+      },
+      "deliveryModes": [
+        "vaginal",
+        "caesarean"
+      ]
+    },
+    {
+      "id": "D25",
+      "reviewStatus": "research_only",
+      "day": 25,
+      "refs": {
+        "stages": [
+          "S04"
+        ],
+        "menus": [
+          "M11"
+        ],
+        "recipes": [
+          "R04"
+        ],
+        "activities": [
+          "X4"
+        ],
+        "evidence": [
+          "E-C",
+          "E-E"
+        ]
+      },
+      "deliveryModes": []
+    },
+    {
+      "id": "D26",
+      "reviewStatus": "research_only",
+      "day": 26,
+      "refs": {
+        "stages": [
+          "S04"
+        ],
+        "menus": [
+          "M12"
+        ],
+        "recipes": [
+          "R15"
+        ],
+        "activities": [
+          "X1"
+        ],
+        "evidence": [
+          "E-F"
+        ]
+      },
+      "deliveryModes": []
+    },
+    {
+      "id": "D27",
+      "reviewStatus": "research_only",
+      "day": 27,
+      "refs": {
+        "stages": [
+          "S04"
+        ],
+        "menus": [
+          "M13"
+        ],
+        "recipes": [
+          "R20"
+        ],
+        "activities": [
+          "X1"
+        ],
+        "evidence": [
+          "E-D"
+        ]
+      },
+      "deliveryModes": []
+    },
+    {
+      "id": "D28",
+      "reviewStatus": "research_only",
+      "day": 28,
+      "refs": {
+        "stages": [
+          "S04"
+        ],
+        "menus": [
+          "M14"
+        ],
+        "recipes": [
+          "R11"
+        ],
+        "activities": [
+          "X6"
+        ],
+        "evidence": [
+          "E-A",
+          "E-G"
+        ]
+      },
+      "deliveryModes": [
+        "vaginal",
+        "caesarean"
+      ]
+    },
+    {
+      "id": "D29",
+      "reviewStatus": "research_only",
+      "day": 29,
+      "refs": {
+        "stages": [
+          "S05"
+        ],
+        "menus": [
+          "M01"
+        ],
+        "recipes": [
+          "R10"
+        ],
+        "activities": [
+          "X2"
+        ],
+        "evidence": [
+          "E-C",
+          "E-B"
+        ]
+      },
+      "deliveryModes": [
+        "vaginal",
+        "caesarean"
+      ]
+    },
+    {
+      "id": "D30",
+      "reviewStatus": "research_only",
+      "day": 30,
+      "refs": {
+        "stages": [
+          "S05"
+        ],
+        "menus": [
+          "M02"
+        ],
+        "recipes": [
+          "R05"
+        ],
+        "activities": [
+          "X5"
+        ],
+        "evidence": [
+          "E-A",
+          "E-C"
+        ]
+      },
+      "deliveryModes": [
+        "vaginal",
+        "caesarean"
+      ]
+    },
+    {
+      "id": "D31",
+      "reviewStatus": "research_only",
+      "day": 31,
+      "refs": {
+        "stages": [
+          "S05"
+        ],
+        "menus": [
+          "M03"
+        ],
+        "recipes": [
+          "R16"
+        ],
+        "activities": [
+          "X2"
+        ],
+        "evidence": [
+          "E-D"
+        ]
+      },
+      "deliveryModes": []
+    },
+    {
+      "id": "D32",
+      "reviewStatus": "research_only",
+      "day": 32,
+      "refs": {
+        "stages": [
+          "S05"
+        ],
+        "menus": [
+          "M04"
+        ],
+        "recipes": [
+          "R13"
+        ],
+        "activities": [
+          "X1"
+        ],
+        "evidence": [
+          "E-G"
+        ]
+      },
+      "deliveryModes": []
+    },
+    {
+      "id": "D33",
+      "reviewStatus": "research_only",
+      "day": 33,
+      "refs": {
+        "stages": [
+          "S05"
+        ],
+        "menus": [
+          "M05"
+        ],
+        "recipes": [
+          "R09"
+        ],
+        "activities": [
+          "X4"
+        ],
+        "evidence": [
+          "E-D",
+          "E-E",
+          "E-F"
+        ]
+      },
+      "deliveryModes": []
+    },
+    {
+      "id": "D34",
+      "reviewStatus": "research_only",
+      "day": 34,
+      "refs": {
+        "stages": [
+          "S05"
+        ],
+        "menus": [
+          "M06"
+        ],
+        "recipes": [
+          "R18"
+        ],
+        "activities": [
+          "X3"
+        ],
+        "evidence": [
+          "E-A",
+          "E-C"
+        ]
+      },
+      "deliveryModes": []
+    },
+    {
+      "id": "D35",
+      "reviewStatus": "research_only",
+      "day": 35,
+      "refs": {
+        "stages": [
+          "S05"
+        ],
+        "menus": [
+          "M07"
+        ],
+        "recipes": [
+          "R12"
+        ],
+        "activities": [
+          "X2"
+        ],
+        "evidence": [
+          "E-F",
+          "E-G"
+        ]
+      },
+      "deliveryModes": []
+    },
+    {
+      "id": "D36",
+      "reviewStatus": "research_only",
+      "day": 36,
+      "refs": {
+        "stages": [
+          "S06"
+        ],
+        "menus": [
+          "M08"
+        ],
+        "recipes": [
+          "R19"
+        ],
+        "activities": [
+          "X1"
+        ],
+        "evidence": [
+          "E-F"
+        ]
+      },
+      "deliveryModes": []
+    },
+    {
+      "id": "D37",
+      "reviewStatus": "research_only",
+      "day": 37,
+      "refs": {
+        "stages": [
+          "S06"
+        ],
+        "menus": [
+          "M09"
+        ],
+        "recipes": [
+          "R03"
+        ],
+        "activities": [
+          "X2"
+        ],
+        "evidence": [
+          "E-B",
+          "E-C"
+        ]
+      },
+      "deliveryModes": []
+    },
+    {
+      "id": "D38",
+      "reviewStatus": "research_only",
+      "day": 38,
+      "refs": {
+        "stages": [
+          "S06"
+        ],
+        "menus": [
+          "M10"
+        ],
+        "recipes": [
+          "R09"
+        ],
+        "activities": [
+          "X2"
+        ],
+        "evidence": [
+          "E-D"
+        ]
+      },
+      "deliveryModes": []
+    },
+    {
+      "id": "D39",
+      "reviewStatus": "research_only",
+      "day": 39,
+      "refs": {
+        "stages": [
+          "S06"
+        ],
+        "menus": [
+          "M11"
+        ],
+        "recipes": [
+          "R06"
+        ],
+        "activities": [
+          "X6"
+        ],
+        "evidence": [
+          "E-A",
+          "E-G"
+        ]
+      },
+      "deliveryModes": [
+        "vaginal",
+        "caesarean"
+      ]
+    },
+    {
+      "id": "D40",
+      "reviewStatus": "research_only",
+      "day": 40,
+      "refs": {
+        "stages": [
+          "S06"
+        ],
+        "menus": [
+          "M12"
+        ],
+        "recipes": [
+          "R07"
+        ],
+        "activities": [
+          "X6"
+        ],
+        "evidence": [
+          "E-A",
+          "E-C",
+          "E-G"
+        ]
+      },
+      "deliveryModes": [
+        "vaginal",
+        "caesarean"
+      ]
+    },
+    {
+      "id": "D41",
+      "reviewStatus": "research_only",
+      "day": 41,
+      "refs": {
+        "stages": [
+          "S06"
+        ],
+        "menus": [
+          "M13"
+        ],
+        "recipes": [
+          "R20"
+        ],
+        "activities": [
+          "X1"
+        ],
+        "evidence": [
+          "E-F",
+          "E-G"
+        ]
+      },
+      "deliveryModes": []
+    },
+    {
+      "id": "D42",
+      "reviewStatus": "research_only",
+      "day": 42,
+      "refs": {
+        "stages": [
+          "S06"
+        ],
+        "menus": [
+          "M14"
+        ],
+        "recipes": [
+          "R05"
+        ],
+        "activities": [
+          "X6"
+        ],
+        "evidence": [
+          "E-A",
+          "E-C",
+          "E-G"
+        ]
+      },
+      "deliveryModes": [
+        "vaginal",
+        "caesarean"
+      ]
+    }
+  ]
+}
