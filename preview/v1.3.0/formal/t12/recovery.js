@@ -214,7 +214,9 @@
   }
 
   async function loadVersionedContent(host, scriptUrl, previous = null) {
-    const base = new URL('./content/',scriptUrl), statePrefix=new URL('./local-state-',base).href;
+    const base = new URL('./content/',scriptUrl), statePrefix=new URL('./local-snapshot-',base).href;
+    const legacyPrefix = new URL('./local-state-',base).href;
+    const cacheKey = (sequence,complete) => statePrefix+(complete?'complete-':'channel-')+sequence+'.json';
     const digest = async raw => {
       const bytes=await host.crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw));
       return Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,'0')).join('');
@@ -243,7 +245,7 @@
     const store = async ({descriptor,raw}) => {
       if (!cache) return;
       try {
-        await cache.put(statePrefix+descriptor.sequence+'.json',new Response(JSON.stringify({descriptor,raw})));
+        await cache.put(cacheKey(descriptor.sequence,Boolean(raw)),new Response(JSON.stringify({descriptor,raw})));
       } catch (_) {storageFailed=true;}
     };
     if (previous) for (const value of previous.states) remember(value.descriptor,value.raw);
@@ -251,11 +253,14 @@
       cache = await host.caches?.open('xiaobao-t12-content-v1');
       if (!cache) storageFailed=true;
       for (const request of (cache ? await cache.keys() : [])) {
-        if (!request.url.startsWith(statePrefix) || !/^\d+\.json$/.test(request.url.slice(statePrefix.length))) continue;
+        const legacy = request.url.startsWith(legacyPrefix) && /^\d+\.json$/.test(request.url.slice(legacyPrefix.length));
+        const current = request.url.startsWith(statePrefix) && /^(?:channel|complete)-\d+\.json$/.test(request.url.slice(statePrefix.length));
+        if (!legacy && !current) continue;
         try {
           const result=await cache.match(request);
           const {descriptor,raw}=await result.json();
-          if (request.url===statePrefix+descriptor.sequence+'.json') remember(descriptor,raw);
+          if (request.url===cacheKey(descriptor.sequence,Boolean(raw)) ||
+              (legacy && request.url===legacyPrefix+descriptor.sequence+'.json')) remember(descriptor,raw);
         } catch (_) { /* another complete snapshot may still be usable */ }
       }
     } catch (_) {storageFailed=true;}
@@ -309,7 +314,7 @@
         if (revoked.has(value.descriptor.sha256)) continue;
         try {
           const pack=await verify(value);
-          if (pack) return {pack,sequence:value.descriptor.sequence,updateFailed,storageFailed,states:[...states.values()]};
+          if (pack) return {pack,sequence:value.descriptor.sequence,sha256:value.descriptor.sha256,updateFailed,storageFailed,states:[...states.values()]};
         } catch (_) { /* do not mix a damaged package with another version */ }
       }
       if (seedNeeded || attempt===1) break;
@@ -754,12 +759,12 @@
       if (!pack) render();
       if (useUpdates) retry.disabled=true;
       try {
-        const prior=pack?.manifest.contentVersion;
+        const prior=versionState?.sha256;
         if (useUpdates) {
           versionState=await pending;
           pack=versionState.pack;
           checkedAt=Date.now();
-          if (!pack || prior !== pack.manifest.contentVersion) {
+          if (!pack || prior !== versionState.sha256) {
             resetActivity();
             resetFood();
             clearReadingLinks();

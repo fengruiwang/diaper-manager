@@ -1,0 +1,51 @@
+name: XiaoBao T12 review candidate (NO DEPLOY)
+on:
+  push:
+    branches: ['feature/v1.3.0']
+    paths:
+      - 'preview/v1.3.0/formal/**'
+      - 'scripts/build-pages-v130-final.cjs'
+      - 'scripts/build-t12-content.cjs'
+      - 'scripts/test-pages-t12-browser.cjs'
+      - 'tests/t12-*.test.cjs'
+      - '.github/workflows/pages-t12-review.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  candidate:
+    if: github.ref == 'refs/heads/feature/v1.3.0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify content, legacy package and reproducible candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --test tests/t12-*.test.cjs
+          first="$RUNNER_TEMP/t12-first"
+          candidate="$RUNNER_TEMP/t12-candidate"
+          node scripts/build-pages-v130-final.cjs --t12-candidate --source "$GITHUB_SHA" --output "$first"
+          node scripts/build-pages-v130-final.cjs --t12-candidate --source "$GITHUB_SHA" --output "$candidate"
+          node scripts/build-pages-v130-final.cjs --t12-candidate --source "$GITHUB_SHA" --output "$candidate" --check
+          diff -qr "$first" "$candidate"
+          git diff --exit-code -- release-candidate
+          (cd "$candidate" && find . -type f -print0 | sort -z | xargs -0 sha256sum) >"$RUNNER_TEMP/T12-SHA256SUMS"
+          cat "$RUNNER_TEMP/T12-SHA256SUMS"
+      - name: Chromium acceptance on localhost only
+        run: node scripts/test-pages-t12-browser.cjs "$RUNNER_TEMP/t12-candidate"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: XiaoBao-T12-REVIEW-NO-DEPLOY
+          path: |
+            ${{ runner.temp }}/t12-candidate/
+            ${{ runner.temp }}/T12-SHA256SUMS
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 90

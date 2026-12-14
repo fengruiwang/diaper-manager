@@ -52,7 +52,7 @@ test('online version replaces the complete bundle; offline reopen uses the same 
   assert.deepEqual([...next.pack.catalog.weeks.values()].map(w=>w.start),[43,50,57,64,71,78,85,92,99,106,113,120,127,134,141,148,155,162,169,176]);
   h.off();
   assert.equal((await h.read()).sequence,2);
-  assert.equal(h.entries.size,2);
+  assert.equal(h.entries.size,3);
 });
 test('truncation, missing payload and incompatible metadata keep the last complete version',async()=>{
   const s=build(1),u=build(2,'0.4.0-d.2'),h=harness(s);
@@ -97,4 +97,18 @@ test('same release number cannot replace an already verified snapshot',async()=>
   h.release(build(1,'0.4.0-d.3'));
   const r=await h.read();
   assert.equal(r.sequence,1);assert.equal(r.pack.manifest.contentVersion,'0.4.0-d.1');assert.ok(r.updateFailed);
+});
+
+test('a metadata-only write cannot erase a complete snapshot even when visited afterwards',async()=>{
+  const s=build(1),u=build(2,'0.4.0-d.2'),h=harness(s);
+  h.release(u);await h.read();
+  const key=prefix+'local-snapshot-channel-2.json', stored=h.entries.get(key);
+  h.entries.delete(key);h.entries.set(key,stored);
+  h.off();assert.equal((await h.read()).sequence,2);
+});
+
+test('previous candidate cache shape remains readable offline after app upgrade',async()=>{
+  const s=build(1),h=harness();
+  h.entries.set(prefix+'local-state-1.json',new Response(JSON.stringify(s)));
+  h.off();assert.equal((await h.read()).pack.manifest.contentVersion,'0.4.0-d.1');
 });

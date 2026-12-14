@@ -1,0 +1,232 @@
+'use strict';
+// Actual Chromium, localhost only, synthetic values and an isolated browser profile.
+const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),http=require('node:http');
+const {execFileSync,spawn}=require('node:child_process');
+const {compile}=require('./build-t12-content.cjs');
+const root=path.resolve(__dirname,'..'),tmp=fs.mkdtempSync(path.join(os.tmpdir(),'xb-t12-browser-'));
+const src=path.join(root,'preview/v1.3.0/formal/t12/content'), r3=path.join(tmp,'r3'), prefix='/diaper-manager/';
+const out=process.argv[2];
+assert.ok(out&&path.isAbsolute(out),'Pass the absolute path of a built T12 candidate');
+const gitR3='e072a18e91ff438256ec14bb842636692369a6b5';
+execFileSync(process.execPath,[path.join(root,'scripts/build-pages-v130-final.cjs'),'--r3','--source',gitR3,'--output',r3]);
+const shipped=JSON.parse(fs.readFileSync(path.join(out,'t12/content/bundled.json'),'utf8'));
+let phase=r3, current=shipped.descriptor, offlineServer=false;
+const packages=new Map([[shipped.descriptor.sha256,shipped.raw]]);
+const requests=[];
+const pending=new Map();let browser,server,seq=0,buf='';
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function command(method,params={},sessionId) {
+  const id=++seq;
+  return new Promise((ok,fail)=>{
+    const timer=setTimeout(()=>{pending.delete(id);fail(Error('Chrome timeout: '+method));},20000);
+    pending.set(id,v=>{clearTimeout(timer);v.error?fail(Error(JSON.stringify(v.error))):ok(v.result);});
+    browser.stdio[3].write(JSON.stringify({id,method,params,...(sessionId?{sessionId}:{})})+'\0');
+  });
+}
+const releases=(sequence,version,revoked=[],withMedia=false)=>compile(name=>{
+  const obj=JSON.parse(fs.readFileSync(path.join(src,name),'utf8'));obj.contentVersion=version;
+  if (withMedia&&name==='media.json') {
+    const body={url:'https://media.example.test/never-fetched',source:'自动测试',applicability:'测试示例',notes:'不请求外站',reviewStatus:'approved',
+      releaseStatus:'released',linkStatus:'valid',checkedOn:'2025-01-01',validUntil:'2099-01-01'};
+    obj.items.push({...body,id:'V-X0-browser',kind:'activity_video',title:'合格的活动测试视频',refs:{activities:['X0']}},
+      {...body,id:'V-X1-browser',kind:'activity_video',title:'待审的活动测试视频',reviewStatus:'research_only',refs:{activities:['X1']}},
+      {...body,id:'V-R01-browser',kind:'recipe_video',title:'已经过期的菜谱测试视频',validUntil:'2025-01-02',refs:{recipes:['R01']}});
+  }
+  return JSON.stringify(obj);
+},sequence,revoked);
+
+async function main() {
+  server=http.createServer((req,res)=>{
+    const url=new URL(req.url,'http://localhost');
+    if(!url.pathname.startsWith(prefix))return res.writeHead(404).end();
+    requests.push(url.pathname);
+    if(offlineServer)return res.writeHead(503).end();
+    const name=url.pathname.slice(prefix.length)||'index.html';
+    if(name==='harness.html')return res.setHeader('content-type','text/html; charset=utf-8').end('<!doctype html><html><head></head><body></body></html>');
+    if(name==='t12/content/channel.json')return res.setHeader('content-type','application/json').end(JSON.stringify(current));
+    const match=/^t12\/content\/packages\/([a-f0-9]{64})\.json$/.exec(name);
+    if(match)return packages.has(match[1])?res.setHeader('content-type','application/json').end(packages.get(match[1])):res.writeHead(404).end();
+    if(!/^(?:[\w.-]+|icons\/[\w.-]+|t12\/recovery\.js|t12\/content\/bundled\.json)$/.test(name))return res.writeHead(404).end();
+    const file=path.join(phase,name);
+    if(!fs.existsSync(file))return res.writeHead(404).end();
+    const mime={'.js':'text/javascript','.html':'text/html; charset=utf-8','.json':'application/json','.png':'image/png','.svg':'image/svg+xml','.webmanifest':'application/manifest+json'};
+    res.setHeader('content-type',mime[path.extname(file)]||'application/octet-stream');res.end(fs.readFileSync(file));
+  });
+  await new Promise(r=>server.listen(0,'127.0.0.1',r));
+  const bin=process.env.CHROME_BIN||['google-chrome','chromium','chromium-browser'].find(x=>{try{execFileSync('which',[x]);return true;}catch(_){return false;}});
+  assert.ok(bin,'Chromium required');
+  browser=spawn(bin,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-background-networking','--no-first-run','--no-default-browser-check','--remote-debugging-pipe','--user-data-dir='+path.join(tmp,'profile'),'about:blank'],{stdio:['ignore','ignore','ignore','pipe','pipe']});
+  browser.stdio[3].on('error',()=>{});browser.stdio[4].on('error',()=>{});
+  browser.stdio[4].setEncoding('utf8');browser.stdio[4].on('data',s=>{
+    buf+=s;let i;
+    while((i=buf.indexOf('\0'))>=0){const raw=buf.slice(0,i);buf=buf.slice(i+1);if(!raw)continue;
+      const v=JSON.parse(raw),cb=pending.get(v.id);if(cb){pending.delete(v.id);cb(v);}}
+  });
+  const {targetId}=await command('Target.createTarget',{url:'about:blank'});
+  const {sessionId}=await command('Target.attachToTarget',{targetId,flatten:true});
+  const run=(method,params)=>command(method,params,sessionId);
+  const evaluate=async expression=>{
+    const r=await run('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});
+    if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);
+    return r.result.value;
+  };
+  const call=(fn,...args)=>evaluate('('+fn+')('+args.map(x=>JSON.stringify(x)).join(',')+')');
+  const wait=async (expr,label)=>{for(let i=0;i<180;i++){try{if(await evaluate(expr))return;}catch(_){}await sleep(50);}throw Error('Browser wait timed out: '+label);};
+  const base='http://127.0.0.1:'+server.address().port+prefix;
+  const navigate=async file=>{
+    const url=base+file;
+    await run('Page.navigate',{url});
+    await wait('location.href==='+JSON.stringify(url)+' && document.readyState==="complete"',file);
+  };
+  await run('Emulation.setDeviceMetricsOverride',{width:320,height:740,deviceScaleFactor:2,mobile:true});
+  await navigate('harness.html');
+  await call(async()=>{
+    window.loadScript=src=>new Promise((ok,fail)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=fail;document.head.append(s);});
+    await loadScript('./outbox-contract.js');await loadScript('./idb-outbox.js');
+    window.scope={familyId:'f1310000-0000-4000-8000-000000000001',actorUid:'a'};
+    window.id='a1310000-0000-4000-8000-000000000001';
+    window.store=XBDurableOutbox.create({indexedDB,contract:XBOutboxContract,dbName:'xiaobao-maternal-health-v130'});
+    await store.enqueue(XBOutboxContract.createOperation({id,type:'maternal-health.upsert',...scope,expectedRevision:0,
+      payload:{nextBody:{schemaVersion:1,items:[]}},createdAt:'2026-12-02T01:00:00Z'}));
+    localStorage.setItem('xb-review-test-sentinel','retained');
+    window.reg=await navigator.serviceWorker.register('./sw.js');
+    await navigator.serviceWorker.ready;
+  });
+  await wait('Boolean(navigator.serviceWorker.controller)','R3 controller');
+  phase=out;
+  await evaluate('reg.update().then(()=>true)');
+  await wait('Boolean(reg.waiting)','candidate waits for acceptance');
+  assert.ok((await evaluate('caches.keys()')).includes('xiaobao-shell-v1.3.0-r3'));
+  await call(async()=>{
+    const activated=new Promise(ok=>navigator.serviceWorker.addEventListener('controllerchange',ok,{once:true}));
+    reg.waiting.postMessage({type:'SKIP_WAITING'});
+    await activated;
+    const row=await store.get(scope,id);
+    if(row.status!=='pending'||localStorage.getItem('xb-review-test-sentinel')!=='retained')throw Error('R3 app data changed');
+    const keys=await caches.keys();
+    if(!keys.includes('xiaobao-shell-v1.3.0-r3')||!keys.some(k=>k.startsWith('xiaobao-t12-candidate-shell-')))throw Error('R3 cache isolated');
+  });
+  console.log('T12_E_BROWSER PASS candidate waits; R3 cache, localStorage and pending outbox preserved');
+
+  await navigate('index.html');
+  await wait('!document.getElementById("t12Entry").hidden','integrated T12 entry mounted');
+  await call(()=>{
+    const q=id=>document.getElementById(id);
+    q('t12Open').click();
+    if(q('t12Guide').open)throw Error('unverified T12 opened in the main app');
+    // Synthetic verified-family flag only inside this localhost test browser.
+    document.body.dataset.formalFamilyReady='true';
+    q('tabMaternalHealth').click();
+    for(const id of ['maternalBowelTab','maternalSupplementTab','maternalWeightTab']){
+      const control=q(id);control.click();
+      if(control.getAttribute('aria-selected')!=='true'||q(control.getAttribute('aria-controls')).hidden)
+        throw Error('existing maternal tab not selectable: '+id);
+    }
+    q('maternalBowelTab').click();
+    q('t12Open').click();
+    if(!q('t12Guide').open)throw Error('T12 must open from the existing maternal page');
+    q('t12Close').click();
+    if(q('t12Guide').open||q('maternalBowelTab').getAttribute('aria-selected')!=='true')
+      throw Error('return changed the active maternal tab');
+    q('t12Open').click();
+    document.querySelector('[data-tab=overview]').click();
+  });
+  await wait('!document.getElementById("t12Guide").open','leaving maternal page closes T12');
+  console.log('T12_E_BROWSER PASS integrated candidate entry and existing weight, bowel and supplement tabs');
+
+  await navigate('t12-review.html');
+  await wait('!document.getElementById("t12Entry").hidden','T12 review script mounted');
+  const open=async()=>{
+    await evaluate('document.getElementById("t12Open").click()');
+    await wait('document.getElementById("t12Version").textContent.includes("待审核")','research bundle loaded');
+  };
+  await open();
+  await call(()=>{
+    window.$=id=>document.getElementById(id);
+    window.nav=key=>document.querySelector('[data-t12-view="'+key+'"]').click();
+    window.body=()=> $('t12Body').textContent;
+    window.change=(id,value)=>{const e=$(id);e.value=value;e.dispatchEvent(new Event('change'));};
+    window.tap=label=>{const b=[...$('t12Body').querySelectorAll('button')].find(b=>b.textContent===label);if(!b)throw Error('missing '+label);b.click();};
+    window.check=(condition,label)=>{if(!condition)throw Error(label);};
+    nav('days');change('t12BrowseDay','1');
+    check(!body().includes('每日重点 ·'),'no draft advice by default');
+    $('t12Research').click();
+    change('t12Delivery','vaginal');check(body().includes('顺产补充'),'vaginal');
+    change('t12Delivery','caesarean');check(body().includes('剖宫产补充'),'caesarean');
+    change('t12Delivery','');check(body().includes('共通内容'),'not specified');
+    tap('查看当天配餐与菜谱');check(body().includes('可选加餐'),'day menu');
+    tap('浏览全部菜谱');tap('鸡蛋青菜粥');check(body().includes('食材和参考用量')&&!body().includes('做菜视频'),'real recipe, no unapproved video');
+    tap('返回全部菜谱');tap('返回配餐示例');tap('返回每日重点');check($('t12BrowseDay').value==='1','meal return');
+    tap('查看关联活动资料');check(body().includes('院内休息与活动')&&!body().includes('活动示范视频'),'activity, no invented media');
+    tap('返回当前阅读');
+    change('t12BrowseDay','42');check(body().includes('每日重点'),'42');
+    change('t12BrowseDay','43');check(body().includes('复查后的安排'),'43');
+    tap('查看相关通用照护');check(body().includes('恶露、如厕与复查'),'related care');
+    tap('返回续期重点');check($('t12BrowseDay').value==='43','continuation return');
+    change('t12BrowseDay','180');check(body().includes('进入长期健康管理'),'180');
+    const shanghaiDay=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+    const val=k=>shanghaiDay.find(x=>x.type===k).value;
+    const start=new Date(Date.parse(val('year')+'-'+val('month')+'-'+val('day')+'T00:00:00Z')-180*86400000).toISOString().slice(0,10);
+    change('t12Date',start);check(body().includes('不会从第 1 天重新计算'),'181');
+    nav('warnings');check(body().includes('紧急情况'),'warning');
+    check($('t12Nav').querySelector('.t12-urgent')===null&&$('t12Body').querySelector('.t12-urgent'),'warning color only inside');
+    const modal=$('t12Guide');modal.scrollTop=400;
+    check(innerWidth===320&&modal.scrollWidth<=modal.clientWidth+1&&modal.scrollTop>0,'320px with vertical scroll, no horizontal overflow');
+    const warning=$('t12Nav').querySelector('[data-t12-view="warnings"]').getBoundingClientRect();
+    const bbox=modal.getBoundingClientRect();
+    check(warning.top>=bbox.top&&warning.bottom<=bbox.bottom&&warning.height>=44,'sticky neutral warning is visible and touchable');
+  });
+  await run('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+  await wait('!document.getElementById("t12Guide").open','keyboard escape');
+  await wait('document.activeElement.id==="t12Open"','restore focus');
+  console.log('T12_E_BROWSER PASS 320 CSS px; all content/navigation, 42/43/180/181, sticky guide, Escape and focus');
+
+  await open();
+  const update=releases(2,'0.4.0-d.2',[],true);current=update.descriptor;
+  packages.set(current.sha256,update.raw);
+  const refresh=()=>evaluate('document.getElementById("t12Retry").click()');
+  const checked=()=>wait('!document.getElementById("t12Retry").disabled','content refresh finished');
+  await refresh();await checked();
+  assert.match(await evaluate('$("t12Version").textContent'),/0\.4\.0-d\.2/);
+  await call(()=>{
+    $('t12Research').click();nav('days');change('t12BrowseDay','1');tap('查看关联活动资料');
+    check($('t12Body').querySelector('a[href="https://media.example.test/never-fetched"]').textContent==='合格的活动测试视频','valid media link');
+    tap('返回活动目录');tap('放松呼吸与换姿');
+    check(!body().includes('待审的活动测试视频'),'pending hidden');
+    nav('food');tap('浏览全部菜谱');tap('鸡蛋青菜粥');
+    check(!body().includes('已经过期的菜谱测试视频'),'expired hidden');
+  });
+  const bad=releases(3,'0.4.0-d.3');current=bad.descriptor;packages.set(current.sha256,bad.raw.slice(0,-2));
+  await refresh();await checked();
+  assert.match(await evaluate('$("t12Version").textContent'),/0\.4\.0-d\.2.*暂用已核验的本地内容/);
+  await run('Network.enable');
+  const net=offline=>run('Network.emulateNetworkConditions',{offline,latency:0,downloadThroughput:-1,uploadThroughput:-1});
+  const count=requests.length;
+  offlineServer=true;await net(true);await navigate('t12-review.html');await open();
+  assert.match(await evaluate('document.getElementById("t12Version").textContent'),/0\.4\.0-d\.2.*暂用已核验的本地内容/);
+  assert.equal(requests.length,count);
+  offlineServer=false;await net(false);
+  // The receiver accepts re-pointing to earlier approved bytes only with a new sequence.
+  current={...shipped.descriptor,sequence:4};await checked();await refresh();await checked();
+  assert.ok((await evaluate('document.getElementById("t12Version").textContent')).includes(shipped.descriptor.contentVersion));
+  const withdrawn=releases(5,'0.4.0-d.5',[shipped.descriptor.sha256,update.descriptor.sha256]);
+  current=withdrawn.descriptor;
+  await refresh();await checked();
+  assert.match(await evaluate('document.getElementById("t12Body").textContent'),/暂时没能加载/);
+  offlineServer=true;await net(true);await navigate('t12-review.html');
+  await wait('!document.getElementById("t12Entry").hidden','offline review shell');
+  await evaluate('document.getElementById("t12Open").click()');await checked();
+  assert.match(await evaluate('document.getElementById("t12Body").textContent'),/暂时没能加载/);
+  offlineServer=false;await net(false);
+  console.log('T12_E_BROWSER PASS media admission; independent update, corrupt package, real offline reload, rollback and revocation');
+}
+
+main().catch(err=>{console.error(err);process.exitCode=1;}).finally(async()=>{
+  if(browser&&browser.exitCode===null&&browser.signalCode===null){
+    browser.stdio[3].on('error',()=>{});browser.stdio[3].write(JSON.stringify({id:++seq,method:'Browser.close'})+'\0');
+    await Promise.race([new Promise(r=>browser.once('exit',r)),sleep(3000)]);
+    if(browser.exitCode===null&&browser.signalCode===null)browser.kill();
+  }
+  if(server)await new Promise(r=>server.close(r));
+  try{fs.rmSync(tmp,{recursive:true,force:true,maxRetries:3,retryDelay:200});}catch(error){console.warn('Temporary browser profile:',error.code);}
+});
