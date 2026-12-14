@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "contentVersion": "0.4.0-c.3",
+  "contentVersion": "0.4.0-c.4",
   "items": [
     {
       "id": "E-A",
@@ -151,6 +151,28 @@
         {
           "title": "NHS 剖宫产恢复",
           "url": "https://www.nhs.uk/tests-and-treatments/caesarean-section/recovery/"
+        }
+      ]
+    },
+    {
+      "id": "E-I",
+      "reviewStatus": "research_only",
+      "summary": "美国连续产后随访体系，仅作对照，不定义中国复诊期限。",
+      "sources": [
+        {
+          "title": "ACOG 第 736 号委员会意见：持续产后照护，2018",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/29683911/"
+        }
+      ]
+    },
+    {
+      "id": "E-J",
+      "reviewStatus": "research_only",
+      "summary": "有实际复工和泵乳需求时可参考准备议题，不套用美国法规或定量处方。",
+      "sources": [
+        {
+          "title": "CDC：重返工作与哺乳",
+          "url": "https://www.cdc.gov/infant-toddler-nutrition/breastfeeding/returning-to-your-workplace.html"
         }
       ]
     }

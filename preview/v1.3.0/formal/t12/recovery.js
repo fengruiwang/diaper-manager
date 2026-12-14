@@ -146,6 +146,9 @@
       requireValue(nonempty(item.summary) && validSources(item.sources), '依据缺失或链接无效：' + item.id);
     }
 
+    const weekContext=documents.weeks.researchContext;
+    requireValue(validObject(weekContext) && nonempty(weekContext.applicability) && nonempty(weekContext.feeding) &&
+      validObject(weekContext.deliveryNotes) && MODES.every(mode=>nonempty(weekContext.deliveryNotes[mode])), '缺少续期公共说明');
     let next = 43;
     const weeks = [...catalog.weeks.values()].sort((a, b) => a.start - b.start);
     requireValue(weeks.length === 20, '续期覆盖不完整');
@@ -153,6 +156,10 @@
       const end = Math.min(next + 6, 180);
       requireValue(week.id === 'week:W' + String(index + 7).padStart(2, '0') &&
         week.start === next && week.end === end, '续期区间无效：' + week.id);
+      const copy = week.researchPreview;
+      requireValue(validObject(copy) && [copy.title,copy.focus,copy.detail,copy.food,copy.family,copy.activity].every(nonempty) &&
+        week.refs?.activities?.length === 1 && week.refs?.['care-topics']?.length === 1 && week.refs?.evidence?.length > 0,
+        '续期文字或引用不完整：' + week.id);
       next = end + 1;
     }
     requireValue(next === 181, '续期结束日期无效');
@@ -165,7 +172,7 @@
       requireValue(validObject(copy) && nonempty(copy.title) && nonempty(copy.body) &&
         nonempty(copy.evidenceNote) && validSources(copy.sources), '缺少警示原文或依据：' + item.id);
     }
-    return {manifest, catalog, weeks, emergency, household, activityContext:documents.activities.researchContext};
+    return {manifest, catalog, weeks, emergency, household, activityContext:documents.activities.researchContext, weekContext};
   }
 
   async function loadContent(fetchResource, scriptUrl) {
@@ -191,7 +198,7 @@
   function selectReadingDay(pack, day, deliveryMode = '') {
     if (!Number.isInteger(day) || day < 1) return {kind: 'preview'};
     if (day > 180) return {kind: 'complete', day};
-    if (day > 42) return {kind: 'week', day, record: pack.weeks.find(w => w.start <= day && day <= w.end)};
+    if (day > 42) return {kind: 'week', day, record: pack.weeks.find(w => w.start <= day && day <= w.end), mode: MODES.includes(deliveryMode) ? deliveryMode : ''};
     const record = pack.catalog.days.get('D' + String(day).padStart(2, '0'));
     const mode = record.deliveryModes.includes(deliveryMode) ? deliveryMode : '';
     return {kind: 'day', day, record, mode};
@@ -221,6 +228,13 @@
           evidence: evidenceFor(pack, record)},
         {title: '阶段特点 · ' + stage.title, lines: [stage.focus, stage.applicability]}
       ];
+    }
+    if (section === 'days' && selection?.kind === 'week') {
+      const {record,mode} = selection, copy=record.researchPreview;
+      const notes = mode ? [(mode === 'vaginal'?'顺产：':'剖宫产：')+pack.weekContext.deliveryNotes[mode]] : [];
+      return [{title:copy.title,lines:[copy.focus,copy.detail],extra:[
+        ...notes, '生活与家庭支持：'+copy.family, '饮食参考：'+copy.food, '活动阅读提示：'+copy.activity
+      ],evidence:evidenceFor(pack,record)}];
     }
     if (section === 'care') {
       return [...pack.catalog['care-topics'].values()]
@@ -283,13 +297,22 @@
     const version = byId('t12Version'), body = byId('t12Body'), retry = byId('t12Retry');
     if (![open,close,nav,options,date,delivery,browse,research,review,version,body,retry].every(Boolean)) return;
     const buttons = Array.from(nav.querySelectorAll('[data-t12-view]'));
-    for (let n = 1; n <= 42; n++) {
+    for (let n = 1; n <= 180; n++) {
       const option = doc.createElement('option');
       option.value = String(n);
       option.textContent = '产后第 ' + n + ' 天';
       browse.append(option);
     }
     let view = 'overview', state = 'idle', pack = null, pending = null, researchEnabled = false;
+    let readingScroll = null, careFromReading = false, careTopicId='';
+    function clearReadingLinks() { readingScroll=null;careFromReading=false;careTopicId=''; }
+    function rememberReading() { readingScroll=dialog.scrollTop; }
+    function returnToReading() {
+      view='days';
+      render();
+      if (Number.isFinite(readingScroll)) dialog.scrollTop=readingScroll;
+      readingScroll=null;
+    }
     let activityId = '', activityFromReading = false;
     function resetActivity() { activityId = ''; activityFromReading = false; }
     let foodPane = 'menu', recipeId = '', previousFoodPane = 'menu', menuOverride = '', foodFromDay = false;
@@ -317,6 +340,11 @@
         section.className = card.urgent ? 't12-card t12-urgent' : 't12-card';
         add('h4', card.title, section);
         for (const line of card.lines) add('p', line.replace(/\*\*/g, ''), section);
+        if (card.extra?.length) {
+          const details = add('details','',section);
+          add('summary','适用说明与家人能帮的事',details);
+          for (const line of card.extra) add('p',line,details);
+        }
         if (card.evidence?.length) {
           const details = add('details', '', section);
           add('summary', '依据与审核状态', details);
@@ -342,7 +370,7 @@
       el.addEventListener('click', () => {
         if (!dialog.open || !access() || !researchEnabled) return;
         activate();
-        body.focus();
+        body.focus({preventScroll:true});
       });
       return el;
     }
@@ -402,10 +430,11 @@
         }
         button('身体异常与就医指南',body,()=>{ view='warnings';render(); });
       }
-      if (activityFromReading) button('返回当前阅读',body,()=>{ view='days';render(); });
+      if (activityFromReading) button('返回当前阅读',body,returnToReading);
     }
 
     function openActivity(id) {
+      rememberReading();
       activityId=id;
       activityFromReading=true;
       view='activity';
@@ -464,7 +493,7 @@
         for (const id of pack.catalog.recipes.keys()) recipeButton(id,list);
         return;
       }
-      if (foodFromDay) button('返回每日重点',body,()=>{view='days';render();});
+      if (foodFromDay) button(currentSelection().kind==='week'?'返回续期重点':'返回每日重点',body,returnToReading);
       button('浏览全部菜谱',body,()=>{foodPane='catalog';render();});
       const selection = currentSelection();
       const {menu, featured} = mealFor(pack, selection, menuOverride);
@@ -504,6 +533,7 @@
     }
 
     function render() {
+      dialog.scrollTop=0;
       buttons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.t12View === view)));
       options.hidden = !pack || (!['days','care','activity'].includes(view));
       browse.parentElement.hidden = date.parentElement.hidden = view !== 'days';
@@ -537,19 +567,43 @@
         body.textContent = warningCopy;
       } else {
         selection = currentSelection();
-        if (selection.kind === 'preview') body.textContent = '可直接选择第 1–42 天。未填实际分娩日期、日期无效或日期还没到时，不计算产后天数。';
+        if (selection.kind === 'preview') body.textContent = '可直接选择第 1–180 天。未填实际分娩日期、日期无效或日期还没到时，不计算产后天数。';
         if (selection.kind === 'day') {
           const label = selection.mode === 'vaginal' ? '顺产补充' : selection.mode === 'caesarean' ? '剖宫产补充' : '共通内容';
           body.textContent = '产后第 ' + selection.day + ' 天 · ' + label + '。日期是阅读索引，不代表恢复进度。';
           if (!researchEnabled) add('p','打开研究稿预览后可读每日重点和阶段说明。',body);
         }
-        if (selection.kind === 'week') body.textContent = '产后第 ' + selection.day + ' 天 · 第 ' + selection.record.start + '–' + selection.record.end + ' 天续期目录。续期正文将在后续任务接入。';
+        if (selection.kind === 'week') {
+          const {start,end}=selection.record;
+          body.textContent = '产后第 ' + selection.day + ' 天 · 续期第 ' + start + '–' + end + ' 天。';
+          if (researchEnabled) {
+            add('p',pack.weekContext.applicability,body);
+            const details=add('details','',body);add('summary','关于喂养方式和这些主题',details);
+            add('p',pack.weekContext.feeding,details);
+          } else add('p','打开研究稿预览可查看对应主题。',body);
+        }
         if (selection.kind === 'complete') body.textContent = '已超出 180 天内容范围，仍可浏览其他栏目，不会从第 1 天重新计算。';
       }
-      renderCards(getResearchView(pack, view, {enabled: researchEnabled, selection, deliveryMode: delivery.value}));
+      let cards = getResearchView(pack, view, {enabled: researchEnabled, selection, deliveryMode: delivery.value});
+      if (view==='care' && careFromReading && researchEnabled) {
+        button('返回续期重点',body,returnToReading);
+        const topic=pack.catalog['care-topics'].get(careTopicId);
+        if (topic) cards=cards.sort((a,b)=>Number(b.title===topic.researchPreview.title)-Number(a.title===topic.researchPreview.title));
+      }
+      renderCards(cards);
+      if (view === 'days' && selection?.kind === 'week' && researchEnabled) {
+        button('浏览家常配餐与菜谱',body,()=>{
+          rememberReading();resetFood();foodFromDay=true;view='food';render();
+        });
+        button('查看关联活动资料',body,()=>openActivity(selection.record.refs.activities[0]));
+        button('查看相关通用照护',body,()=>{
+          rememberReading();careFromReading=true;careTopicId=selection.record.refs['care-topics'][0];view='care';render();
+        });
+      }
       if (view === 'days' && selection?.kind === 'day' && researchEnabled) {
         button('查看关联活动资料',body,()=>openActivity(selection.record.refs.activities[0]));
         button('查看当天配餐与菜谱',body,()=>{
+          rememberReading();
           resetFood();
           foodFromDay = true;
           view = 'food';
@@ -583,6 +637,7 @@
       researchEnabled = false;
       resetFood();
       resetActivity();
+      clearReadingLinks();
       dialog.showModal();
       if (state === 'idle') void load();
       else render();
@@ -596,12 +651,14 @@
       researchEnabled = false;
       resetFood();
       resetActivity();
+      clearReadingLinks();
       // Drop research text even while the dialog is closed.
       body.textContent = '';
       if (access()) open.focus();
     });
     buttons.forEach(button => button.addEventListener('click', () => {
       if (!dialog.open || !access() || !VIEWS.includes(button.dataset.t12View)) return;
+      clearReadingLinks();
       if (view !== button.dataset.t12View && button.dataset.t12View === 'food') resetFood();
       if (button.dataset.t12View === 'activity') resetActivity();
       view = button.dataset.t12View;
@@ -611,7 +668,7 @@
     research.addEventListener('click', () => {
       if (!dialog.open || !access() || !pack) return;
       researchEnabled = !researchEnabled;
-      if (!researchEnabled) { resetFood();resetActivity(); }
+      if (!researchEnabled) { resetFood();resetActivity();clearReadingLinks(); }
       render();
     });
     for (const input of [date, delivery, browse]) input.addEventListener('change', () => {

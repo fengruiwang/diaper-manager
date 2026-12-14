@@ -29,7 +29,7 @@ test('real preview entry is in maternal health, outside its original three recor
 
 test('catalog reads exact versions, approved baseline coverage and special ID namespaces', () => {
   const p = pack();
-  assert.equal(p.manifest.contentVersion, '0.4.0-c.3');
+  assert.equal(p.manifest.contentVersion, '0.4.0-c.4');
   assert.equal(p.manifest.productBaseline, 'v0.4');
   assert.equal(p.catalog.days.size, 42);
   assert.equal(p.catalog.weeks.size, 20);
@@ -169,7 +169,7 @@ test('entry opens only in the verified maternal page; navigation and return do n
   els.t12Open.fire('click');assert.ok(!els.t12Guide.open);
   mock.authorize();els.t12Open.fire('click');assert.ok(els.t12Guide.open);
   await mock.settle();
-  assert.match(els.t12Version.textContent,/0\.4\.0-c\.3/);
+  assert.match(els.t12Version.textContent,/0\.4\.0-c\.4/);
   buttons.days.fire('click');assert.equal(els.t12Options.hidden,false);
   buttons.food.fire('click');assert.match(els.t12Body.textContent,/14 组配餐与 20 道家常菜/);
   buttons.activity.fire('click');assert.match(els.t12Body.textContent,/没有列出可跟练/);
@@ -193,7 +193,7 @@ test('load failure leaves navigation safe and retry can recover', async () => {
   x.buttons.warnings.fire('click');assert.match(x.els.t12Body.textContent,/紧急情况/);
   ok=true;x.els.t12Retry.fire('click');await x.settle();
   assert.equal(x.els.t12Retry.hidden,true);
-  assert.match(x.els.t12Version.textContent,/0\.4\.0-c\.3/);
+  assert.match(x.els.t12Version.textContent,/0\.4\.0-c\.4/);
 });
 
 test('old R3 service worker does not intercept or mutate the T12 package or unrelated requests', () => {
@@ -246,7 +246,8 @@ test('clinical text is absent by default and only available in the opted-in rese
     assert.deepEqual(api.getResearchView({...p,manifest:{...p.manifest,releaseStatus:'published'}},section,{enabled:true,selection}),[]);
   }
   assert.equal(api.getResearchView(p,'days',{enabled:true,selection:api.selectReadingDay(p,42)}).length,2);
-  assert.deepEqual(api.getResearchView(p,'days',{enabled:true,selection:api.selectReadingDay(p,43)}),[]);
+  assert.deepEqual(api.getResearchView(p,'days',{selection:api.selectReadingDay(p,43)}),[]);
+  assert.match(api.getResearchView(p,'days',{enabled:true,selection:api.selectReadingDay(p,43)})[0].title,/复查后的安排/);
   assert.equal(api.selectReadingDay(p,43).record.id,'week:W07');
 });
 
@@ -521,4 +522,50 @@ test('activity directory is research-only, independent of day; linked detail pre
   els.t12Body.children.find(c=>c.textContent==='返回当前阅读').fire('click');
   assert.match(els.t12Body.textContent,/产后第 1 天/);
   assert.equal(els.t12BrowseDay.value,'1');
+});
+
+test('each of the 138 continuation days renders exactly one of 20 distinct sourced topics; boundary never wraps', () => {
+  const p=pack(),seen=new Set();
+  for(let day=43;day<=180;day++){
+    const selection=api.selectReadingDay(p,day);
+    const [view,...rest]=api.getResearchView(p,'days',{enabled:true,selection});
+    assert.equal(rest.length,0);
+    assert.ok(view.lines[0]&&view.lines[1]&&view.evidence.length);
+    assert.equal(view.extra.length,3);
+    seen.add(view.title);
+  }
+  assert.equal(seen.size,20);
+  assert.equal(api.selectReadingDay(p,180).record.start,176);
+  assert.deepEqual(api.getResearchView(p,'days',{enabled:true,selection:api.selectReadingDay(p,181)}),[]);
+  const {manifest,docs}=fixture();
+  delete docs.weeks.items[10].researchPreview.detail;
+  assert.throws(()=>api.validateContent(manifest,docs),/续期文字/);
+});
+
+test('continuation cross-links, delivery notes and return restore selected day and reading position', async () => {
+  const x=browserFixture(),{els,buttons}=x;
+  x.authorize();els.t12Open.fire('click');await x.settle();
+  assert.equal(els.t12BrowseDay.children.at(-1).value,'180');
+  buttons.days.fire('click');els.t12BrowseDay.value='43';els.t12Delivery.value='vaginal';els.t12BrowseDay.fire('change');
+  assert.doesNotMatch(els.t12Body.textContent,/复查后的安排|重度裂伤/);
+  els.t12Research.fire('click');
+  assert.match(els.t12Body.textContent,/复查后的安排.*顺产：重度裂伤/);
+  assert.doesNotMatch(els.t12Body.textContent,/剖宫产：/);
+  const tap=text=>els.t12Body.children.find(c=>c.textContent===text).fire('click');
+  els.t12Guide.scrollTop=89;
+  tap('浏览家常配餐与菜谱');
+  assert.match(els.t12Body.textContent,/可手选一组配餐/);assert.doesNotMatch(els.t12Body.textContent,/可选加餐/);
+  tap('返回续期重点');
+  assert.equal(els.t12Guide.scrollTop,89);
+  assert.equal(els.t12Delivery.value,'vaginal');
+  tap('查看相关通用照护');
+  assert.match(els.t12Body.textContent,/恶露、如厕与复查/);
+  tap('返回续期重点');
+  tap('查看关联活动资料');
+  assert.match(els.t12Body.textContent,/复查时讨论运动回归/);
+  tap('返回当前阅读');
+  els.t12BrowseDay.value='180';els.t12BrowseDay.fire('change');
+  assert.match(els.t12Body.textContent,/176–180 天.*进入长期健康管理/);
+  buttons.warnings.fire('click');
+  assert.match(els.t12Body.textContent,/紧急情况/);
 });

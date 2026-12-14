@@ -1,126 +1,531 @@
 {
   "schemaVersion": 1,
-  "contentVersion": "0.4.0-c.3",
+  "contentVersion": "0.4.0-c.4",
   "items": [
     {
       "id": "week:W07",
       "reviewStatus": "research_only",
       "start": 43,
-      "end": 49
+      "end": 49,
+      "refs": {
+        "activities": [
+          "X6"
+        ],
+        "care-topics": [
+          "K03"
+        ],
+        "evidence": [
+          "E-A",
+          "E-H",
+          "E-I"
+        ]
+      },
+      "researchPreview": {
+        "title": "复查后的安排",
+        "focus": "42 天不是结束。把最困扰的一个问题带去问医护。",
+        "detail": "按复查结果列仍未解决的问题；持续疼痛、切口/会阴异常、排泄和血压单列，家人协助预约。没有评估结论不自动增加负荷。",
+        "food": "均衡家常饭",
+        "family": "安排就诊和休息。",
+        "activity": "按医嘱选择原本舒适的活动"
+      }
     },
     {
       "id": "week:W08",
       "reviewStatus": "research_only",
       "start": 50,
-      "end": 56
+      "end": 56,
+      "refs": {
+        "activities": [
+          "X2"
+        ],
+        "care-topics": [
+          "K04"
+        ],
+        "evidence": [
+          "E-C",
+          "E-H"
+        ]
+      },
+      "researchPreview": {
+        "title": "舒服的生活节奏",
+        "focus": "找一个身体舒服、家里也做得到的节奏。",
+        "detail": "把起身、步行、抱娃和家务算进总负荷。家属接手明显吃力的事；调整便捷三餐。",
+        "food": "主食、蛋豆肉、蔬果",
+        "family": "接手费力家务。",
+        "activity": "舒适走动，不自动加量"
+      }
     },
     {
       "id": "week:W09",
       "reviewStatus": "research_only",
       "start": 57,
-      "end": 63
+      "end": 63,
+      "refs": {
+        "activities": [
+          "X3"
+        ],
+        "care-topics": [
+          "K04"
+        ],
+        "evidence": [
+          "E-C"
+        ]
+      },
+      "researchPreview": {
+        "title": "盆底与身体感受",
+        "focus": "这些困扰值得说出来，不是只能自己忍。",
+        "detail": "持续漏尿、下坠、盆底疼或排便失控可求专业评估。不要用自行加练判断问题是无力还是过度紧张。",
+        "food": "豆腐、鸡蛋、熟菜、水果",
+        "family": "预留康复就诊时间。",
+        "activity": "仅做获准的活动"
+      }
     },
     {
       "id": "week:W10",
       "reviewStatus": "research_only",
       "start": 64,
-      "end": 70
+      "end": 70,
+      "refs": {
+        "activities": [
+          "X4"
+        ],
+        "care-topics": [
+          "K04"
+        ],
+        "evidence": [
+          "E-C",
+          "E-H"
+        ]
+      },
+      "researchPreview": {
+        "title": "照顾肩颈和腰背",
+        "focus": "抱累了请家人换一会儿，先让背舒服一点。",
+        "detail": "让喂养和照护的姿势有支撑。长时间抱娃后腰背肩颈越来越痛可评估，不靠硬拉伸或热闹的康复课试错。",
+        "food": "鱼、米饭、青菜",
+        "family": "轮换抱娃。",
+        "activity": "变换姿势、轻松走动"
+      }
     },
     {
       "id": "week:W11",
       "reviewStatus": "research_only",
       "start": 71,
-      "end": 77
+      "end": 77,
+      "refs": {
+        "activities": [
+          "X1"
+        ],
+        "care-topics": [
+          "K05"
+        ],
+        "evidence": [
+          "E-B",
+          "E-F"
+        ]
+      },
+      "researchPreview": {
+        "title": "睡眠与精力",
+        "focus": "累不是没做好。睡眠和体力一直很差，可以找医护聊。",
+        "detail": "休息机会和实际睡眠分开看；若有持续明显疲劳、头晕或心悸请咨询，急性胸痛、气促、昏厥按警示。",
+        "food": "瘦肉、全谷、蔬菜",
+        "family": "分担夜间照护。",
+        "activity": "体力不足时可休息"
+      }
     },
     {
       "id": "week:W12",
       "reviewStatus": "research_only",
       "start": 78,
-      "end": 84
+      "end": 84,
+      "refs": {
+        "activities": [
+          "X6"
+        ],
+        "care-topics": [
+          "K03"
+        ],
+        "evidence": [
+          "E-I",
+          "E-G"
+        ]
+      },
+      "researchPreview": {
+        "title": "三个月前的健康回顾",
+        "focus": "哪些问题还没解决？挑最重要的一个问。",
+        "detail": "若仍有慢病、情绪、避孕或活动未决问题，核对是否安排综合复诊。不将美国 12 周建议作为中国强制约诊。",
+        "food": "均衡家常饭",
+        "family": "整理复诊问题。",
+        "activity": "依据个体评估安排"
+      }
     },
     {
       "id": "week:W13",
       "reviewStatus": "research_only",
       "start": 85,
-      "end": 91
+      "end": 91,
+      "refs": {
+        "activities": [
+          "X2"
+        ],
+        "care-topics": [
+          "K04"
+        ],
+        "evidence": [
+          "E-C"
+        ]
+      },
+      "researchPreview": {
+        "title": "建立活动习惯",
+        "focus": "重复一个你做完依然舒服的活动，就很好。",
+        "detail": "评估允许后选已耐受的活动，先稳定习惯再谈加量。不把群体运动目标变成个人必须完成的分钟数。",
+        "food": "不同主食与蛋白轮换",
+        "family": "陪同轻松活动。",
+        "activity": "维持已耐受的活动"
+      }
     },
     {
       "id": "week:W14",
       "reviewStatus": "research_only",
       "start": 92,
-      "end": 98
+      "end": 98,
+      "refs": {
+        "activities": [
+          "X1"
+        ],
+        "care-topics": [
+          "K05"
+        ],
+        "evidence": [
+          "E-F"
+        ]
+      },
+      "researchPreview": {
+        "title": "给妈妈自己的时间",
+        "focus": "想独处或想找人聊都可以，按你舒服的来。",
+        "detail": "给妈妈留可自主选择的安静时间或社交支持；精神症状不能只靠多休息处理。",
+        "food": "喜欢的均衡饭菜",
+        "family": "留出独处时间。",
+        "activity": "自主选择舒适活动"
+      }
     },
     {
       "id": "week:W15",
       "reviewStatus": "research_only",
       "start": 99,
-      "end": 105
+      "end": 105,
+      "refs": {
+        "activities": [
+          "X5"
+        ],
+        "care-topics": [
+          "K04"
+        ],
+        "evidence": [
+          "E-B",
+          "E-C"
+        ]
+      },
+      "researchPreview": {
+        "title": "检查活动后反应",
+        "focus": "运动后不舒服，就先停，不必撑着做完。",
+        "detail": "看活动时和之后的反应，出血增加、疼痛、坠胀或漏尿加重时暂停加量；严重或突然出现走危险卡。",
+        "food": "鸡肉、杂粮、青菜",
+        "family": "不催步数。",
+        "activity": "保持原有无症状活动"
+      }
     },
     {
       "id": "week:W16",
       "reviewStatus": "research_only",
       "start": 106,
-      "end": 112
+      "end": 112,
+      "refs": {
+        "activities": [
+          "X2"
+        ],
+        "care-topics": [
+          "K03"
+        ],
+        "evidence": [
+          "E-A",
+          "E-D"
+        ]
+      },
+      "researchPreview": {
+        "title": "照顾肠道",
+        "focus": "肠胃一直不舒服，不用只靠多喝水解决。",
+        "detail": "家常餐继续选择蔬果、全谷和适量水；长期便秘、排便疼痛或失控请专业评估，不自动新增打卡。",
+        "food": "熟菜、水果、豆类",
+        "family": "准备饮水与熟食。",
+        "activity": "获准的舒适活动"
+      }
     },
     {
       "id": "week:W17",
       "reviewStatus": "research_only",
       "start": 113,
-      "end": 119
+      "end": 119,
+      "refs": {
+        "activities": [
+          "X2"
+        ],
+        "care-topics": [
+          "K05"
+        ],
+        "evidence": [
+          "E-D"
+        ]
+      },
+      "researchPreview": {
+        "title": "体重不必着急",
+        "focus": "先照顾精力和食欲，不用急着变回以前的样子。",
+        "detail": "不以体重达标判断恢复。需要补充营养、关注贫血或慢病的，按个体方案。家人不评价身材。",
+        "food": "多样化家常餐",
+        "family": "不评价身材。",
+        "activity": "已耐受的活动"
+      }
     },
     {
       "id": "week:W18",
       "reviewStatus": "research_only",
       "start": 120,
-      "end": 126
+      "end": 126,
+      "refs": {
+        "activities": [
+          "X4"
+        ],
+        "care-topics": [
+          "K05"
+        ],
+        "evidence": [
+          "E-D",
+          "E-E"
+        ]
+      },
+      "researchPreview": {
+        "title": "喂养与妈妈的需要",
+        "focus": "怎么喂都可以寻求支持，你的休息同样重要。",
+        "detail": "允许喂养选择变化，留出进餐休息。持续乳房疼痛或红热伴发热按警示，非哺乳也不遗漏。",
+        "food": "主食、蔬菜、蛋豆肉",
+        "family": "保障吃饭时间。",
+        "activity": "适宜日常活动"
+      }
     },
     {
       "id": "week:W19",
       "reviewStatus": "research_only",
       "start": 127,
-      "end": 133
+      "end": 133,
+      "refs": {
+        "activities": [
+          "X3"
+        ],
+        "care-topics": [
+          "K04"
+        ],
+        "evidence": [
+          "E-C"
+        ]
+      },
+      "researchPreview": {
+        "title": "回顾盆底症状",
+        "focus": "走路、咳嗽或抱娃还是不舒服，可以约一次评估。",
+        "detail": "持续盆底问题复盘：什么活动触发、出现多少次、是否影响日常，由本人决定是否记给医护。",
+        "food": "鱼、豆腐、熟菜",
+        "family": "协助预约。",
+        "activity": "执行获准的康复方案"
+      }
     },
     {
       "id": "week:W20",
       "reviewStatus": "research_only",
       "start": 134,
-      "end": 140
+      "end": 140,
+      "refs": {
+        "activities": [
+          "X4"
+        ],
+        "care-topics": [
+          "K04"
+        ],
+        "evidence": [
+          "E-C",
+          "E-H"
+        ]
+      },
+      "researchPreview": {
+        "title": "让抱娃更省力",
+        "focus": "把东西放得更顺手，比忍着腰痛有效。",
+        "detail": "按身体能力重新布置常用物品和交替抱娃。疼痛加重前先把费力家务交给家人，必要时理疗评估。",
+        "food": "鸡蛋、瘦肉、米饭",
+        "family": "调整物品布局。",
+        "activity": "舒适日常动作"
+      }
     },
     {
       "id": "week:W21",
       "reviewStatus": "research_only",
       "start": 141,
-      "end": 147
+      "end": 147,
+      "refs": {
+        "activities": [
+          "X6"
+        ],
+        "care-topics": [
+          "K05"
+        ],
+        "evidence": [
+          "E-F",
+          "E-I"
+        ]
+      },
+      "researchPreview": {
+        "title": "心理健康与关系",
+        "focus": "你可以开口说不舒服，也可以拒绝现在不想做的事。",
+        "detail": "情绪、亲密、家庭关系都不设期限；持续困扰或功能受影响求助，紧急情况查看就医指南。避孕与复查由专业人员解释。",
+        "food": "喜欢的家常菜",
+        "family": "倾听、不施压。",
+        "activity": "按意愿活动"
+      }
     },
     {
       "id": "week:W22",
       "reviewStatus": "research_only",
       "start": 148,
-      "end": 154
+      "end": 154,
+      "refs": {
+        "activities": [
+          "X4"
+        ],
+        "care-topics": [
+          "K05"
+        ],
+        "evidence": [
+          "E-D",
+          "E-E",
+          "E-J"
+        ]
+      },
+      "researchPreview": {
+        "title": "复工或生活变化",
+        "focus": "如果生活节奏要变，先商量一件家人能接的事。",
+        "detail": "只在家庭或工作安排真有变化时看此卡，不假定哪天复工；有泵乳需求才讨论空间、清洁与冷藏条件。家人重排分工和备餐。",
+        "food": "便于准备的均衡餐",
+        "family": "共同制定分工。",
+        "activity": "保留可持续活动"
+      }
     },
     {
       "id": "week:W23",
       "reviewStatus": "research_only",
       "start": 155,
-      "end": 161
+      "end": 161,
+      "refs": {
+        "activities": [
+          "X6"
+        ],
+        "care-topics": [
+          "K04"
+        ],
+        "evidence": [
+          "E-C",
+          "E-H"
+        ]
+      },
+      "researchPreview": {
+        "title": "长期运动方向",
+        "focus": "想回到以前的运动，可以先问哪里该慢一点。",
+        "detail": "高冲击、提重物、系统力量训练等按体力和评估决定；有症状或伤口问题不自动开放训练。",
+        "food": "全谷、鱼或瘦肉、青菜",
+        "family": "支持康复评估。",
+        "activity": "按专业许可选择"
+      }
     },
     {
       "id": "week:W24",
       "reviewStatus": "research_only",
       "start": 162,
-      "end": 168
+      "end": 168,
+      "refs": {
+        "activities": [
+          "X6"
+        ],
+        "care-topics": [
+          "K03"
+        ],
+        "evidence": [
+          "E-G",
+          "E-I"
+        ]
+      },
+      "researchPreview": {
+        "title": "关注慢病和复诊",
+        "focus": "有复诊安排就按医生给的时间走。",
+        "detail": "产后血压、血糖、贫血、甲状腺等有既定计划者，核对下一次复诊和负责医护；App 不推测异常，也不调整用药。",
+        "food": "遵个体饮食限制",
+        "family": "整理医嘱。",
+        "activity": "依身体情况调整"
+      }
     },
     {
       "id": "week:W25",
       "reviewStatus": "research_only",
       "start": 169,
-      "end": 175
+      "end": 175,
+      "refs": {
+        "activities": [
+          "X1"
+        ],
+        "care-topics": [
+          "K05"
+        ],
+        "evidence": [
+          "E-F",
+          "E-I"
+        ]
+      },
+      "researchPreview": {
+        "title": "半年生活回顾",
+        "focus": "半年是回顾一下，不是恢复的终点。",
+        "detail": "回顾仍影响生活的身体和情绪问题；定一项自己愿意保留的照护支持。不追求半年时「恢复完」。",
+        "food": "可长期坚持的食谱",
+        "family": "减少照护负担。",
+        "activity": "选择喜欢且适合的活动"
+      }
     },
     {
       "id": "week:W26",
       "reviewStatus": "research_only",
       "start": 176,
-      "end": 180
+      "end": 180,
+      "refs": {
+        "activities": [
+          "X6"
+        ],
+        "care-topics": [
+          "K03"
+        ],
+        "evidence": [
+          "E-A",
+          "E-I"
+        ]
+      },
+      "researchPreview": {
+        "title": "进入长期健康管理",
+        "focus": "把有效的习惯和帮助留下来，慢慢继续。",
+        "detail": "整理需要长期跟进的事项并交接到日常健康管理；不自动开放家属访问、把日期归零或删除个人资料。",
+        "food": "正常均衡饮食",
+        "family": "约定持续分工。",
+        "activity": "依专业建议继续或调整"
+      }
     }
-  ]
+  ],
+  "researchContext": {
+    "applicability": "续期主题供按需查阅，不是复诊、复工、断奶或运动的期限。以真实复查安排、身体感受和医护意见为准。",
+    "deliveryNotes": {
+      "vaginal": "重度裂伤、持续会阴痛或排便失控时先看专业评估，不自行增加负荷。",
+      "caesarean": "切口未愈、持续疼痛或手术团队仍有限制时，不随日期增加活动。"
+    },
+    "feeding": "无论母乳、混合或配方喂养，都可以按实际需求安排饮食、休息和家人支持；不设追奶目标。"
+  }
 }
