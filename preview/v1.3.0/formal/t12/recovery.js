@@ -4,7 +4,9 @@
   if (typeof module === 'object' && module.exports) {
     module.exports = api;
   } else if (root.document?.currentScript) {
-    api.mount(root.document, root, root.document.currentScript.src, root.document.currentScript.hasAttribute('data-t12-updates'));
+    const script = root.document.currentScript;
+    api.mount(root.document,root,script.src,script.hasAttribute('data-t12-updates'),
+      script.hasAttribute('data-t12-family-reference'));
   }
 })(typeof globalThis === 'object' ? globalThis : this, function () {
   'use strict';
@@ -421,16 +423,16 @@
     return take('year') + '-' + take('month') + '-' + take('day');
   }
 
-  function mount(doc, host, scriptUrl, useUpdates = false) {
+  function mount(doc, host, scriptUrl, useUpdates = false, familyReference = false) {
     const byId = id => doc.getElementById(id);
     const panel = byId('maternal-health'), entry = byId('t12Entry'), dialog = byId('t12Guide');
     if (!panel || !entry || !dialog || typeof dialog.showModal !== 'function' ||
       typeof host.fetch !== 'function') return;
-    const open = byId('t12Open'), close = byId('t12Close'), nav = byId('t12Nav');
+    const open = byId('t12Open'), offlineOpen = familyReference ? byId('t12OfflineOpen') : null, close = byId('t12Close'), nav = byId('t12Nav');
     const options = byId('t12Options'), date = byId('t12Date'), delivery = byId('t12Delivery');
     const browse = byId('t12BrowseDay'), research = byId('t12Research'), review = byId('t12ResearchStatus');
     const version = byId('t12Version'), body = byId('t12Body'), retry = byId('t12Retry');
-    if (![open,close,nav,options,date,delivery,browse,research,review,version,body,retry].every(Boolean)) return;
+    if (![open,close,nav,options,date,delivery,browse,review,version,body,retry].every(Boolean) || (!familyReference && !research)) return;
     const buttons = Array.from(nav.querySelectorAll('[data-t12-view]'));
     for (let n = 1; n <= 180; n++) {
       const option = doc.createElement('option');
@@ -438,7 +440,7 @@
       option.textContent = '产后第 ' + n + ' 天';
       browse.append(option);
     }
-    let view = 'overview', state = 'idle', pack = null, pending = null, researchEnabled = false;
+    let view = 'overview', state = 'idle', pack = null, pending = null, researchEnabled = familyReference;
     let versionState = null, checkedAt = -Infinity;
     let readingScroll = null, careFromReading = false, careTopicId='';
     function clearReadingLinks() { readingScroll=null;careFromReading=false;careTopicId=''; }
@@ -460,8 +462,16 @@
       menuOverride = '';
       foodFromDay = false;
     }
-    const access = () => doc.body.dataset.formalFamilyReady === 'true' && panel.classList.contains('active');
-    const warningCopy = '就医指南尚在审核，本预览不提供分诊或自动报警。身体不适请联系医护；紧急情况请及时求助，不要等待本页内容。';
+    let offlineReading = false;
+    const liveAccess = () => doc.body.dataset.formalFamilyReady === 'true' && panel.classList.contains('active');
+    const isOffline = () => host.navigator?.onLine === false;
+    // The offline entry opens only the compiled public reference. It never enables account data.
+    const access = () => offlineReading || liveAccess();
+    const showOfflineEntry = () => { if (offlineOpen) offlineOpen.hidden = !isOffline(); };
+    const referenceCopy = '家庭健康参考，内容未经临床专业人员审核，不替代医嘱或就医。';
+    const warningCopy = familyReference
+      ? '本页不能判断病情。如有紧急情况，请立即求助，不要等待页面加载。'
+      : '就医指南尚在审核，本预览不提供分诊或自动报警。身体不适请联系医护；紧急情况请及时求助，不要等待本页内容。';
 
     function add(tag, text, parent) {
       const el = doc.createElement(tag);
@@ -484,7 +494,7 @@
         if (card.evidence?.length) {
           const details = add('details', '', section);
           add('summary', '依据与审核状态', details);
-          add('p', '研究资料引用，待临床专业人员审核。', details);
+          add('p', familyReference ? '资料依据，未经临床专业人员审核。' : '研究资料引用，待临床专业人员审核。', details);
           for (const item of card.evidence) {
             if (item.summary) add('p', item.summary, details);
             const list = add('ul', '', details);
@@ -602,7 +612,7 @@
       add('p', pack.household.applicability, details);
       add('p', pack.household.portion, details);
       add('p', pack.household.foodSafety, details);
-      add('p', '待审核研究稿。以下是膳食或食安背景，不证明这道菜具有医学功效。', details);
+      add('p', familyReference ? '以下为膳食和食安资料，不代表这道菜有医学功效。' : '待审核研究稿。以下是膳食或食安背景，不证明这道菜具有医学功效。', details);
       const evidence = add('ul', '', details);
       for (const source of evidenceFor(pack,item).flatMap(e=>e.sources)) {
         const a = add('a',source.title,add('li','',evidence));
@@ -676,10 +686,12 @@
       retry.hidden = state !== 'error' && !useUpdates;
       retry.disabled = Boolean(pending);
       retry.textContent = useUpdates ? '检查内容更新' : '重新读取内容';
-      research.hidden = !pack;
-      research.setAttribute('aria-pressed', String(researchEnabled));
-      research.textContent = researchEnabled ? '退出研究稿预览' : '打开研究稿预览';
-      review.textContent = researchEnabled
+      if (research) {
+        research.hidden = !pack;
+        research.setAttribute('aria-pressed', String(researchEnabled));
+        research.textContent = researchEnabled ? '退出研究稿预览' : '打开研究稿预览';
+      }
+      review.textContent = familyReference ? referenceCopy : researchEnabled
         ? '研究稿预览 · 待临床审核，不是正式护理或训练指导。'
         : '正式指导尚未开放。研究稿须主动打开，仅供评审。';
       version.textContent = pack ? '内容版本 ' + pack.manifest.contentVersion + ' · 待审核' +
@@ -704,7 +716,7 @@
       } else if (view === 'care') {
         body.textContent = researchEnabled ? '通用照护单独查阅，日卡不会重复展示。' : '这部分收录共通、顺产和剖宫产照护。打开研究稿预览后可读待审文字。';
       } else if (view === 'warnings') {
-        body.textContent = warningCopy;
+        body.textContent = familyReference ? '' : warningCopy;
       } else {
         selection = currentSelection();
         if (selection.kind === 'preview') body.textContent = '可直接选择第 1–180 天。未填实际分娩日期、日期无效或日期还没到时，不计算产后天数。';
@@ -784,13 +796,15 @@
       }
     }
 
-    open.addEventListener('click', () => {
-      if (!access() || dialog.open) return;
+    function openGuide(fromOffline) {
+      if (dialog.open || (fromOffline ? !isOffline() : !liveAccess())) return;
+      offlineReading = fromOffline;
+      close.textContent = fromOffline ? '关闭参考' : '返回妈妈健康';
       view = 'overview';
       date.value = '';
       delivery.value = '';
       browse.value = '';
-      researchEnabled = false;
+      researchEnabled = familyReference;
       resetFood();
       resetActivity();
       clearReadingLinks();
@@ -800,20 +814,29 @@
         render();
         if (useUpdates) void load();
       }
-    });
+    }
+    open.addEventListener('click',()=>openGuide(false));
+    offlineOpen?.addEventListener('click',()=>openGuide(true));
+    if (offlineOpen) {
+      showOfflineEntry();
+      host.addEventListener('online',showOfflineEntry);
+      host.addEventListener('offline',showOfflineEntry);
+    }
     close.addEventListener('click', () => dialog.close());
     dialog.addEventListener('close', () => {
       view = 'overview';
       date.value = '';
       delivery.value = '';
       browse.value = '';
-      researchEnabled = false;
+      researchEnabled = familyReference;
       resetFood();
       resetActivity();
       clearReadingLinks();
       // Drop research text even while the dialog is closed.
       body.textContent = '';
-      if (access()) open.focus();
+      if (offlineReading && isOffline()) offlineOpen?.focus();
+      else if (liveAccess()) open.focus();
+      offlineReading=false;
     });
     buttons.forEach(button => button.addEventListener('click', () => {
       if (!dialog.open || !access() || !VIEWS.includes(button.dataset.t12View)) return;
@@ -830,7 +853,7 @@
         if (!doc.hidden && dialog.open && access()) void load();
       });
     }
-    research.addEventListener('click', () => {
+    research?.addEventListener('click', () => {
       if (!dialog.open || !access() || !pack) return;
       researchEnabled = !researchEnabled;
       if (!researchEnabled) { resetFood();resetActivity();clearReadingLinks(); }

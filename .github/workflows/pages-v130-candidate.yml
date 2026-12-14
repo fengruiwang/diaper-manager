@@ -9,6 +9,8 @@ on:
       - 'scripts/build-pages-v130-candidate.cjs'
       - 'scripts/build-pages-v130-final.cjs'
       - 'scripts/test-pages-v130-r3-browser.cjs'
+      - 'scripts/test-pages-t12-browser.cjs'
+      - 'scripts/build-t12-content.cjs'
       - 'scripts/check-pages-v130-online.py'
       - 'tests/m3-formal-entry.test.cjs'
       - 'tests/helpers/pages-package.cjs'
@@ -122,9 +124,50 @@ jobs:
             python3 scripts/check-pages-v130-online.py
           else
             git cat-file -e "$XIAOBAO_R3_SOURCE^{commit}" || git fetch --no-tags origin "$XIAOBAO_R3_SOURCE"
-            out="$RUNNER_TEMP/xiaobao-r3-online"
-            node scripts/build-pages-v130-final.cjs --r3 --source "$XIAOBAO_R3_SOURCE" --output "$out"
+            out="$RUNNER_TEMP/xiaobao-production-online"
             gh api repos/${{ github.repository }}/pages/builds/latest --jq '{status,commit,error}'
             gh api repos/${{ github.repository }}/pages/builds/latest | jq -e --arg sha "$deployed" '.status=="built" and .commit==$sha'
-            python3 scripts/check-pages-v130-online.py "$out" "$deployed" "$XIAOBAO_R3_SOURCE"
+            if [ "$(git show "$deployed:version.json" | jq -r .revision)" = R4 ]; then
+              mkdir -p "$out"
+              r4_source=$(git show "$deployed:version.json" | jq -er '.source_sha | select(test("^[a-f0-9]{40}$"))')
+              git archive "$deployed" -- .nojekyll '*.js' manifest.webmanifest version.json index.html icons t12 | tar -x -C "$out"
+              python3 scripts/check-pages-v130-online.py "$out" "$deployed" "$r4_source" R4
+            else
+              node scripts/build-pages-v130-final.cjs --r3 --source "$XIAOBAO_R3_SOURCE" --output "$out"
+              python3 scripts/check-pages-v130-online.py "$out" "$deployed" "$XIAOBAO_R3_SOURCE"
+            fi
           fi
+
+
+  r4-package:
+    if: github.ref == 'refs/heads/feature/v1.3.0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build and verify the exact formal R4 static package (no deployment)
+        run: |
+          out="$RUNNER_TEMP/xiaobao-r4"
+          node scripts/build-pages-v130-final.cjs --r4 --source "$GITHUB_SHA" --output "$out"
+          (cd "$out" && find . -type f -print0 | sort -z | xargs -0 sha256sum) > "$RUNNER_TEMP/R4-SHA256SUMS"
+          node scripts/build-pages-v130-final.cjs --r4 --source "$GITHUB_SHA" --output "$out" --check
+          (cd "$out" && sha256sum -c "$RUNNER_TEMP/R4-SHA256SUMS")
+          test "$(find "$out" -type f | wc -l)" -eq 27
+          test ! -e "$out/t12-review.html"
+          node --test tests/t12-*.test.cjs
+      - name: Real Chrome upgrade, formal reading and PWA rollback
+        run: node scripts/test-pages-t12-browser.cjs "$RUNNER_TEMP/xiaobao-r4" --r4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: XiaoBao-V1.3.0-R4-STABLE-VERIFIED
+          path: |
+            ${{ runner.temp }}/xiaobao-r4/
+            ${{ runner.temp }}/R4-SHA256SUMS
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 90

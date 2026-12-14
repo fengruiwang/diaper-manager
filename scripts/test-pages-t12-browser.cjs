@@ -5,7 +5,8 @@ const {execFileSync,spawn}=require('node:child_process');
 const {compile}=require('./build-t12-content.cjs');
 const root=path.resolve(__dirname,'..'),tmp=fs.mkdtempSync(path.join(os.tmpdir(),'xb-t12-browser-'));
 const src=path.join(root,'preview/v1.3.0/formal/t12/content'), r3=path.join(tmp,'r3'), prefix='/diaper-manager/';
-const out=process.argv[2];
+const out=process.argv[2], formalR4=process.argv[3]==='--r4';
+const reviewFile=formalR4?'index.html':'t12-review.html';
 assert.ok(out&&path.isAbsolute(out),'Pass the absolute path of a built T12 candidate');
 const gitR3='e072a18e91ff438256ec14bb842636692369a6b5';
 execFileSync(process.execPath,[path.join(root,'scripts/build-pages-v130-final.cjs'),'--r3','--source',gitR3,'--output',r3]);
@@ -97,16 +98,19 @@ async function main() {
   await evaluate('reg.update().then(()=>true)');
   await wait('Boolean(reg.waiting)','candidate waits for acceptance');
   assert.ok((await evaluate('caches.keys()')).includes('xiaobao-shell-v1.3.0-r3'));
-  await call(async()=>{
+  await call(async(formal)=>{
     const activated=new Promise(ok=>navigator.serviceWorker.addEventListener('controllerchange',ok,{once:true}));
     reg.waiting.postMessage({type:'SKIP_WAITING'});
     await activated;
     const row=await store.get(scope,id);
     if(row.status!=='pending'||localStorage.getItem('xb-review-test-sentinel')!=='retained')throw Error('R3 app data changed');
+    if(formal) for(let i=0;i<80&&(await caches.keys()).includes('xiaobao-shell-v1.3.0-r3');i++) await new Promise(r=>setTimeout(r,50));
     const keys=await caches.keys();
-    if(!keys.includes('xiaobao-shell-v1.3.0-r3')||!keys.some(k=>k.startsWith('xiaobao-t12-candidate-shell-')))throw Error('R3 cache isolated');
-  });
-  console.log('T12_E_BROWSER PASS candidate waits; R3 cache, localStorage and pending outbox preserved');
+    if(formal) {
+      if(keys.includes('xiaobao-shell-v1.3.0-r3')||!keys.includes('xiaobao-shell-v1.3.0-r4'))throw Error('release shell must activate without mixed caches');
+    } else if(!keys.includes('xiaobao-shell-v1.3.0-r3')||!keys.some(k=>k.startsWith('xiaobao-t12-candidate-shell-')))throw Error('R3 cache isolated');
+  },formalR4);
+  console.log(formalR4?'R4_BROWSER PASS R3→R4 shell replacement and pending outbox preservation':'T12_E_BROWSER PASS candidate waits; R3 cache, localStorage and pending outbox preserved');
 
   await navigate('index.html');
   await wait('!document.getElementById("t12Entry").hidden','integrated T12 entry mounted');
@@ -134,14 +138,28 @@ async function main() {
   await wait('!document.getElementById("t12Guide").open','leaving maternal page closes T12');
   console.log('T12_E_BROWSER PASS integrated candidate entry and existing weight, bowel and supplement tabs');
 
-  await navigate('t12-review.html');
+  await navigate(reviewFile);
   await wait('!document.getElementById("t12Entry").hidden','T12 review script mounted');
+  const enter=()=>call(formal=>{
+    if(formal) {
+      if(document.getElementById('xbReleaseVersion')?.textContent!=='V1.3.0 R4')throw Error('R4 revision marker missing');
+      if(!navigator.onLine) {
+        const b=document.getElementById('t12OfflineOpen');
+        if(b.hidden || document.body.dataset.formalFamilyReady==='true')throw Error('offline reference must be separate from family access');
+        b.click();
+        return;
+      }
+      document.body.dataset.formalFamilyReady='true';
+      document.getElementById('tabMaternalHealth').click();
+    }
+    document.getElementById('t12Open').click();
+  },formalR4);
   const open=async()=>{
-    await evaluate('document.getElementById("t12Open").click()');
+    await enter();
     await wait('document.getElementById("t12Version").textContent.includes("待审核")','research bundle loaded');
   };
   await open();
-  await call(()=>{
+  await call(formal=>{
     window.$=id=>document.getElementById(id);
     window.nav=key=>document.querySelector('[data-t12-view="'+key+'"]').click();
     window.body=()=> $('t12Body').textContent;
@@ -149,8 +167,13 @@ async function main() {
     window.tap=label=>{const b=[...$('t12Body').querySelectorAll('button')].find(b=>b.textContent===label);if(!b)throw Error('missing '+label);b.click();};
     window.check=(condition,label)=>{if(!condition)throw Error(label);};
     nav('days');change('t12BrowseDay','1');
-    check(!body().includes('每日重点 ·'),'no draft advice by default');
-    $('t12Research').click();
+    if(formal){
+      check(!$('t12Research') && body().includes('每日重点 ·'),'formal R4 must read directly');
+      check($('t12ResearchStatus').textContent.includes('未经临床专业人员审核'),'honest clinical status');
+    }else{
+      check(!body().includes('每日重点 ·'),'no draft advice by default');
+      $('t12Research').click();
+    }
     change('t12Delivery','vaginal');check(body().includes('顺产补充'),'vaginal');
     change('t12Delivery','caesarean');check(body().includes('剖宫产补充'),'caesarean');
     change('t12Delivery','');check(body().includes('共通内容'),'not specified');
@@ -175,7 +198,7 @@ async function main() {
     const warning=$('t12Nav').querySelector('[data-t12-view="warnings"]').getBoundingClientRect();
     const bbox=modal.getBoundingClientRect();
     check(warning.top>=bbox.top&&warning.bottom<=bbox.bottom&&warning.height>=44,'sticky neutral warning is visible and touchable');
-  });
+  },formalR4);
   await run('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
   await wait('!document.getElementById("t12Guide").open','keyboard escape');
   await wait('document.activeElement.id==="t12Open"','restore focus');
@@ -189,7 +212,7 @@ async function main() {
   await refresh();await checked();
   assert.match(await evaluate('$("t12Version").textContent'),/0\.4\.0-d\.2/);
   await call(()=>{
-    $('t12Research').click();nav('days');change('t12BrowseDay','1');tap('查看关联活动资料');
+    $('t12Research')?.click();nav('days');change('t12BrowseDay','1');tap('查看关联活动资料');
     check($('t12Body').querySelector('a[href="https://media.example.test/never-fetched"]').textContent==='合格的活动测试视频','valid media link');
     tap('返回活动目录');tap('放松呼吸与换姿');
     check(!body().includes('待审的活动测试视频'),'pending hidden');
@@ -202,7 +225,7 @@ async function main() {
   await run('Network.enable');
   const net=offline=>run('Network.emulateNetworkConditions',{offline,latency:0,downloadThroughput:-1,uploadThroughput:-1});
   const count=requests.length;
-  offlineServer=true;await net(true);await navigate('t12-review.html');await open();
+  offlineServer=true;await net(true);await navigate(reviewFile);await open();
   assert.match(await evaluate('document.getElementById("t12Version").textContent'),/0\.4\.0-d\.2.*暂用已核验的本地内容/);
   assert.equal(requests.length,count);
   offlineServer=false;await net(false);
@@ -213,12 +236,39 @@ async function main() {
   current=withdrawn.descriptor;
   await refresh();await checked();
   assert.match(await evaluate('document.getElementById("t12Body").textContent'),/暂时没能加载/);
-  offlineServer=true;await net(true);await navigate('t12-review.html');
+  offlineServer=true;await net(true);await navigate(reviewFile);
   await wait('!document.getElementById("t12Entry").hidden','offline review shell');
-  await evaluate('document.getElementById("t12Open").click()');await checked();
+  await enter();await checked();
   assert.match(await evaluate('document.getElementById("t12Body").textContent'),/暂时没能加载/);
   offlineServer=false;await net(false);
   console.log('T12_E_BROWSER PASS media admission; independent update, corrupt package, real offline reload, rollback and revocation');
+  if(!formalR4)return;
+
+  await call(async()=>{
+    const scope={familyId:'f1310000-0000-4000-8000-000000000001',actorUid:'a'};
+    const id='a1310000-0000-4000-8000-000000000002';
+    const store=XBDurableOutbox.create({indexedDB,contract:XBOutboxContract,dbName:'xiaobao-maternal-health-v130'});
+    await store.enqueue(XBOutboxContract.createOperation({id,type:'maternal-health.upsert',...scope,expectedRevision:0,
+      payload:{nextBody:{schemaVersion:1,items:[]}},createdAt:'2026-12-14T01:00:00Z'}));
+    document.getElementById('t12Close').click();
+  });
+  phase=r3;
+  await call(async()=>{const reg=await navigator.serviceWorker.getRegistration();await reg.update();});
+  await wait('!document.getElementById("pwaUpdateNotice").hidden','actual rollback prompt');
+  await call(()=>{window.confirm=()=>true;document.getElementById('pwaUpdateNow').click();});
+  await wait('document.readyState==="complete" && !document.getElementById("t12Entry")','R3 index after confirming rollback');
+  await call(async()=>{
+    const keys=await caches.keys();
+    if(!keys.includes('xiaobao-shell-v1.3.0-r3')||keys.includes('xiaobao-shell-v1.3.0-r4'))throw Error('R4 cache remained active');
+    const scope={familyId:'f1310000-0000-4000-8000-000000000001',actorUid:'a'};
+    const store=XBDurableOutbox.create({indexedDB,contract:XBOutboxContract,dbName:'xiaobao-maternal-health-v130'});
+    for(const id of ['a1310000-0000-4000-8000-000000000001','a1310000-0000-4000-8000-000000000002'])
+      if((await store.get(scope,id))?.status!=='pending')throw Error('rollback lost pending record');
+    if(localStorage.getItem('xb-review-test-sentinel')!=='retained')throw Error('rollback lost local storage');
+  });
+  offlineServer=true;await net(true);await navigate('index.html');
+  if(await evaluate('Boolean(document.getElementById("t12Entry"))'))throw Error('R3 offline shell incorrectly serves R4');
+  console.log('R4_BROWSER PASS real PWA rollback prompt, offline R3 shell and both pending records');
 }
 
 main().catch(err=>{console.error(err);process.exitCode=1;}).finally(async()=>{
