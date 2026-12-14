@@ -1,42 +1,72 @@
 {
   "schemaVersion": 1,
-  "contentVersion": "0.4.0-b.1",
+  "contentVersion": "0.4.0-c.1",
   "items": [
     {
       "id": "S01",
       "reviewStatus": "research_only",
       "start": 1,
-      "end": 7
+      "end": 7,
+      "researchPreview": {
+        "title": "刚分娩与初回家",
+        "focus": "先顾好休息、出血、疼痛与排泄；如果在院里，进食和起身先跟医护确认。出院时把随访和求助方式记清。",
+        "applicability": "WHO、国家基本公卫；提醒涉及实际住院／出院状态，不推断第几天出院。"
+      }
     },
     {
       "id": "S02",
       "reviewStatus": "research_only",
       "start": 8,
-      "end": 14
+      "end": 14,
+      "researchPreview": {
+        "title": "在家观察变化",
+        "focus": "看恶露和伤口有没有变差，留意头痛、视力或发热；先观察趋势，不用日期表判断正常。",
+        "applicability": "CDC、NICE 产后护理、NHS 剖宫产恢复；危险症状不限定在本周。"
+      }
     },
     {
       "id": "S03",
       "reviewStatus": "research_only",
       "start": 15,
-      "end": 21
+      "end": 21,
+      "researchPreview": {
+        "title": "留意影响日常的困扰",
+        "focus": "如果走、坐、如厕或抱娃仍费力，优先寻求支持或评估。疼痛、漏尿、下坠不是加练的理由。",
+        "applicability": "NICE 产后／盆底指南；不是等到这周才咨询。"
+      }
     },
     {
       "id": "S04",
       "reviewStatus": "research_only",
       "start": 22,
-      "end": 28
+      "end": 28,
+      "researchPreview": {
+        "title": "维持舒服的生活节奏",
+        "focus": "能耐受的活动保持原来的量即可；喂养不适、睡眠、情绪和家属分工和身体护理一样有用。",
+        "applicability": "WHO、NICE、CSEP、ABM；日期不代表应加量。"
+      }
     },
     {
       "id": "S05",
       "reviewStatus": "research_only",
       "start": 29,
-      "end": 35
+      "end": 35,
+      "researchPreview": {
+        "title": "把家务照护也算进体力",
+        "focus": "把抱娃和家务算进活动量；留意活动后的反应。按自己的意愿和身体情况讨论亲密与避孕。",
+        "applicability": "CSEP、NICE；不以天数放开较重负荷或亲密。"
+      }
     },
     {
       "id": "S06",
       "reviewStatus": "research_only",
       "start": 36,
-      "end": 42
+      "end": 42,
+      "researchPreview": {
+        "title": "带着真实问题去复查",
+        "focus": "按实际预约整理要问的问题，了解下一步怎么照护、活动和找人帮忙。复查节点不是阶段考核。",
+        "applicability": "国家基本公卫、WHO；访视与复查按实际预约，来源时间口径不合并。"
+      }
     }
   ]
 }

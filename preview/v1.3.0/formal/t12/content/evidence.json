@@ -1,41 +1,147 @@
 {
   "schemaVersion": 1,
-  "contentVersion": "0.4.0-b.1",
+  "contentVersion": "0.4.0-c.1",
   "items": [
     {
       "id": "E-A",
       "reviewStatus": "research_only",
-      "summary": "WHO 2022 母体评估、NICE NG194 恶露和会阴、NHS 剖宫产恢复"
+      "summary": "WHO 2022 母体评估、NICE NG194 恶露和会阴、NHS 剖宫产恢复",
+      "sources": [
+        {
+          "title": "WHO 2022 推荐 1",
+          "url": "https://www.ncbi.nlm.nih.gov/books/NBK579650/"
+        },
+        {
+          "title": "NICE NG194 §1.2.13–21",
+          "url": "https://www.nice.org.uk/guidance/ng194/chapter/Recommendations"
+        },
+        {
+          "title": "NHS 剖宫产恢复",
+          "url": "https://www.nhs.uk/tests-and-treatments/caesarean-section/recovery/"
+        }
+      ]
     },
     {
       "id": "E-B",
       "reviewStatus": "research_only",
-      "summary": "CDC 紧急危险信号、NICE 产后风险"
+      "summary": "CDC 紧急危险信号、NICE 产后风险",
+      "sources": [
+        {
+          "title": "NICE NG133 §1.5、1.9",
+          "url": "https://www.nice.org.uk/guidance/ng133/chapter/Recommendations"
+        },
+        {
+          "title": "CDC 2024 产后警示",
+          "url": "https://www.cdc.gov/hearher/maternal-warning-signs/"
+        }
+      ]
     },
     {
       "id": "E-C",
       "reviewStatus": "research_only",
-      "summary": "CSEP 产后活动指南、NICE NG210 盆底"
+      "summary": "CSEP 产后活动指南、NICE NG210 盆底",
+      "sources": [
+        {
+          "title": "CSEP 2025 产后第一年指南",
+          "url": "https://bjsm.bmj.com/content/59/8/515/"
+        },
+        {
+          "title": "NICE NG210 盆底功能障碍",
+          "url": "https://www.nice.org.uk/guidance/ng210/chapter/recommendations"
+        },
+        {
+          "title": "NHS 产后腹部和腰背",
+          "url": "https://www.nhs.uk/baby/support-and-services/your-post-pregnancy-body/"
+        }
+      ]
     },
     {
       "id": "E-D",
       "reviewStatus": "research_only",
-      "summary": "中国居民膳食指南及菜谱研究稿"
+      "summary": "中国居民膳食指南及菜谱研究稿",
+      "sources": [
+        {
+          "title": "中国居民膳食指南 2022",
+          "url": "https://www.cnsoc.org/bookpublica/0522202019.html"
+        },
+        {
+          "title": "中国营养学会乳母指南 2022",
+          "url": "https://dg.cnsoc.org/article/04/hjgfxca3Ra69sKbvqDETbg.html"
+        },
+        {
+          "title": "WHO 产后补铁，2016/2023",
+          "url": "https://www.who.int/tools/elena/interventions/iron-postpartum"
+        },
+        {
+          "title": "WHO 食品安全五要点",
+          "url": "https://www.who.int/docs/default-source/food-safety/five-keys-to-safer-food-poster/5keys-en.pdf"
+        }
+      ]
     },
     {
       "id": "E-E",
       "reviewStatus": "research_only",
-      "summary": "NICE 喂养、ABM #36"
+      "summary": "NICE 喂养、ABM #36",
+      "sources": [
+        {
+          "title": "NICE NG194 喂养章节",
+          "url": "https://www.nice.org.uk/guidance/ng194/chapter/Recommendations"
+        },
+        {
+          "title": "ABM #36，2022",
+          "url": "https://www.bfmed.org/assets/ABM%20Protocol%20%2336.pdf"
+        },
+        {
+          "title": "NHS 体位",
+          "url": "https://www.nhs.uk/best-start-in-life/baby/feeding-your-baby/breastfeeding/how-to-breastfeed/breastfeeding-positions/"
+        }
+      ]
     },
     {
       "id": "E-F",
       "reviewStatus": "research_only",
-      "summary": "WHO 产后支持、NICE CG192"
+      "summary": "WHO 产后支持、NICE CG192",
+      "sources": [
+        {
+          "title": "WHO 2022 母亲照护及家庭参与",
+          "url": "https://www.ncbi.nlm.nih.gov/books/NBK579650/"
+        },
+        {
+          "title": "NICE CG192 §1.5.11–12",
+          "url": "https://www.nice.org.uk/guidance/cg192/chapter/recommendations"
+        },
+        {
+          "title": "ACOG 临床实践指南第 4 号，2023",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/37486660/"
+        },
+        {
+          "title": "ACOG 持续产后照护 2018",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/29683911/"
+        }
+      ]
     },
     {
       "id": "E-G",
       "reviewStatus": "research_only",
-      "summary": "国家基本公卫规范/WHO 随访；实际预约优先"
+      "summary": "国家基本公卫规范/WHO 随访；实际预约优先",
+      "sources": [
+        {
+          "title": "国内基本公卫第三版第（四）（五）节，2017",
+          "url": "https://www.nhc.gov.cn/ewebeditor/uploadfile/2017/04/20170417104506514.pdf#page=47"
+        },
+        {
+          "title": "WHO 2022 推荐 44",
+          "url": "https://www.ncbi.nlm.nih.gov/books/NBK579650/"
+        },
+        {
+          "title": "ACOG 持续照护 2018",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/29683911/"
+        },
+        {
+          "title": "WHO 避孕医学适用标准第六版，2025",
+          "url": "https://www.who.int/publications/i/item/9789240115583"
+        }
+      ]
     }
   ]
 }

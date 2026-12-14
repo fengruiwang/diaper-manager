@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "contentVersion": "0.4.0-b.1",
+  "contentVersion": "0.4.0-c.1",
   "items": [
     {
       "id": "D01",
@@ -27,7 +27,15 @@
       "deliveryModes": [
         "vaginal",
         "caesarean"
-      ]
+      ],
+      "researchPreview": {
+        "title": "入院休养｜先把异常告诉医护",
+        "focus": "今天先休息。出血、疼痛或呼吸跟刚才不一样，直接告诉床边医护。",
+        "deliveryNotes": {
+          "vaginal": "第一次下床如头晕，先叫医护；有会阴伤口时，请他们告诉你怎么照顾。",
+          "caesarean": "首次进食、离床和导尿由手术或麻醉团队安排，别自己试着起身。"
+        }
+      }
     },
     {
       "id": "D02",
@@ -54,7 +62,15 @@
       "deliveryModes": [
         "vaginal",
         "caesarean"
-      ]
+      ],
+      "researchPreview": {
+        "title": "排尿与疼痛｜看能不能尿、痛没痛重",
+        "focus": "如果尿不出来，或疼痛和出血加重，请现在告诉医护。",
+        "deliveryNotes": {
+          "vaginal": "排尿时会阴很痛，或尿意与排尿不对劲，可以请医护看看；不必忍着。",
+          "caesarean": "拔管和能否自行排尿按团队安排；没排出或不适及时说，不照表计时。"
+        }
+      }
     },
     {
       "id": "D03",
@@ -81,7 +97,15 @@
       "deliveryModes": [
         "vaginal",
         "caesarean"
-      ]
+      ],
+      "researchPreview": {
+        "title": "出院交接｜把三件事问清",
+        "focus": "如果准备回家，让家人记下怎么护理、何时复诊、出了问题找谁。没出院就照病房安排。",
+        "deliveryNotes": {
+          "vaginal": "如果有较重的会阴裂伤，问清如厕、排便和伤口复查安排。",
+          "caesarean": "问清敷料能否自行处理、怎样清洁、哪些活动先别做，再请家人记下来。"
+        }
+      }
     },
     {
       "id": "D04",
@@ -108,7 +132,15 @@
       "deliveryModes": [
         "vaginal",
         "caesarean"
-      ]
+      ],
+      "researchPreview": {
+        "title": "喂养或抱娃｜先让自己坐舒服",
+        "focus": "喂养或抱娃时给背和手臂找个支撑；疼或喂得费力，可以请医护帮忙看看。",
+        "deliveryNotes": {
+          "vaginal": "坐着压痛会阴就换个舒服姿势，不需要硬撑。",
+          "caesarean": "选不压切口的姿势，请家人把宝宝递到手边，少费一次起身。"
+        }
+      }
     },
     {
       "id": "D05",
@@ -136,7 +168,15 @@
       "deliveryModes": [
         "vaginal",
         "caesarean"
-      ]
+      ],
+      "researchPreview": {
+        "title": "排便｜不要硬使劲",
+        "focus": "能正常吃饭时，换点熟蔬菜、全谷和水果。一直排便困难可请医护帮忙；腹痛加重或反复呕吐不要当普通便秘。",
+        "deliveryNotes": {
+          "vaginal": "重度裂伤按医护给的排便方案做，不自行加练或换药。",
+          "caesarean": "腹痛同时明显腹胀或反复呕吐，不自行当作普通便秘处理，尽快就医评估。"
+        }
+      }
     },
     {
       "id": "D06",
@@ -159,7 +199,12 @@
           "E-F"
         ]
       },
-      "deliveryModes": []
+      "deliveryModes": [],
+      "researchPreview": {
+        "title": "休息｜先交掉一件事",
+        "focus": "请家人接手一件事，比如做饭、换尿布或招呼访客，给自己留一段不被打断的休息。",
+        "deliveryNotes": {}
+      }
     },
     {
       "id": "D07",
@@ -186,7 +231,15 @@
       "deliveryModes": [
         "vaginal",
         "caesarean"
-      ]
+      ],
+      "researchPreview": {
+        "title": "核对随访｜把最想问的一件事留下",
+        "focus": "核对医院或社区给的访视安排；把困扰的问题记一句就好。危险信号不等预约。",
+        "deliveryNotes": {
+          "vaginal": "如果会阴疼或影响如厕仍困扰你，把具体什么时候疼告诉医护。",
+          "caesarean": "若有拆线、换药或切口复查安排，按实际预约，不按 App 天数处理。"
+        }
+      }
     },
     {
       "id": "D08",
@@ -213,7 +266,15 @@
       "deliveryModes": [
         "vaginal",
         "caesarean"
-      ]
+      ],
+      "researchPreview": {
+        "title": "恶露｜看趋势，不用对色卡",
+        "focus": "留意是否突然变多、出现明显异味，或伴疼痛发热。这些变化不必等下一次预约。",
+        "deliveryNotes": {
+          "vaginal": "如果很难分清是会阴伤口还是阴道出血，请医护判断，不自行检查伤口深处。",
+          "caesarean": "剖宫产也会有恶露；阴道出血变化和腹部切口变化分开告诉医护。"
+        }
+      }
     },
     {
       "id": "D09",
@@ -240,7 +301,15 @@
       "deliveryModes": [
         "vaginal",
         "caesarean"
-      ]
+      ],
+      "researchPreview": {
+        "title": "试走｜舒服才继续",
+        "focus": "已获准、站得稳且无异常时，可以试着在平地走一小段；不必比昨天多走。",
+        "deliveryNotes": {
+          "vaginal": "走动让会阴痛、盆底坠胀明显时，先停，不把坚持当恢复。",
+          "caesarean": "走动明显牵拉切口或术后限制还不清楚，先停并确认，别按今天的编号加量。"
+        }
+      }
     },
     {
       "id": "D10",
@@ -263,7 +332,12 @@
           "E-B"
         ]
       },
-      "deliveryModes": []
+      "deliveryModes": [],
+      "researchPreview": {
+        "title": "头痛和视力｜有新变化时尽快求助",
+        "focus": "头痛很重、越来越重，或新出现视力变化时马上求助，不必先反复量血压。",
+        "deliveryNotes": {}
+      }
     },
     {
       "id": "D11",
@@ -290,7 +364,15 @@
       "deliveryModes": [
         "vaginal",
         "caesarean"
-      ]
+      ],
+      "researchPreview": {
+        "title": "伤口变化｜比昨天更痛别硬扛",
+        "focus": "红肿或疼痛加重、流脓或裂开，请立即就医评估。",
+        "deliveryNotes": {
+          "vaginal": "留意会阴在坐下、如厕时有没有更痛；别只以有没有拆线判断。",
+          "caesarean": "留意腹部切口是否更红、更痛或渗液，别为观察而擅自揭敷料。"
+        }
+      }
     },
     {
       "id": "D12",
@@ -314,7 +396,12 @@
           "E-C"
         ]
       },
-      "deliveryModes": []
+      "deliveryModes": [],
+      "researchPreview": {
+        "title": "肩背｜给手肘和脚找支撑",
+        "focus": "喂养或久抱后，先把双脚踩稳，给腰背和前臂垫个支撑，再看会不会轻松些。",
+        "deliveryNotes": {}
+      }
     },
     {
       "id": "D13",
@@ -342,7 +429,15 @@
       "deliveryModes": [
         "vaginal",
         "caesarean"
-      ]
+      ],
+      "researchPreview": {
+        "title": "便秘｜把「一直不顺」说出来",
+        "focus": "熟菜、燕麦、水果可以换着吃。还是排便困难，告诉医护排便费不费力、痛不痛，不必猛补或硬使劲。",
+        "deliveryNotes": {
+          "vaginal": "如有裂伤或控制排便困难，复核之前的护理交代。",
+          "caesarean": "如果正在按术后或用药计划处理便秘，别自行改药；合并明显腹胀、严重腹痛或反复呕吐就医。"
+        }
+      }
     },
     {
       "id": "D14",
@@ -365,7 +460,12 @@
           "E-F"
         ]
       },
-      "deliveryModes": []
+      "deliveryModes": [],
+      "researchPreview": {
+        "title": "情绪｜影响生活就可以开口",
+        "focus": "低落、担心或睡不好已经影响日常，就可以联系人帮忙。不用等满两周，也不用先证明自己够累。",
+        "deliveryNotes": {}
+      }
     },
     {
       "id": "D15",
@@ -392,7 +492,15 @@
       "deliveryModes": [
         "vaginal",
         "caesarean"
-      ]
+      ],
+      "researchPreview": {
+        "title": "盆底｜有症状不靠多练解决",
+        "focus": "漏尿、下坠、盆底痛或控便困难持续时，适合先评估；今天不安排自行跟练。",
+        "deliveryNotes": {
+          "vaginal": "有较重裂伤、会阴痛或控便困难时，告诉医护这些变化。",
+          "caesarean": "剖宫产后也可能有盆底困扰；如果仍在导尿或有专科限制，按医嘱处理。"
+        }
+      }
     },
     {
       "id": "D16",
@@ -415,7 +523,12 @@
           "E-D"
         ]
       },
-      "deliveryModes": []
+      "deliveryModes": [],
+      "researchPreview": {
+        "title": "能吃进去更要紧",
+        "focus": "蛋、豆腐、鸡肉或鱼可按喜好轮换；饭菜吃不下时，先选自己耐受的家常搭配。",
+        "deliveryNotes": {}
+      }
     },
     {
       "id": "D17",
@@ -439,7 +552,12 @@
           "E-F"
         ]
       },
-      "deliveryModes": []
+      "deliveryModes": [],
+      "researchPreview": {
+        "title": "抱娃累了｜早点请人接手",
+        "focus": "腰背不舒服时可以先放低手边物品的拿取难度，请家人接手抱一会儿；有支撑比硬撑有用。",
+        "deliveryNotes": {}
+      }
     },
     {
       "id": "D18",
@@ -463,7 +581,12 @@
           "E-D"
         ]
       },
-      "deliveryModes": []
+      "deliveryModes": [],
+      "researchPreview": {
+        "title": "体力｜留意疲倦和头晕",
+        "focus": "异常疲倦或头晕持续时告诉医护，不靠红糖水或自行增减铁剂应付。突然晕厥按危险信号处理。",
+        "deliveryNotes": {}
+      }
     },
     {
       "id": "D19",
@@ -486,7 +609,12 @@
           "E-F"
         ]
       },
-      "deliveryModes": []
+      "deliveryModes": [],
+      "researchPreview": {
+        "title": "分工｜选一件不必自己做的事",
+        "focus": "洗衣、备饭、接待来客，挑一件交给家人。今晚能少起一次身也是有用的支持。",
+        "deliveryNotes": {}
+      }
     },
     {
       "id": "D20",
@@ -513,7 +641,15 @@
       "deliveryModes": [
         "vaginal",
         "caesarean"
-      ]
+      ],
+      "researchPreview": {
+        "title": "疼痛｜看有没有影响生活",
+        "focus": "疼痛越来越重，或持续到影响睡觉、走动或如厕，联系医护，不必只给自己打疼痛分。",
+        "deliveryNotes": {
+          "vaginal": "留意痛是不是集中在会阴、坐下或排便时更明显；告诉医护具体场景。",
+          "caesarean": "说清是切口表面痛还是肚子里面痛、活动是否会牵扯；严重或加重不要拖。"
+        }
+      }
     },
     {
       "id": "D21",
@@ -538,7 +674,12 @@
           "E-G"
         ]
       },
-      "deliveryModes": []
+      "deliveryModes": [],
+      "researchPreview": {
+        "title": "回看一周｜哪些需要提出来",
+        "focus": "只选一个仍困扰你的问题：出血、伤口、排泄、喂养、情绪都可以。不用为了完成日卡专门记录。",
+        "deliveryNotes": {}
+      }
     },
     {
       "id": "D22",
@@ -561,7 +702,12 @@
           "E-C"
         ]
       },
-      "deliveryModes": []
+      "deliveryModes": [],
+      "researchPreview": {
+        "title": "走动｜不必每次都比上次远",
+        "focus": "如果之前走得舒服且已获准，保持原来的量就好。累或不舒服就停，不比较步数。",
+        "deliveryNotes": {}
+      }
     },
     {
       "id": "D23",
@@ -585,7 +731,12 @@
           "E-B"
         ]
       },
-      "deliveryModes": []
+      "deliveryModes": [],
+      "researchPreview": {
+        "title": "乳房与喂养｜持续疼就找帮助",
+        "focus": "乳房反复疼、乳头总是破损或一直喂得费力，可以请医护看看；红热痛伴发热看危险信号，不用力揉。",
+        "deliveryNotes": {}
+      }
     },
     {
       "id": "D24",
@@ -612,7 +763,15 @@
       "deliveryModes": [
         "vaginal",
         "caesarean"
-      ]
+      ],
+      "researchPreview": {
+        "title": "排泄与下坠｜值得评估",
+        "focus": "走路、咳嗽或如厕时有漏尿、下坠或控制不住排便，可以问医护；别照视频加练。",
+        "deliveryNotes": {
+          "vaginal": "如果曾有较重裂伤，控便问题在求助时记得主动提。",
+          "caesarean": "不要因为是剖宫产就略过漏尿、下坠或排泄问题。"
+        }
+      }
     },
     {
       "id": "D25",
@@ -636,7 +795,12 @@
           "E-E"
         ]
       },
-      "deliveryModes": []
+      "deliveryModes": [],
+      "researchPreview": {
+        "title": "换姿势｜让肩颈歇一歇",
+        "focus": "久抱、久坐后先请人接一下，坐稳、让脚和手臂有支撑，再轻缓换姿；疼就不做。",
+        "deliveryNotes": {}
+      }
     },
     {
       "id": "D26",
@@ -659,7 +823,12 @@
           "E-F"
         ]
       },
-      "deliveryModes": []
+      "deliveryModes": [],
+      "researchPreview": {
+        "title": "睡眠与情绪｜让家人腾一段安静时间",
+        "focus": "如果长期觉得低落、担忧或睡不好，跟信任的人说，也可以联系专业人员；家人可接手一段照护。",
+        "deliveryNotes": {}
+      }
     },
     {
       "id": "D27",
@@ -682,7 +851,12 @@
           "E-D"
         ]
       },
-      "deliveryModes": []
+      "deliveryModes": [],
+      "researchPreview": {
+        "title": "备餐｜简单、熟透就好",
+        "focus": "请家人做两样好加热的菜。生熟分开，剩菜及时冷藏，吃前彻底加热。",
+        "deliveryNotes": {}
+      }
     },
     {
       "id": "D28",
@@ -709,7 +883,15 @@
       "deliveryModes": [
         "vaginal",
         "caesarean"
-      ]
+      ],
+      "researchPreview": {
+        "title": "准备复诊｜把出门变简单",
+        "focus": "核对真实预约；让家人安排接送。异常不要留到那天再问。",
+        "deliveryNotes": {
+          "vaginal": "若会阴仍不舒服，可写下最影响坐、走或如厕的一种情况。",
+          "caesarean": "如有原定切口复查、换药或术后用药安排，按各自的时间走。"
+        }
+      }
     },
     {
       "id": "D29",
@@ -736,7 +918,15 @@
       "deliveryModes": [
         "vaginal",
         "caesarean"
-      ]
+      ],
+      "researchPreview": {
+        "title": "家务也是负荷",
+        "focus": "抱娃、做家务也耗体力；活动后痛或出血变多，先停，较重或突然变化看危险信号。",
+        "deliveryNotes": {
+          "vaginal": "有下坠、漏尿加重或会阴痛时，先把令症状加重的活交给家人。",
+          "caesarean": "需要提重物或反复弯腰的家务先看出院限制，不靠这一天自行放开。"
+        }
+      }
     },
     {
       "id": "D30",
@@ -763,7 +953,15 @@
       "deliveryModes": [
         "vaginal",
         "caesarean"
-      ]
+      ],
+      "researchPreview": {
+        "title": "腹部不适｜先看日常功能",
+        "focus": "起身、走路或照护宝宝明显费力时，可以请专业人员评估；不用量指宽给自己打分，也不教卷腹跟练。",
+        "deliveryNotes": {
+          "vaginal": "腹部问题和盆底坠胀或漏尿可以一起向康复人员提。",
+          "caesarean": "切口未愈、活动时切口牵扯痛或肚子痛，先请医护评估再谈训练。"
+        }
+      }
     },
     {
       "id": "D31",
@@ -786,7 +984,12 @@
           "E-D"
         ]
       },
-      "deliveryModes": []
+      "deliveryModes": [],
+      "researchPreview": {
+        "title": "饮食｜先保证能长期吃",
+        "focus": "不设减重目标。选能长期吃的家常饭，饿了按需要加餐；疲劳明显或食欲持续很差可咨询。",
+        "deliveryNotes": {}
+      }
     },
     {
       "id": "D32",
@@ -809,7 +1012,12 @@
           "E-G"
         ]
       },
-      "deliveryModes": []
+      "deliveryModes": [],
+      "researchPreview": {
+        "title": "亲密与避孕｜按你的意愿来",
+        "focus": "不想或不舒服都可以等；计划恢复亲密、或对避孕有疑问，可以先问医护，不凭月经没来判断。",
+        "deliveryNotes": {}
+      }
     },
     {
       "id": "D33",
@@ -834,7 +1042,12 @@
           "E-F"
         ]
       },
-      "deliveryModes": []
+      "deliveryModes": [],
+      "researchPreview": {
+        "title": "喂养｜妈妈也要吃饭休息",
+        "focus": "无论怎样喂，给自己留吃饭和休息时间；请家人接一件喂养以外的事。",
+        "deliveryNotes": {}
+      }
     },
     {
       "id": "D34",
@@ -858,7 +1071,12 @@
           "E-C"
         ]
       },
-      "deliveryModes": []
+      "deliveryModes": [],
+      "researchPreview": {
+        "title": "盆底或排泄困扰｜把触发场景告诉医护",
+        "focus": "若问题还在，想一想是走路、咳嗽、站久还是如厕时更明显，挑一个例子告诉医护。",
+        "deliveryNotes": {}
+      }
     },
     {
       "id": "D35",
@@ -882,7 +1100,12 @@
           "E-G"
         ]
       },
-      "deliveryModes": []
+      "deliveryModes": [],
+      "researchPreview": {
+        "title": "不赶进度｜准备一条想问的问题",
+        "focus": "最想解决的是哪件事？有痛、出血或心情困扰，也可以只记一句，不拿别人当进度表。",
+        "deliveryNotes": {}
+      }
     },
     {
       "id": "D36",
@@ -905,7 +1128,12 @@
           "E-F"
         ]
       },
-      "deliveryModes": []
+      "deliveryModes": [],
+      "researchPreview": {
+        "title": "夜间休息｜先分一个时段",
+        "focus": "和家人约定一个能接手的夜间照护时段；睡眠或疲劳持续影响生活可以咨询医护。",
+        "deliveryNotes": {}
+      }
     },
     {
       "id": "D37",
@@ -929,7 +1157,12 @@
           "E-C"
         ]
       },
-      "deliveryModes": []
+      "deliveryModes": [],
+      "researchPreview": {
+        "title": "活动后的反应｜比走了多远更重要",
+        "focus": "活动后新痛、出血变多、下坠或头晕，先停，不提高下次强度。严重或突然变化去看危险信号。",
+        "deliveryNotes": {}
+      }
     },
     {
       "id": "D38",
@@ -952,7 +1185,12 @@
           "E-D"
         ]
       },
-      "deliveryModes": []
+      "deliveryModes": [],
+      "researchPreview": {
+        "title": "可持续的吃法｜挑几道顺手菜",
+        "focus": "杂粮饭、豆腐、蛋或瘦肉、蔬菜都能轮换；不需要为了满六周换一套吃法。",
+        "deliveryNotes": {}
+      }
     },
     {
       "id": "D39",
@@ -979,7 +1217,15 @@
       "deliveryModes": [
         "vaginal",
         "caesarean"
-      ]
+      ],
+      "researchPreview": {
+        "title": "复查前｜带实际医嘱和问题",
+        "focus": "准备正在用的药、出院交代以及最想问的问题。不用为了 App 拍伤口照片或补填记录。",
+        "deliveryNotes": {
+          "vaginal": "会阴愈合、大小便控制或盆底不适，可以在同一次就诊问。",
+          "caesarean": "带手术或切口护理交代；如果还痛，说明是什么动作或场景会触发。"
+        }
+      }
     },
     {
       "id": "D40",
@@ -1007,7 +1253,15 @@
       "deliveryModes": [
         "vaginal",
         "caesarean"
-      ]
+      ],
+      "researchPreview": {
+        "title": "想恢复运动｜把项目说具体",
+        "focus": "复查时可以说清楚想恢复的是快走、跑跳还是力量训练，问什么时候、按什么条件开始。不因满 42 天自动获准。",
+        "deliveryNotes": {
+          "vaginal": "仍有漏尿、下坠、疼痛或较重裂伤时，先问是否要作盆底评估。",
+          "caesarean": "先核对术后限制、切口恢复和当前症状，再问怎么增加负荷。"
+        }
+      }
     },
     {
       "id": "D41",
@@ -1031,7 +1285,12 @@
           "E-G"
         ]
       },
-      "deliveryModes": []
+      "deliveryModes": [],
+      "researchPreview": {
+        "title": "把有效的帮助留下来",
+        "focus": "问问自己哪种分工真的让你轻松一点。情绪、睡眠或身体困扰不必因快满六周而停止求助。",
+        "deliveryNotes": {}
+      }
     },
     {
       "id": "D42",
@@ -1059,7 +1318,15 @@
       "deliveryModes": [
         "vaginal",
         "caesarean"
-      ]
+      ],
+      "researchPreview": {
+        "title": "复查与下一步｜不是交卷",
+        "focus": "按实际预约复查，挑最想问的一件事。第 43 天起按周主题阅读，不加打卡，危险信号仍在。",
+        "deliveryNotes": {
+          "vaginal": "可以讨论会阴、排泄与盆底症状；是否需要评估跟实际情况走。",
+          "caesarean": "可以讨论切口、疼痛与活动限制；六周不等于自动解除术后限制。"
+        }
+      }
     }
   ]
 }

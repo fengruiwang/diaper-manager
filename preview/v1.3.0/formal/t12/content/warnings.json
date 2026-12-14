@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "contentVersion": "0.4.0-b.1",
+  "contentVersion": "0.4.0-c.1",
   "items": [
     {
       "id": "warning:W1",
@@ -8,6 +8,21 @@
       "refs": {
         "evidence": [
           "E-B"
+        ]
+      },
+      "researchPreview": {
+        "title": "出血",
+        "body": "出血突然大量增加或伴晕厥、心慌；大血块、疑似组织排出或出血越来越多，也须及时评估。",
+        "evidenceNote": "[CDC，产后出血](https://www.cdc.gov/hearher/maternal-warning-signs/)把一小时浸透一片或更多卫生巾列作例子；[NICE NG194 §1.2.13–15](https://www.nice.org.uk/guidance/ng194/chapter/Recommendations)强调出血增加等趋势。示例不能用来排除其他危险情况；不要求等足一小时才求助。",
+        "sources": [
+          {
+            "title": "CDC，产后出血",
+            "url": "https://www.cdc.gov/hearher/maternal-warning-signs/"
+          },
+          {
+            "title": "NICE NG194 §1.2.13–15",
+            "url": "https://www.nice.org.uk/guidance/ng194/chapter/Recommendations"
+          }
         ]
       }
     },
@@ -18,6 +33,21 @@
         "evidence": [
           "E-B"
         ]
+      },
+      "researchPreview": {
+        "title": "心肺和血栓",
+        "body": "胸痛、呼吸困难或晕厥应急救。单侧腿明显肿、痛、发红应立即就医评估；若同时胸痛、气促或晕厥，拨 120。",
+        "evidenceNote": "[CDC，心肺与单侧肢体警示](https://www.cdc.gov/hearher/maternal-warning-signs/)；[NHS，产后身体变化](https://www.nhs.uk/pregnancy/labour-and-birth/your-body/)。不靠外观照片排除，不先运动或按摩尝试解决。",
+        "sources": [
+          {
+            "title": "CDC，心肺与单侧肢体警示",
+            "url": "https://www.cdc.gov/hearher/maternal-warning-signs/"
+          },
+          {
+            "title": "NHS，产后身体变化",
+            "url": "https://www.nhs.uk/pregnancy/labour-and-birth/your-body/"
+          }
+        ]
       }
     },
     {
@@ -26,6 +56,25 @@
       "refs": {
         "evidence": [
           "E-B"
+        ]
+      },
+      "researchPreview": {
+        "title": "感染、伤口和腹痛",
+        "body": "体温达到或超过 38°C、恶露有明显臭味、下腹剧痛或越来越痛、切口/会阴红肿加重、流脓或裂开，不能只在家观察。症状重或迅速恶化按急症处理。",
+        "evidenceNote": "[CDC，发热和严重腹痛](https://www.cdc.gov/hearher/maternal-warning-signs/)；[NICE NG194，感染与会阴评估](https://www.nice.org.uk/guidance/ng194/chapter/Recommendations)；[NHS 切口护理](https://www.nhs.uk/tests-and-treatments/caesarean-section/recovery/)。不再加「还要明显不舒服」作为发热求助门槛；不按 App 自行换敷料或用抗生素。",
+        "sources": [
+          {
+            "title": "CDC，发热和严重腹痛",
+            "url": "https://www.cdc.gov/hearher/maternal-warning-signs/"
+          },
+          {
+            "title": "NICE NG194，感染与会阴评估",
+            "url": "https://www.nice.org.uk/guidance/ng194/chapter/Recommendations"
+          },
+          {
+            "title": "NHS 切口护理",
+            "url": "https://www.nhs.uk/tests-and-treatments/caesarean-section/recovery/"
+          }
         ]
       }
     },
@@ -36,6 +85,21 @@
         "evidence": [
           "E-B"
         ]
+      },
+      "researchPreview": {
+        "title": "头痛、视力及血压",
+        "body": "突发剧烈头痛、持续加重的头痛或新出现视力异常，立即就医。伴抽搐、晕厥或呼吸困难，拨 120。",
+        "evidenceNote": "[CDC，头痛和视力](https://www.cdc.gov/hearher/maternal-warning-signs/)；[NICE NG194 产后严重情况](https://www.nice.org.uk/guidance/ng194/chapter/Recommendations)。旧稿家庭血压阈值需另按中国产科规范和出院血压计划复核；不让用户先反复测量。",
+        "sources": [
+          {
+            "title": "CDC，头痛和视力",
+            "url": "https://www.cdc.gov/hearher/maternal-warning-signs/"
+          },
+          {
+            "title": "NICE NG194 产后严重情况",
+            "url": "https://www.nice.org.uk/guidance/ng194/chapter/Recommendations"
+          }
+        ]
       }
     },
     {
@@ -44,6 +108,17 @@
       "refs": {
         "evidence": [
           "E-B"
+        ]
+      },
+      "researchPreview": {
+        "title": "乳房",
+        "body": "单侧红热痛不断加重或伴寒战、发热、全身不适，尽快联系医护；满足 W3 或其他危急表现时按更紧急的路径。",
+        "evidenceNote": "[ABM #36，2022](https://www.bfmed.org/assets/ABM%20Protocol%20%2336.pdf)对乳腺炎谱系作临床区分，并提示不要深度用力按摩。其专业评估条件不应用作家庭等待 24 小时的规则。",
+        "sources": [
+          {
+            "title": "ABM #36，2022",
+            "url": "https://www.bfmed.org/assets/ABM%20Protocol%20%2336.pdf"
+          }
         ]
       }
     },
@@ -54,6 +129,25 @@
         "evidence": [
           "E-B"
         ]
+      },
+      "researchPreview": {
+        "title": "排泄与盆底",
+        "body": "无法排尿、或严重腹痛伴明显腹胀/反复呕吐，尽快急诊评估。持续排尿困难或漏尿、失控排便、下坠感或盆底痛安排医护评估，不默认强化练习。",
+        "evidenceNote": "[WHO 2022 推荐 1](https://www.ncbi.nlm.nih.gov/books/NBK579650/)；[NICE NG210](https://www.nice.org.uk/guidance/ng210/chapter/recommendations)；[NHS，如厕与膀胱控制](https://www.nhs.uk/pregnancy/labour-and-birth/your-body/)。导尿、重度裂伤或术后胃肠症状由团队单独处理；不设家庭计时器或自行用药。",
+        "sources": [
+          {
+            "title": "WHO 2022 推荐 1",
+            "url": "https://www.ncbi.nlm.nih.gov/books/NBK579650/"
+          },
+          {
+            "title": "NICE NG210",
+            "url": "https://www.nice.org.uk/guidance/ng210/chapter/recommendations"
+          },
+          {
+            "title": "NHS，如厕与膀胱控制",
+            "url": "https://www.nhs.uk/pregnancy/labour-and-birth/your-body/"
+          }
+        ]
       }
     },
     {
@@ -63,7 +157,29 @@
         "evidence": [
           "E-B"
         ]
+      },
+      "researchPreview": {
+        "title": "情绪和精神急症",
+        "body": "自伤或伤害宝宝的想法需要立即求助；出现幻觉、妄想、明显混乱等也应立即评估。若有即时危险，拨 120，家属陪伴并接手宝宝照护。低落、焦虑或失眠持续或已影响生活，也应联系专业人员，不需要等到两周。",
+        "evidenceNote": "[CDC，心理警示](https://www.cdc.gov/hearher/maternal-warning-signs/)；[NICE CG192 §1.5.12](https://www.nice.org.uk/guidance/cg192/chapter/recommendations)；[ACOG 第 4 号指南，2023](https://pubmed.ncbi.nlm.nih.gov/37486660/)。英国的转诊时限不是家庭等待时间；App 不做筛查诊断。",
+        "sources": [
+          {
+            "title": "CDC，心理警示",
+            "url": "https://www.cdc.gov/hearher/maternal-warning-signs/"
+          },
+          {
+            "title": "NICE CG192 §1.5.12",
+            "url": "https://www.nice.org.uk/guidance/cg192/chapter/recommendations"
+          },
+          {
+            "title": "ACOG 第 4 号指南，2023",
+            "url": "https://pubmed.ncbi.nlm.nih.gov/37486660/"
+          }
+        ]
       }
     }
-  ]
+  ],
+  "researchPreview": {
+    "emergency": "**仍在医院，立即按铃或告知医护；在家出现危及生命的症状（例如胸痛、呼吸困难、晕厥、抽搐、控制不住的大量出血），不要等软件或常规复查，拨 120。** 其他下列紧急信号也不等：立即联系产科急诊或前往急诊评估。呼叫或到院时告诉医护何时分娩、是什么症状；不要让症状严重的人独自出发。临床待审的是中文分流细节，不是让人延迟就医。[国内 120 指引，2026](https://www.beijing.gov.cn/fuwu/bmfw/sy/jrts/202607/t20260713_4759730.html)；[CDC 产后警示，2024](https://www.cdc.gov/hearher/maternal-warning-signs/)。"
+  }
 }

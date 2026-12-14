@@ -79,11 +79,19 @@
 .t12-dialog::backdrop{background:#17293373}
 .t12-heading,.t12-nav,.t12-options:not([hidden]){display:flex;gap:8px;flex-wrap:wrap}
 .t12-heading{align-items:center;justify-content:space-between}
-.t12-nav{margin:12px 0}
+.t12-nav{position:sticky;top:0;z-index:1;margin:10px 0;padding:4px 0;background:#fff}
 .t12-nav .btn,.t12-heading .btn{min-height:44px}
 .t12-nav [aria-pressed="true"]{outline:2px solid var(--deep);outline-offset:-2px}
 .t12-options label{display:flex;flex-direction:column;gap:4px;min-width:0}
 .t12-options input,.t12-options select{min-height:44px}
+.t12-research{background:#f2f7f3;border:1px solid #d4e1d8;border-radius:12px;padding:8px 12px}
+.t12-research p{margin:0 0 8px}
+.t12-card{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0}
+.t12-card p{margin:4px 0;line-height:1.55;overflow-wrap:anywhere}
+.t12-card h4{margin:0 0 4px}
+.t12-card details{margin-top:8px}
+.t12-card summary{cursor:pointer;min-height:36px;padding:6px 0}
+.t12-urgent{border-left:4px solid #9e3337;background:#fbefed;color:#6d282d}
 </style>
 
 <style>
@@ -594,20 +602,26 @@ body[data-formal-state="ready"] #formalNotice[data-pull-phase="failure"]::before
           <h3 id="t12Title">产后恢复助手</h3>
           <button id="t12Close" class="btn secondary" type="button" autofocus>返回妈妈健康</button>
         </div>
-        <p class="sub">先按自己的节奏浏览，不需要打卡。本轮为内容结构预览，不展示未经审核的护理或训练指导。</p>
+        <p class="sub">先按自己的节奏浏览，不需要打卡。</p>
+        <div class="t12-research">
+          <p id="t12ResearchStatus" role="status">正式指导尚未开放。研究稿须主动打开，仅供评审。</p>
+          <button id="t12Research" class="btn secondary" type="button" aria-pressed="false" hidden>打开研究稿预览</button>
+        </div>
         <nav id="t12Nav" aria-label="产后恢复助手栏目" class="t12-nav">
           <button class="btn secondary" type="button" data-t12-view="overview" aria-pressed="true">概览</button>
           <button class="btn secondary" type="button" data-t12-view="days" aria-pressed="false">每日与续期</button>
           <button class="btn secondary" type="button" data-t12-view="food" aria-pressed="false">饮食与菜谱</button>
-          <button class="btn secondary" type="button" data-t12-view="activity" aria-pressed="false">活动与通用照护</button>
+          <button class="btn secondary" type="button" data-t12-view="activity" aria-pressed="false">活动目录</button>
+          <button class="btn secondary" type="button" data-t12-view="care" aria-pressed="false">通用照护</button>
           <button class="btn secondary" type="button" data-t12-view="warnings" aria-pressed="false">ⓘ 身体异常与就医指南</button>
         </nav>
         <div id="t12Options" class="t12-options" hidden>
+          <label>浏览指定天数<select id="t12BrowseDay"><option value="">按分娩日期查看</option></select></label>
           <label>实际分娩日期（可不填）<input id="t12Date" type="date" /></label>
           <label>分娩方式<select id="t12Delivery"><option value="">未选择</option><option value="vaginal">顺产</option><option value="caesarean">剖宫产</option></select></label>
         </div>
         <p id="t12Version" class="sub" role="status"></p>
-        <p id="t12Body" aria-live="polite"></p>
+        <div id="t12Body" aria-live="polite"></div>
         <button id="t12Retry" class="btn secondary" type="button" hidden>重新读取内容</button>
       </dialog>
 

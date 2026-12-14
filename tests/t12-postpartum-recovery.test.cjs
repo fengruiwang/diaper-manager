@@ -29,7 +29,7 @@ test('real preview entry is in maternal health, outside its original three recor
 
 test('catalog reads exact versions, approved baseline coverage and special ID namespaces', () => {
   const p = pack();
-  assert.equal(p.manifest.contentVersion, '0.4.0-b.1');
+  assert.equal(p.manifest.contentVersion, '0.4.0-c.1');
   assert.equal(p.manifest.productBaseline, 'v0.4');
   assert.equal(p.catalog.days.size, 42);
   assert.equal(p.catalog.weeks.size, 20);
@@ -135,21 +135,25 @@ function browserFixture(fetch = response) {
   let watch = () => {};
   let active = true;
   const newEl = () => ({
-    dataset:{}, attrs:{}, listeners:new Map(), hidden:false, value:'', textContent:'',
+    dataset:{}, attrs:{}, listeners:new Map(), hidden:false, value:'', parentElement:{}, children:[],
+    raw:'',
+    set textContent(text) {this.raw = text; this.children=[];},
+    get textContent() {return this.raw+this.children.map(el=>el.textContent).join('');},
+    append(el) {el.parentElement=this;this.children.push(el);},
     addEventListener(type, cb) {this.listeners.set(type, cb);},
     setAttribute(k,v) {this.attrs[k]=v;},
     fire(type) {return this.listeners.get(type)?.({currentTarget:this});},
     focus() {this.focused=true;},
     showModal() {this.open=true;}, close() {this.open=false;this.fire('close');}
   });
-  const ids = ['maternal-health','t12Entry','t12Guide','t12Open','t12Close','t12Nav','t12Options','t12Date','t12Delivery','t12Version','t12Body','t12Retry'];
+  const ids = ['maternal-health','t12Entry','t12Guide','t12Open','t12Close','t12Nav','t12Options','t12Date','t12Delivery','t12BrowseDay','t12Research','t12ResearchStatus','t12Version','t12Body','t12Retry'];
   const els = Object.fromEntries(ids.map(id => [id,newEl()]));
-  const buttons = Object.fromEntries(['overview','days','food','activity','warnings'].map(view => {
+  const buttons = Object.fromEntries(['overview','days','food','activity','care','warnings'].map(view => {
     const btn = newEl();btn.dataset.t12View=view;return [view,btn];
   }));
   els['maternal-health'].classList={contains: key=>active&&key==='active'};
   els.t12Nav.querySelectorAll=()=>Object.values(buttons);
-  const doc={body:{dataset:{}},getElementById:id=>els[id]};
+  const doc={body:{dataset:{}},getElementById:id=>els[id],createElement:()=>newEl()};
   class Observer{constructor(cb){watch=cb;}observe(){}}
   const host={fetch,MutationObserver:Observer};
   api.mount(doc,host,scriptURL);
@@ -165,7 +169,7 @@ test('entry opens only in the verified maternal page; navigation and return do n
   els.t12Open.fire('click');assert.ok(!els.t12Guide.open);
   mock.authorize();els.t12Open.fire('click');assert.ok(els.t12Guide.open);
   await mock.settle();
-  assert.match(els.t12Version.textContent,/0\.4\.0-b\.1/);
+  assert.match(els.t12Version.textContent,/0\.4\.0-c\.1/);
   buttons.days.fire('click');assert.equal(els.t12Options.hidden,false);
   buttons.food.fire('click');assert.match(els.t12Body.textContent,/14 组菜单、20 道菜谱/);
   buttons.activity.fire('click');assert.match(els.t12Body.textContent,/没有列出可跟练/);
@@ -189,7 +193,7 @@ test('load failure leaves navigation safe and retry can recover', async () => {
   x.buttons.warnings.fire('click');assert.match(x.els.t12Body.textContent,/紧急情况/);
   ok=true;x.els.t12Retry.fire('click');await x.settle();
   assert.equal(x.els.t12Retry.hidden,true);
-  assert.match(x.els.t12Version.textContent,/0\.4\.0-b\.1/);
+  assert.match(x.els.t12Version.textContent,/0\.4\.0-c\.1/);
 });
 
 test('old R3 service worker does not intercept or mutate the T12 package or unrelated requests', () => {
@@ -204,4 +208,108 @@ test('old R3 service worker does not intercept or mutate the T12 package or unre
   handlers.fetch({request:{method:'GET',mode:'cors',url:origin+'/diaper-manager/t12/content/manifest.json'},respondWith(){interception++;}});
   assert.equal(interception,0);
   assert.doesNotMatch(fs.readFileSync(path.join(code,'recovery.js'),'utf8'), /localStorage|sessionStorage|indexedDB|caches\.delete|serviceWorker\.register/);
+});
+
+test('42 research day cards keep actual focus, all stage notes and review references', () => {
+  const p=pack();
+  let paired=0;
+  for (let day=1;day<=42;day++) {
+    const neutral=api.selectReadingDay(p,day);
+    const view=api.getResearchView(p,'days',{enabled:true,selection:neutral});
+    assert.equal(view.length,2);
+    assert.equal(view[0].lines[0],neutral.record.researchPreview.focus);
+    assert.equal(view[0].lines.length,1);
+    assert.ok(view[1].lines.every(Boolean));
+    assert.ok(view[0].evidence.every(x=>x.reviewStatus==='research_only'&&x.sources.length>0));
+    if(neutral.record.deliveryModes.length) paired++;
+  }
+  assert.equal(paired,19);
+});
+
+test('split days show only matching delivery guidance; common days add no duplicate advice', () => {
+  const p=pack();
+  for (const mode of ['vaginal','caesarean']) {
+    const result=api.selectReadingDay(p,8,mode);
+    const view=api.getResearchView(p,'days',{enabled:true,selection:result});
+    assert.equal(view[0].lines.length,2);
+    assert.ok(view[0].lines[1].endsWith(result.record.researchPreview.deliveryNotes[mode]));
+  }
+  const same=api.selectReadingDay(p,22,'caesarean');
+  assert.equal(api.getResearchView(p,'days',{enabled:true,selection:same})[0].lines.length,1);
+});
+
+test('clinical text is absent by default and only available in the opted-in research view', () => {
+  const p=pack();
+  const selection=api.selectReadingDay(p,1);
+  for (const section of ['days','care','warnings']) {
+    assert.deepEqual(api.getResearchView(p,section,{selection}),[]);
+    assert.deepEqual(api.getResearchView({...p,manifest:{...p.manifest,releaseStatus:'published'}},section,{enabled:true,selection}),[]);
+  }
+  assert.equal(api.getResearchView(p,'days',{enabled:true,selection:api.selectReadingDay(p,42)}).length,2);
+  assert.deepEqual(api.getResearchView(p,'days',{enabled:true,selection:api.selectReadingDay(p,43)}),[]);
+  assert.equal(api.selectReadingDay(p,43).record.id,'week:W07');
+});
+
+test('common care stays separate and shows only relevant delivery-specific entries', () => {
+  const p=pack();
+  const all=api.getResearchView(p,'care',{enabled:true});
+  const vaginal=api.getResearchView(p,'care',{enabled:true,deliveryMode:'vaginal'});
+  const ces=api.getResearchView(p,'care',{enabled:true,deliveryMode:'caesarean'});
+  assert.equal(all.length,3);
+  assert.equal(vaginal.length,4);
+  assert.equal(ces.length,4);
+  assert.deepEqual(vaginal.filter(x=>all.some(y=>y.title===x.title)),all);
+  assert.ok(vaginal.some(x=>x.title.includes('会阴')));
+  assert.ok(ces.some(x=>x.title.includes('切口')));
+  assert.ok(!ces.some(x=>x.title.includes('会阴')));
+});
+
+test('neutral sticky-in-dialog warning entry has no default clinical text; research guide keeps seven sourced items', async () => {
+  const html=fs.readFileSync(path.join(entry,'index.html'),'utf8');
+  assert.match(html, /data-t12-view="warnings"[^>]*>ⓘ 身体异常与就医指南/);
+  assert.equal(html.includes('class="alertbar"'),false);
+  assert.match(html, /\.t12-nav\{position:sticky;top:0;/);
+  const p=pack(), cards=api.getResearchView(p,'warnings',{enabled:true});
+  assert.equal(cards.length,8);
+  assert.equal(cards.filter(x=>x.urgent).length,1);
+  assert.equal(cards[0].lines[0],p.emergency);
+  assert.deepEqual(cards.slice(1).map(x=>x.lines[0]),[...p.catalog.warnings.values()].map(x=>x.researchPreview.body));
+  assert.ok(cards.slice(1).every(x=>x.evidence[0].sources.length>0));
+  const x=browserFixture();x.authorize();x.els.t12Open.fire('click');await x.settle();
+  x.buttons.warnings.fire('click');
+  assert.doesNotMatch(x.els.t12Body.textContent,/拨 120/);
+  x.els.t12Research.fire('click');
+  assert.match(x.els.t12Body.textContent,/拨 120/);
+});
+
+test('DOM browsing switches day and research mode, without saving personal selections', async () => {
+  const x=browserFixture();x.authorize();x.els.t12Open.fire('click');await x.settle();
+  x.buttons.days.fire('click');
+  x.els.t12BrowseDay.value='8';x.els.t12BrowseDay.fire('change');
+  assert.match(x.els.t12Body.textContent,/产后第 8 天/);
+  assert.doesNotMatch(x.els.t12Body.textContent,/恶露｜看趋势/);
+  x.els.t12Research.fire('click');
+  assert.match(x.els.t12ResearchStatus.textContent,/待临床审核/);
+  assert.match(x.els.t12Body.textContent,/恶露｜看趋势/);
+  x.els.t12Delivery.value='caesarean';x.els.t12Delivery.fire('change');
+  assert.match(x.els.t12Body.textContent,/剖宫产也会有恶露/);
+  assert.doesNotMatch(x.els.t12Body.textContent,/很难分清是会阴伤口/);
+  x.els.t12Date.value='2099-01-01';x.els.t12Date.fire('change');
+  assert.equal(x.els.t12BrowseDay.value,'');
+  assert.doesNotMatch(x.els.t12Body.textContent,/恶露｜看趋势/);
+  x.els.t12Close.fire('click');
+  assert.equal(x.els.t12Date.value,'');assert.equal(x.els.t12Delivery.value,'');assert.equal(x.els.t12Body.textContent,'');
+  x.els.t12Open.fire('click');
+  assert.equal(x.els.t12Research.attrs['aria-pressed'],'false');
+});
+
+test('missing research notes, invalid source URLs or mislabelled branch cause package rejection', () => {
+  const {manifest,docs}=fixture();
+  const first=docs.days.items[0];
+  const good=first.researchPreview.deliveryNotes;
+  first.researchPreview.deliveryNotes={bogus:'text',caesarean:'text'};
+  assert.throws(()=>api.validateContent(manifest,docs),/研究原文或分娩分支/);
+  first.researchPreview.deliveryNotes=good;
+  docs.evidence.items[0].sources[0].url='javascript:alert(1)';
+  assert.throws(()=>api.validateContent(manifest,docs),/依据缺失或链接无效/);
 });
