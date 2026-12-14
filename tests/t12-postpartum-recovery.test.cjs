@@ -29,7 +29,7 @@ test('real preview entry is in maternal health, outside its original three recor
 
 test('catalog reads exact versions, approved baseline coverage and special ID namespaces', () => {
   const p = pack();
-  assert.equal(p.manifest.contentVersion, '0.4.0-c.4');
+  assert.equal(p.manifest.contentVersion, '0.4.0-d.1');
   assert.equal(p.manifest.productBaseline, 'v0.4');
   assert.equal(p.catalog.days.size, 42);
   assert.equal(p.catalog.weeks.size, 20);
@@ -169,7 +169,7 @@ test('entry opens only in the verified maternal page; navigation and return do n
   els.t12Open.fire('click');assert.ok(!els.t12Guide.open);
   mock.authorize();els.t12Open.fire('click');assert.ok(els.t12Guide.open);
   await mock.settle();
-  assert.match(els.t12Version.textContent,/0\.4\.0-c\.4/);
+  assert.match(els.t12Version.textContent,/0\.4\.0-d\.1/);
   buttons.days.fire('click');assert.equal(els.t12Options.hidden,false);
   buttons.food.fire('click');assert.match(els.t12Body.textContent,/14 组配餐与 20 道家常菜/);
   buttons.activity.fire('click');assert.match(els.t12Body.textContent,/没有列出可跟练/);
@@ -193,7 +193,7 @@ test('load failure leaves navigation safe and retry can recover', async () => {
   x.buttons.warnings.fire('click');assert.match(x.els.t12Body.textContent,/紧急情况/);
   ok=true;x.els.t12Retry.fire('click');await x.settle();
   assert.equal(x.els.t12Retry.hidden,true);
-  assert.match(x.els.t12Version.textContent,/0\.4\.0-c\.4/);
+  assert.match(x.els.t12Version.textContent,/0\.4\.0-d\.1/);
 });
 
 test('old R3 service worker does not intercept or mutate the T12 package or unrelated requests', () => {

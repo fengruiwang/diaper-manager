@@ -8,13 +8,14 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const releaseDir = path.join(root, 'release-candidate');
 const args = process.argv.slice(2);
-const r3 = args.includes('--r3');
+const t12 = args.includes('--t12-candidate');
+const r3 = t12 || args.includes('--r3');
 const check = args.includes('--check');
 const getArg = name => args[args.indexOf(name)+1];
 if(r3){
-  assert.ok(args.length === (check?6:5) && args[0]==='--r3' && args[1]==='--source' && args[3]==='--output'
+  assert.ok(args.length === (check?6:5) && args[0]===(t12?'--t12-candidate':'--r3') && args[1]==='--source' && args[3]==='--output'
     && /^[a-f0-9]{40}$/.test(getArg('--source')) && path.isAbsolute(getArg('--output'))
-    && (!check||args[5]==='--check'), 'Usage: --r3 --source <commit SHA> --output <absolute temp directory> [--check]');
+    && (!check||args[5]==='--check'), 'Usage: --r3|--t12-candidate --source <commit SHA> --output <absolute temp directory> [--check]');
 }else assert.ok(args.length===0||(args.length===1&&check),'Usage: [--check]');
 const output = r3?path.resolve(getArg('--output')):path.join(releaseDir,'pages-v1.3.0-final');
 // R3 preparation can only write outside the checkout, never the tracked R2 package.
@@ -22,7 +23,7 @@ if(r3)assert.ok(output!==root&&!output.startsWith(root+path.sep),'R3 output must
 
 const stableTree = 'a1c50aea321c170b80ad1d93c61efe5186557fbe:release-candidate/pages-v1.3.0-final';
 const reviewedSha = r3?getArg('--source'):'9ddd8af51863a12d1f781c0bc98a2b8468e56a51';
-const assetVersion = r3?'1.3.0-r3':'1.3.0-r2';
+const assetVersion = t12?'1.3.0-t12.'+reviewedSha.slice(0,12):r3?'1.3.0-r3':'1.3.0-r2';
 const previewEntry = 'preview/v1.3.0/formal/index.html';
 const sources = {
   "growth.js": "preview/v1.3.0/growth.js",
@@ -86,9 +87,33 @@ function buildFiles() {
   files.set('formal-controller.js', Buffer.from(replaceOnce(files.get('formal-controller.js').toString('utf8'),
     '/* Standalone V1.2.0 stable full-write release.', '/* Standalone V1.3.0 stable full-write release.')));
   if(r3)files.set('maternal-supplement-management.js',Buffer.from(replaceOnce(files.get('maternal-supplement-management.js').toString('utf8'),"require('../../sync/maternal-supplements-model.js')","require('./maternal-supplements-model.js')")));
-  const html = buildHtml(files.get('index.html').toString('utf8'), git('cat-file', 'blob', reviewedSha + ':' + previewEntry).toString('utf8'));
+  if(t12) {
+    const prefix='preview/v1.3.0/formal/t12/';
+    const read=name=>git('cat-file','blob',reviewedSha+':'+prefix+name);
+    files.set('t12/recovery.js', read('recovery.js'));
+    const {compile,filesFor}=require('./build-t12-content.cjs');
+    for(const [name,raw] of filesFor(compile(name=>read('content/'+name).toString('utf8'),1),{bundled:true}))
+      files.set('t12/content/'+name,Buffer.from(raw));
+  }
+  let html = buildHtml(files.get('index.html').toString('utf8'), git('cat-file', 'blob', reviewedSha + ':' + previewEntry).toString('utf8'));
   assert.ok(html.includes(files.get('growth.js').toString('utf8').trim()), 'Inline growth must match independent growth asset');
   assert.doesNotMatch(html, /maternalWeightRefresh|maternalHealthBack|maternal-cloud-actions/);
+  if(t12) {
+    const csp='<meta http-equiv="Content-Security-Policy" content="connect-src \'self\'; form-action \'none\'">';
+    html=replaceOnce(html,'<head>','<head>\n'+csp+'\n<meta name="robots" content="noindex,nofollow">');
+    html=replaceOnce(html,'<script src="./t12/recovery.js" defer></script>','<script src="./t12/recovery.js?v='+assetVersion+'" data-t12-updates defer></script>');
+    const dialog=extract(html,/^      <dialog id="t12Guide"[\s\S]*?^      <\/dialog>/gm);
+    const styles=(html.split('</head>',1)[0].match(/<style>[\s\S]*?<\/style>/g) || []).join('\n');
+    const entry=extract(html,/^      <div class="card maternal-card" id="t12Entry" hidden>[\s\S]*?^      <\/div>/gm);
+    const review='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">'+csp+
+      '<meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">'+
+      '<title>小宝管家 T12 独立验收</title>'+styles+'</head><body data-formal-family-ready="true">'+
+      '<main><section id="maternal-health" class="panel active"><h1>T12 独立验收</h1>'+
+      '<p>这是非部署研究候选，不登录家庭账号，也不读取或保存真实健康记录。</p>'+entry+dialog+'</section></main>'+
+      '<script src="./pwa.js?v='+assetVersion+'" defer></script>'+
+      '<script src="./t12/recovery.js?v='+assetVersion+'" data-t12-updates defer></script></body></html>\n';
+    files.set('t12-review.html',Buffer.from(review));
+  }
   // Each generated local script must exist in the same package.
   // Legacy R3 cannot silently package newer preview entries missing their assets.
   for (const [, source] of html.matchAll(/<script\b[^>]*\ssrc="(\.\/[^"]+)"/g)) {
@@ -98,10 +123,24 @@ function buildFiles() {
   files.set('index.html', Buffer.from(html));
   let sw=replaceOnce(files.get('sw.js').toString('utf8'),"'xiaobao-shell-v1.3.0-r1'","'xiaobao-shell-v"+assetVersion+"'");
   if(r3)sw=replaceOnce(sw,"'./maternal-weight.js','./maternal-constipation.js',","'./maternal-weight.js','./maternal-constipation.js',\n  './maternal-supplements-model.js','./maternal-supplements.js','./maternal-supplement-management.js',");
+  if(t12) {
+    sw=replaceOnce(sw,"const CACHE_PREFIX = 'xiaobao-shell-';","const CACHE_PREFIX = 'xiaobao-t12-candidate-shell-';");
+    sw=replaceOnce(sw,"'xiaobao-shell-v"+assetVersion+"'","'xiaobao-t12-candidate-shell-v"+assetVersion+"'");
+    sw=replaceOnce(sw,"'./icons/apple-touch-icon.png'","'./t12/recovery.js','./t12/content/bundled.json','./t12-review.html','./icons/apple-touch-icon.png'");
+    sw=replaceOnce(sw,"  if(req.mode === 'navigate') {",`  if(req.mode === 'navigate') {
+    const review = new URL('./t12-review.html',self.registration.scope);
+    if(url.pathname === review.pathname) {
+      event.respondWith((async () => {
+        const cache = await caches.open(CACHE_NAME);
+        return (await cache.match(review.href)) || fetch(req);
+      })());
+      return;
+    }`);
+  }
   files.set('sw.js', Buffer.from(sw));
   const version = JSON.parse(files.get('version.json'));
   files.set('version.json', Buffer.from(JSON.stringify({
-    ...version, source_sha: reviewedSha, revision: r3?'R3':'R2', revision_released: '2026-12-02', notes:r3?notes+' R3 增加妈妈补剂管理、每日服用及历史统计。':notes,
+    ...version, source_sha: reviewedSha, revision: t12?'T12-NO-DEPLOY':r3?'R3':'R2', revision_released: '2026-12-02', notes:t12?'非部署 T12 研究候选；不连接正式数据库。':r3?notes+' R3 增加妈妈补剂管理、每日服用及历史统计。':notes,
   }, null, 2) + '\n'));
   return files;
 }
@@ -109,13 +148,14 @@ function buildFiles() {
 function inspectDirectory(files, check) {
   assert.ok(fs.lstatSync(releaseDir).isDirectory(), 'Expected release-candidate to be a directory');
   const found = new Set();
-  for (const directory of ['', 'icons']) {
+  for (const directory of (t12 ? ['', 'icons','t12','t12/content','t12/content/packages'] : ['', 'icons'])) {
     const dir = path.join(output, directory);
     const stat = fs.lstatSync(dir, { throwIfNoEntry: false });
     if (!stat && !check) continue;
     assert.ok(stat?.isDirectory(), `Expected directory: ${dir}`);
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (!directory && entry.name === 'icons' && entry.isDirectory()) continue;
+      const subdirs = t12 ? {'':['icons','t12'],t12:['content'],'t12/content':['packages']} : {'':['icons']};
+      if (subdirs[directory]?.includes(entry.name) && entry.isDirectory()) continue;
       const name = path.posix.join(directory, entry.name);
       assert.ok(entry.isFile() && files.has(name), `Unexpected Stable entry: ${name}`);
       found.add(name);
@@ -134,7 +174,11 @@ const files = buildFiles();
 inspectDirectory(files, check);
 if (!check) {
   fs.mkdirSync(path.join(output, 'icons'), { recursive: true });
-  for (const [name, bytes] of files) fs.writeFileSync(path.join(output, name), bytes);
+  for (const [name, bytes] of files) {
+    const target=path.join(output,name);
+    if(t12) fs.mkdirSync(path.dirname(target),{recursive:true});
+    fs.writeFileSync(target,bytes);
+  }
   inspectDirectory(files, true);
 }
 console.log(`Pages 1.3.0 stable: ${check ? 'verified' : 'built and verified'} ${files.size} files`);

@@ -4,7 +4,7 @@
   if (typeof module === 'object' && module.exports) {
     module.exports = api;
   } else if (root.document?.currentScript) {
-    api.mount(root.document, root, root.document.currentScript.src);
+    api.mount(root.document, root, root.document.currentScript.src, root.document.currentScript.hasAttribute('data-t12-updates'));
   }
 })(typeof globalThis === 'object' ? globalThis : this, function () {
   'use strict';
@@ -189,6 +189,136 @@
     return validateContent(manifest, Object.fromEntries(rows));
   }
 
+  const CONTENT_LOCATOR = 'channel.json';
+  const CONTENT_SEED = 'bundled.json';
+  const CONTENT_TIMEOUT_MS = 5500;
+  const HEX = /^[a-f0-9]{64}$/;
+
+  function checkChannel(m) {
+    requireValue(validObject(m) && m.protocolVersion === 1 && m.schemaVersion === 1 &&
+      Number.isSafeInteger(m.sequence) && m.sequence > 0 && m.releaseStatus === 'research_only' &&
+      typeof m.contentVersion === 'string' && /^\d+\.\d+\.\d+(?:-[a-z0-9.-]+)?$/i.test(m.contentVersion) &&
+      HEX.test(m.sha256) && typeof m.sha256 === 'string' &&
+      Array.isArray(m.revoked) && m.revoked.every(h=>typeof h==='string' && HEX.test(h)) &&
+      new Set(m.revoked).size === m.revoked.length && !m.revoked.includes(m.sha256), '内容频道或撤回清单无效');
+    return m;
+  }
+
+  async function verifiedBundle(descriptor, raw, digest) {
+    requireValue(typeof raw === 'string' && (await digest(raw)) === descriptor.sha256, '内容包哈希校验失败');
+    const {manifest, documents} = JSON.parse(raw);
+    requireValue(manifest?.schemaVersion === descriptor.schemaVersion &&
+      manifest.contentVersion === descriptor.contentVersion &&
+      manifest.releaseStatus === descriptor.releaseStatus, '内容包元数据不匹配');
+    return validateContent(manifest,documents);
+  }
+
+  async function loadVersionedContent(host, scriptUrl, previous = null) {
+    const base = new URL('./content/',scriptUrl), statePrefix=new URL('./local-state-',base).href;
+    const digest = async raw => {
+      const bytes=await host.crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw));
+      return Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,'0')).join('');
+    };
+    const get = async filename => {
+      const result=await host.fetch(new URL(filename,base).href,{
+        credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(CONTENT_TIMEOUT_MS)
+      });
+      if(!result.ok) throw Error('T12 静态内容暂不可用');
+      return result;
+    };
+    let cache=null, storageFailed=false;
+    const states = new Map(), verified = new Map();
+    function remember(descriptor, raw) {
+      checkChannel(descriptor);
+      const before=states.get(descriptor.sequence);
+      if (before) {
+        const key = m => JSON.stringify([m.schemaVersion,m.contentVersion,m.sha256,[...m.revoked].sort()]);
+        requireValue(key(before.descriptor)===key(descriptor),'同一发布序号指向不同内容');
+        if (!raw) return before;
+      }
+      const value={descriptor,raw};
+      states.set(descriptor.sequence,value);
+      return value;
+    }
+    const store = async ({descriptor,raw}) => {
+      if (!cache) return;
+      try {
+        await cache.put(statePrefix+descriptor.sequence+'.json',new Response(JSON.stringify({descriptor,raw})));
+      } catch (_) {storageFailed=true;}
+    };
+    if (previous) for (const value of previous.states) remember(value.descriptor,value.raw);
+    try {
+      cache = await host.caches?.open('xiaobao-t12-content-v1');
+      if (!cache) storageFailed=true;
+      for (const request of (cache ? await cache.keys() : [])) {
+        if (!request.url.startsWith(statePrefix) || !/^\d+\.json$/.test(request.url.slice(statePrefix.length))) continue;
+        try {
+          const result=await cache.match(request);
+          const {descriptor,raw}=await result.json();
+          if (request.url===statePrefix+descriptor.sequence+'.json') remember(descriptor,raw);
+        } catch (_) { /* another complete snapshot may still be usable */ }
+      }
+    } catch (_) {storageFailed=true;}
+
+    async function verify({descriptor,raw}) {
+      if (!raw) return null;
+      const key=JSON.stringify([descriptor.sha256,descriptor.contentVersion,raw]);
+      if (verified.has(key)) return verified.get(key);
+      const pack=await verifiedBundle(descriptor,raw,digest);
+      verified.set(key,pack);
+      return pack;
+    }
+    let updateFailed=false;
+    const seedNeeded=!states.size;
+    async function loadSeed() {
+      const {descriptor,raw}=await (await get(CONTENT_SEED)).json();
+      checkChannel(descriptor);
+      await verify({descriptor,raw});
+      const value=remember(descriptor,raw);
+      await store(value);
+    }
+    if (seedNeeded) {
+      // On first use, even when offline, the application shell may already hold this verified bundled copy.
+      try {await loadSeed();} catch (_) { /* leave the result honest if no bundle is readable */ }
+    }
+    try {
+      const channel=checkChannel(await (await get(CONTENT_LOCATOR)).json());
+      requireValue(channel.sequence>=Math.max(0,...states.keys()),'内容频道比已知发布旧');
+      const existing=states.get(channel.sequence);
+      const learned=remember(channel,null);
+      // Remember a newer release's revocations even if its payload is not yet reachable.
+      if (!existing) await store(learned);
+      const revoked=new Set([...states.values()].flatMap(value=>value.descriptor.revoked));
+      requireValue(!revoked.has(channel.sha256),'此内容包已撤回');
+      let raw=[...states.values()].find(x=>x.descriptor.sha256===channel.sha256 && x.raw)?.raw;
+      let pack=null;
+      if (raw) {
+        try { pack=await verify({descriptor:channel,raw}); } catch (_) { /* retry from network */ }
+      }
+      if (!pack) {
+        raw=await (await get('packages/'+channel.sha256+'.json')).text();
+        await verify({descriptor:channel,raw});
+      }
+      if (learned.raw!==raw) await store(remember(channel,raw));
+    } catch (_) {updateFailed=true;}
+
+    let revoked=new Set([...states.values()].flatMap(value=>value.descriptor.revoked));
+    const eligible=()=>[...states.values()].sort((a,b)=>b.descriptor.sequence-a.descriptor.sequence);
+    for(let attempt=0;attempt<2;attempt++){
+      for (const value of eligible()) {
+        if (revoked.has(value.descriptor.sha256)) continue;
+        try {
+          const pack=await verify(value);
+          if (pack) return {pack,sequence:value.descriptor.sequence,updateFailed,storageFailed,states:[...states.values()]};
+        } catch (_) { /* do not mix a damaged package with another version */ }
+      }
+      if (seedNeeded || attempt===1) break;
+      try {await loadSeed();} catch (_) {break;}
+      revoked=new Set([...states.values()].flatMap(value=>value.descriptor.revoked));
+    }
+    return {pack:null,sequence:null,updateFailed:true,storageFailed,states:[...states.values()]};
+  }
+
   function parseDate(value) {
     if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return NaN;
     const timestamp = Date.parse(value + 'T00:00:00Z');
@@ -286,7 +416,7 @@
     return take('year') + '-' + take('month') + '-' + take('day');
   }
 
-  function mount(doc, host, scriptUrl) {
+  function mount(doc, host, scriptUrl, useUpdates = false) {
     const byId = id => doc.getElementById(id);
     const panel = byId('maternal-health'), entry = byId('t12Entry'), dialog = byId('t12Guide');
     if (!panel || !entry || !dialog || typeof dialog.showModal !== 'function' ||
@@ -304,6 +434,7 @@
       browse.append(option);
     }
     let view = 'overview', state = 'idle', pack = null, pending = null, researchEnabled = false;
+    let versionState = null, checkedAt = -Infinity;
     let readingScroll = null, careFromReading = false, careTopicId='';
     function clearReadingLinks() { readingScroll=null;careFromReading=false;careTopicId=''; }
     function rememberReading() { readingScroll=dialog.scrollTop; }
@@ -537,14 +668,18 @@
       buttons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.t12View === view)));
       options.hidden = !pack || (!['days','care','activity'].includes(view));
       browse.parentElement.hidden = date.parentElement.hidden = view !== 'days';
-      retry.hidden = state !== 'error';
+      retry.hidden = state !== 'error' && !useUpdates;
+      retry.disabled = Boolean(pending);
+      retry.textContent = useUpdates ? '检查内容更新' : '重新读取内容';
       research.hidden = !pack;
       research.setAttribute('aria-pressed', String(researchEnabled));
       research.textContent = researchEnabled ? '退出研究稿预览' : '打开研究稿预览';
       review.textContent = researchEnabled
         ? '研究稿预览 · 待临床审核，不是正式护理或训练指导。'
         : '正式指导尚未开放。研究稿须主动打开，仅供评审。';
-      version.textContent = pack ? '内容版本 ' + pack.manifest.contentVersion + ' · 待审核' : '';
+      version.textContent = pack ? '内容版本 ' + pack.manifest.contentVersion + ' · 待审核' +
+        (versionState?.updateFailed ? ' · 暂用已核验的本地内容' : '') +
+        (versionState?.storageFailed ? ' · 本机暂无法保存更新' : '') : '';
       body.textContent = '';
       if (!pack) {
         body.textContent = view === 'warnings' ? warningCopy : state === 'error'
@@ -612,19 +747,35 @@
       }
     }
 
-    async function load() {
-      if (pending || pack) return;
+    async function load(force = false) {
+      if (pending || (pack && (!useUpdates || (!force && Date.now()-checkedAt < 5*60*1000)))) return;
       state = 'loading';
-      render();
-      pending = loadContent(host.fetch.bind(host), scriptUrl);
+      pending = useUpdates ? loadVersionedContent(host,scriptUrl,versionState) : loadContent(host.fetch.bind(host),scriptUrl);
+      if (!pack) render();
+      if (useUpdates) retry.disabled=true;
       try {
-        pack = await pending;
-        state = 'ready';
+        const prior=pack?.manifest.contentVersion;
+        if (useUpdates) {
+          versionState=await pending;
+          pack=versionState.pack;
+          checkedAt=Date.now();
+          if (!pack || prior !== pack.manifest.contentVersion) {
+            resetActivity();
+            resetFood();
+            clearReadingLinks();
+          }
+        } else pack=await pending;
+        state=pack?'ready':'error';
       } catch (_) {
-        state = 'error';
+        state='error';
       } finally {
-        pending = null;
-        if (dialog.open && access()) render();
+        pending=null;
+        if (dialog.open && access()) {
+          const scroll=dialog.scrollTop, focused=doc.activeElement;
+          render();
+          if (Number.isFinite(scroll)) dialog.scrollTop=scroll;
+          if (focused && focused.isConnected === false) body.focus({preventScroll:true});
+        }
       }
     }
 
@@ -640,7 +791,10 @@
       clearReadingLinks();
       dialog.showModal();
       if (state === 'idle') void load();
-      else render();
+      else {
+        render();
+        if (useUpdates) void load();
+      }
     });
     close.addEventListener('click', () => dialog.close());
     dialog.addEventListener('close', () => {
@@ -664,7 +818,13 @@
       view = button.dataset.t12View;
       render();
     }));
-    retry.addEventListener('click', () => { if (dialog.open && access()) void load(); });
+    retry.addEventListener('click', () => { if (dialog.open && access()) void load(true); });
+    if (useUpdates) {
+      host.addEventListener('online',()=>{ if (dialog.open && access()) void load(true); });
+      doc.addEventListener('visibilitychange',()=>{
+        if (!doc.hidden && dialog.open && access()) void load();
+      });
+    }
     research.addEventListener('click', () => {
       if (!dialog.open || !access() || !pack) return;
       researchEnabled = !researchEnabled;
@@ -689,5 +849,5 @@
     entry.hidden = false;
   }
 
-  return Object.freeze({checkManifest, validateContent, loadContent, selectDay, selectReadingDay, getResearchView, mealFor, recipeVideos, activityVideos, mount});
+  return Object.freeze({checkManifest, validateContent, loadContent, selectDay, selectReadingDay, getResearchView, mealFor, recipeVideos, activityVideos, checkChannel, loadVersionedContent, mount});
 });
