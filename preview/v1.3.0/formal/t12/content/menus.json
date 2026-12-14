@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "contentVersion": "0.4.0-c.1",
+  "contentVersion": "0.4.0-c.2",
   "items": [
     {
       "id": "M01",
@@ -11,6 +11,38 @@
           "R06",
           "R08",
           "R15"
+        ]
+      },
+      "householdExample": {
+        "meals": [
+          {
+            "slot": "breakfast",
+            "recipeIds": [
+              "R01"
+            ],
+            "accompaniment": ""
+          },
+          {
+            "slot": "lunch",
+            "recipeIds": [
+              "R06"
+            ],
+            "accompaniment": "米饭"
+          },
+          {
+            "slot": "dinner",
+            "recipeIds": [
+              "R08"
+            ],
+            "accompaniment": ""
+          },
+          {
+            "slot": "snack",
+            "recipeIds": [
+              "R15"
+            ],
+            "accompaniment": ""
+          }
         ]
       }
     },
@@ -24,6 +56,38 @@
           "R07",
           "R16"
         ]
+      },
+      "householdExample": {
+        "meals": [
+          {
+            "slot": "breakfast",
+            "recipeIds": [
+              "R02"
+            ],
+            "accompaniment": ""
+          },
+          {
+            "slot": "lunch",
+            "recipeIds": [
+              "R05"
+            ],
+            "accompaniment": ""
+          },
+          {
+            "slot": "dinner",
+            "recipeIds": [
+              "R07"
+            ],
+            "accompaniment": "饭与绿叶菜"
+          },
+          {
+            "slot": "snack",
+            "recipeIds": [
+              "R16"
+            ],
+            "accompaniment": ""
+          }
+        ]
       }
     },
     {
@@ -36,6 +100,38 @@
           "R20",
           "R15"
         ]
+      },
+      "householdExample": {
+        "meals": [
+          {
+            "slot": "breakfast",
+            "recipeIds": [
+              "R03"
+            ],
+            "accompaniment": ""
+          },
+          {
+            "slot": "lunch",
+            "recipeIds": [
+              "R09"
+            ],
+            "accompaniment": "饭"
+          },
+          {
+            "slot": "dinner",
+            "recipeIds": [
+              "R20"
+            ],
+            "accompaniment": "绿叶菜"
+          },
+          {
+            "slot": "snack",
+            "recipeIds": [
+              "R15"
+            ],
+            "accompaniment": ""
+          }
+        ]
       }
     },
     {
@@ -47,6 +143,38 @@
           "R19",
           "R10",
           "R16"
+        ]
+      },
+      "householdExample": {
+        "meals": [
+          {
+            "slot": "breakfast",
+            "recipeIds": [
+              "R04"
+            ],
+            "accompaniment": ""
+          },
+          {
+            "slot": "lunch",
+            "recipeIds": [
+              "R19"
+            ],
+            "accompaniment": ""
+          },
+          {
+            "slot": "dinner",
+            "recipeIds": [
+              "R10"
+            ],
+            "accompaniment": "绿叶菜，按需加饭"
+          },
+          {
+            "slot": "snack",
+            "recipeIds": [
+              "R16"
+            ],
+            "accompaniment": ""
+          }
         ]
       }
     },
@@ -61,6 +189,39 @@
           "R14",
           "R15"
         ]
+      },
+      "householdExample": {
+        "meals": [
+          {
+            "slot": "breakfast",
+            "recipeIds": [
+              "R18"
+            ],
+            "accompaniment": ""
+          },
+          {
+            "slot": "lunch",
+            "recipeIds": [
+              "R06"
+            ],
+            "accompaniment": "饭"
+          },
+          {
+            "slot": "dinner",
+            "recipeIds": [
+              "R13",
+              "R14"
+            ],
+            "accompaniment": "饭"
+          },
+          {
+            "slot": "snack",
+            "recipeIds": [
+              "R15"
+            ],
+            "accompaniment": ""
+          }
+        ]
       }
     },
     {
@@ -73,6 +234,38 @@
           "R08",
           "R16"
         ]
+      },
+      "householdExample": {
+        "meals": [
+          {
+            "slot": "breakfast",
+            "recipeIds": [
+              "R17"
+            ],
+            "accompaniment": "全麦主食"
+          },
+          {
+            "slot": "lunch",
+            "recipeIds": [
+              "R07"
+            ],
+            "accompaniment": "饭与绿叶菜"
+          },
+          {
+            "slot": "dinner",
+            "recipeIds": [
+              "R08"
+            ],
+            "accompaniment": ""
+          },
+          {
+            "slot": "snack",
+            "recipeIds": [
+              "R16"
+            ],
+            "accompaniment": ""
+          }
+        ]
       }
     },
     {
@@ -84,6 +277,38 @@
           "R20",
           "R09",
           "R15"
+        ]
+      },
+      "householdExample": {
+        "meals": [
+          {
+            "slot": "breakfast",
+            "recipeIds": [
+              "R01"
+            ],
+            "accompaniment": ""
+          },
+          {
+            "slot": "lunch",
+            "recipeIds": [
+              "R20"
+            ],
+            "accompaniment": "绿叶菜"
+          },
+          {
+            "slot": "dinner",
+            "recipeIds": [
+              "R09"
+            ],
+            "accompaniment": "饭"
+          },
+          {
+            "slot": "snack",
+            "recipeIds": [
+              "R15"
+            ],
+            "accompaniment": ""
+          }
         ]
       }
     },
@@ -98,6 +323,39 @@
           "R14",
           "R16"
         ]
+      },
+      "householdExample": {
+        "meals": [
+          {
+            "slot": "breakfast",
+            "recipeIds": [
+              "R02"
+            ],
+            "accompaniment": ""
+          },
+          {
+            "slot": "lunch",
+            "recipeIds": [
+              "R05"
+            ],
+            "accompaniment": ""
+          },
+          {
+            "slot": "dinner",
+            "recipeIds": [
+              "R11",
+              "R14"
+            ],
+            "accompaniment": "饭"
+          },
+          {
+            "slot": "snack",
+            "recipeIds": [
+              "R16"
+            ],
+            "accompaniment": ""
+          }
+        ]
       }
     },
     {
@@ -109,6 +367,38 @@
           "R19",
           "R07",
           "R15"
+        ]
+      },
+      "householdExample": {
+        "meals": [
+          {
+            "slot": "breakfast",
+            "recipeIds": [
+              "R03"
+            ],
+            "accompaniment": ""
+          },
+          {
+            "slot": "lunch",
+            "recipeIds": [
+              "R19"
+            ],
+            "accompaniment": ""
+          },
+          {
+            "slot": "dinner",
+            "recipeIds": [
+              "R07"
+            ],
+            "accompaniment": "饭与绿叶菜"
+          },
+          {
+            "slot": "snack",
+            "recipeIds": [
+              "R15"
+            ],
+            "accompaniment": ""
+          }
         ]
       }
     },
@@ -122,6 +412,38 @@
           "R10",
           "R16"
         ]
+      },
+      "householdExample": {
+        "meals": [
+          {
+            "slot": "breakfast",
+            "recipeIds": [
+              "R04"
+            ],
+            "accompaniment": ""
+          },
+          {
+            "slot": "lunch",
+            "recipeIds": [
+              "R06"
+            ],
+            "accompaniment": "饭"
+          },
+          {
+            "slot": "dinner",
+            "recipeIds": [
+              "R10"
+            ],
+            "accompaniment": "绿叶菜，按需加饭"
+          },
+          {
+            "slot": "snack",
+            "recipeIds": [
+              "R16"
+            ],
+            "accompaniment": ""
+          }
+        ]
       }
     },
     {
@@ -133,6 +455,38 @@
           "R09",
           "R20",
           "R15"
+        ]
+      },
+      "householdExample": {
+        "meals": [
+          {
+            "slot": "breakfast",
+            "recipeIds": [
+              "R18"
+            ],
+            "accompaniment": ""
+          },
+          {
+            "slot": "lunch",
+            "recipeIds": [
+              "R09"
+            ],
+            "accompaniment": "饭"
+          },
+          {
+            "slot": "dinner",
+            "recipeIds": [
+              "R20"
+            ],
+            "accompaniment": "绿叶菜"
+          },
+          {
+            "slot": "snack",
+            "recipeIds": [
+              "R15"
+            ],
+            "accompaniment": ""
+          }
         ]
       }
     },
@@ -146,6 +500,38 @@
           "R08",
           "R16"
         ]
+      },
+      "householdExample": {
+        "meals": [
+          {
+            "slot": "breakfast",
+            "recipeIds": [
+              "R17"
+            ],
+            "accompaniment": "全麦主食"
+          },
+          {
+            "slot": "lunch",
+            "recipeIds": [
+              "R05"
+            ],
+            "accompaniment": ""
+          },
+          {
+            "slot": "dinner",
+            "recipeIds": [
+              "R08"
+            ],
+            "accompaniment": ""
+          },
+          {
+            "slot": "snack",
+            "recipeIds": [
+              "R16"
+            ],
+            "accompaniment": ""
+          }
+        ]
       }
     },
     {
@@ -158,6 +544,38 @@
           "R19",
           "R15"
         ]
+      },
+      "householdExample": {
+        "meals": [
+          {
+            "slot": "breakfast",
+            "recipeIds": [
+              "R01"
+            ],
+            "accompaniment": ""
+          },
+          {
+            "slot": "lunch",
+            "recipeIds": [
+              "R07"
+            ],
+            "accompaniment": "饭与绿叶菜"
+          },
+          {
+            "slot": "dinner",
+            "recipeIds": [
+              "R19"
+            ],
+            "accompaniment": ""
+          },
+          {
+            "slot": "snack",
+            "recipeIds": [
+              "R15"
+            ],
+            "accompaniment": ""
+          }
+        ]
       }
     },
     {
@@ -169,6 +587,38 @@
           "R20",
           "R06",
           "R16"
+        ]
+      },
+      "householdExample": {
+        "meals": [
+          {
+            "slot": "breakfast",
+            "recipeIds": [
+              "R02"
+            ],
+            "accompaniment": ""
+          },
+          {
+            "slot": "lunch",
+            "recipeIds": [
+              "R20"
+            ],
+            "accompaniment": "绿叶菜"
+          },
+          {
+            "slot": "dinner",
+            "recipeIds": [
+              "R06"
+            ],
+            "accompaniment": "饭"
+          },
+          {
+            "slot": "snack",
+            "recipeIds": [
+              "R16"
+            ],
+            "accompaniment": ""
+          }
         ]
       }
     }

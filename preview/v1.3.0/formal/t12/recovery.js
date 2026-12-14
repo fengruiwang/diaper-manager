@@ -14,6 +14,7 @@
     'warnings', 'evidence', 'media'
   ]);
   const MODES = Object.freeze(['vaginal', 'caesarean']);
+  const MEAL_LABELS = Object.freeze({breakfast:'早餐', lunch:'午餐', dinner:'晚餐', snack:'可选加餐'});
   const DAY_MS = 86400000;
   const VIEWS = Object.freeze(['overview', 'days', 'food', 'activity', 'care', 'warnings']);
   const validObject = x => Boolean(x && typeof x === 'object' && !Array.isArray(x));
@@ -23,16 +24,18 @@
   }
 
   const nonempty = text => typeof text === 'string' && text.trim().length > 0;
+  function safeHttps(value) {
+    if (!nonempty(value)) return false;
+    try {
+      const url = new URL(value);
+      return url.protocol === 'https:' && !url.username && !url.password;
+    } catch (_) {
+      return false;
+    }
+  }
   function validSources(sources) {
-    return Array.isArray(sources) && sources.length > 0 && sources.every(source => {
-      if (!validObject(source) || !nonempty(source.title) || !nonempty(source.url)) return false;
-      try {
-        const url = new URL(source.url);
-        return url.protocol === 'https:' && !url.username && !url.password;
-      } catch (_) {
-        return false;
-      }
-    });
+    return Array.isArray(sources) && sources.length > 0 && sources.every(source =>
+      validObject(source) && nonempty(source.title) && safeHttps(source.url));
   }
 
   function checkManifest(manifest) {
@@ -58,7 +61,8 @@
         requireValue(validObject(item) && typeof item.id === 'string' &&
           /^[A-Za-z0-9]+(?:[-:][A-Za-z0-9]+)*$/.test(item.id), 'ID 无效：' + kind);
         requireValue(!allIds.has(item.id), 'ID 重复：' + item.id);
-        requireValue(item.reviewStatus === 'research_only', '未识别的审核状态：' + item.id);
+        const reviews = kind === 'media' ? ['research_only','approved','rejected'] : ['research_only'];
+        requireValue(reviews.includes(item.reviewStatus), '未识别的审核状态：' + item.id);
         allIds.add(item.id);
         items.set(item.id, item);
       }
@@ -75,6 +79,30 @@
       }
     }
 
+    const household = documents.recipes.householdContext;
+    requireValue(validObject(household) && household.kind === 'household_cooking_example' &&
+      [household.applicability, household.portion, household.foodSafety].every(nonempty), '缺少家常菜适用或食安说明');
+    requireValue(catalog.menus.size === 14 && catalog.recipes.size === 20, '菜单或菜谱覆盖不完整');
+    for (const item of catalog.recipes.values()) {
+      const recipe = item.householdRecipe;
+      requireValue(validObject(recipe) && [recipe.title,recipe.ingredients,recipe.time,recipe.cookingNote,recipe.substitution].every(nonempty) &&
+        Array.isArray(recipe.steps) && recipe.steps.length >= 2 && recipe.steps.every(nonempty) &&
+        item.refs?.evidence?.length > 0, '菜谱详情或依据不完整：' + item.id);
+    }
+    for (const item of catalog.menus.values()) {
+      const meals = item.householdExample?.meals;
+      const slots = Object.keys(MEAL_LABELS);
+      requireValue(Array.isArray(meals) && meals.length === slots.length &&
+        meals.every((m,i) => validObject(m) && m.slot === slots[i] &&
+          typeof m.accompaniment === 'string' && Array.isArray(m.recipeIds) && m.recipeIds.length &&
+          new Set(m.recipeIds).size === m.recipeIds.length && m.recipeIds.every(id => catalog.recipes.has(id))), '菜单餐次不完整：' + item.id);
+      const actual = [...new Set(meals.flatMap(m => m.recipeIds))];
+      requireValue(actual.length === item.refs?.recipes?.length &&
+        actual.every(id => item.refs.recipes.includes(id)), '菜谱与菜单引用不一致：' + item.id);
+    }
+    for (const item of catalog.media.values()) {
+      requireValue(item.kind === 'recipe_video' && item.refs?.recipes?.length === 1, '视频须关联一道已有菜谱：' + item.id);
+    }
     requireValue(catalog.days.size === 42, '日卡覆盖不完整');
     for (let n = 1; n <= 42; n++) {
       const day = catalog.days.get('D' + String(n).padStart(2, '0'));
@@ -125,7 +153,7 @@
       requireValue(validObject(copy) && nonempty(copy.title) && nonempty(copy.body) &&
         nonempty(copy.evidenceNote) && validSources(copy.sources), '缺少警示原文或依据：' + item.id);
     }
-    return {manifest, catalog, weeks, emergency};
+    return {manifest, catalog, weeks, emergency, household};
   }
 
   async function loadContent(fetchResource, scriptUrl) {
@@ -197,6 +225,30 @@
     return [];
   }
 
+  function mealFor(pack, selection, menuOverride = '') {
+    const day = selection?.kind === 'day' ? selection.record : null;
+    const menu = pack.catalog.menus.get(menuOverride) ?? (day && pack.catalog.menus.get(day.refs.menus[0]));
+    const recipe = day && pack.catalog.recipes.get(day.refs.recipes[0]);
+    return {
+      menu: menu ?? null,
+      featured: recipe && !menu?.refs.recipes.includes(recipe.id) ? recipe : null
+    };
+  }
+
+  function recipeVideos(pack, recipeId, today) {
+    if (!pack.catalog.recipes.has(recipeId)) return [];
+    const now = parseDate(today);
+    return [...pack.catalog.media.values()].filter(item => {
+      if (item.kind !== 'recipe_video' || item.refs?.recipes?.[0] !== recipeId ||
+        item.reviewStatus !== 'approved' || item.releaseStatus !== 'released' ||
+        item.linkStatus !== 'valid' || !safeHttps(item.url) ||
+        ![item.title,item.source,item.applicability,item.notes].every(nonempty)) return false;
+      const checked = parseDate(item.checkedOn), expires = parseDate(item.validUntil);
+      return Number.isFinite(now) && Number.isFinite(checked) && Number.isFinite(expires) &&
+        checked <= now && now <= expires;
+    });
+  }
+
   function localDate(now) {
     const parts = new Intl.DateTimeFormat('en-CA', {
       timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit'
@@ -223,6 +275,15 @@
       browse.append(option);
     }
     let view = 'overview', state = 'idle', pack = null, pending = null, researchEnabled = false;
+    let foodPane = 'menu', recipeId = '', previousFoodPane = 'menu', menuOverride = '', foodFromDay = false;
+
+    function resetFood() {
+      foodPane = 'menu';
+      recipeId = '';
+      previousFoodPane = 'menu';
+      menuOverride = '';
+      foodFromDay = false;
+    }
     const access = () => doc.body.dataset.formalFamilyReady === 'true' && panel.classList.contains('active');
     const warningCopy = '就医指南尚在审核，本预览不提供分诊或自动报警。身体不适请联系医护；紧急情况请及时求助，不要等待本页内容。';
 
@@ -257,6 +318,133 @@
       }
     }
 
+    function button(text, parent, activate) {
+      const el = add('button', text, parent);
+      el.type = 'button';
+      el.className = 'btn secondary t12-food-button';
+      el.addEventListener('click', () => {
+        if (!dialog.open || !access() || !researchEnabled) return;
+        activate();
+        body.focus();
+      });
+      return el;
+    }
+
+    function currentSelection() {
+      const today = localDate(new Date());
+      return browse.value ? selectReadingDay(pack, Number(browse.value), delivery.value)
+        : selectDay(pack, date.value, today, delivery.value);
+    }
+
+    function recipeButton(id, where) {
+      const item = pack.catalog.recipes.get(id);
+      return button(item.householdRecipe.title, where, () => {
+        previousFoodPane = foodPane;
+        foodPane = 'recipe';
+        recipeId = id;
+        render();
+      });
+    }
+
+    function renderRecipe(item) {
+      const recipe = item.householdRecipe;
+      button(previousFoodPane === 'catalog' ? '返回全部菜谱' : '返回配餐示例', body, () => {
+        foodPane = previousFoodPane;
+        recipeId = '';
+        render();
+      });
+      const section = add('section', '', body);
+      section.className = 't12-card';
+      add('h4', recipe.title + ' · ' + item.id, section);
+      add('p', '家常做法 · ' + recipe.time, section);
+      add('h4', '食材和参考用量', section);
+      add('p', recipe.ingredients, section);
+      add('h4', '怎么做', section);
+      const steps = add('ol', '', section);
+      recipe.steps.forEach(text => add('li', text, steps));
+      add('p', '烹饪提醒：' + recipe.cookingNote, section);
+      add('p', '可替换：' + recipe.substitution, section);
+      const menus = [...pack.catalog.menus.values()].filter(x=>x.refs.recipes.includes(item.id)).map(x=>x.id);
+      add('p', menus.length ? '关联配餐：' + menus.join('、') : '可单独浏览；尚未编入这 14 组轮换配餐。', section);
+      const details = add('details', '', section);
+      add('summary', '适用说明、食安与资料依据', details);
+      add('p', pack.household.applicability, details);
+      add('p', pack.household.portion, details);
+      add('p', pack.household.foodSafety, details);
+      add('p', '待审核研究稿。以下是膳食或食安背景，不证明这道菜具有医学功效。', details);
+      const evidence = add('ul', '', details);
+      for (const source of evidenceFor(pack,item).flatMap(e=>e.sources)) {
+        const a = add('a',source.title,add('li','',evidence));
+        a.href=source.url;a.target='_blank';a.rel='noopener noreferrer';
+      }
+      const available = recipeVideos(pack, item.id, localDate(new Date()));
+      if (available.length) {
+        add('h4', '做菜视频', section);
+        for (const video of available) {
+          const a = add('a', video.title, section);
+          a.href=video.url;a.target='_blank';a.rel='noopener noreferrer';
+          add('p', video.source + ' · ' + video.applicability + ' · ' + video.notes, section);
+        }
+      }
+    }
+
+    function renderFood() {
+      if (!researchEnabled) {
+        body.textContent = '这里收录 ' + pack.catalog.menus.size + ' 组配餐与 ' +
+          pack.catalog.recipes.size + ' 道家常菜。打开研究稿预览可查看；不提供个性化营养指导。';
+        return;
+      }
+      if (foodPane === 'recipe') {
+        renderRecipe(pack.catalog.recipes.get(recipeId));
+        return;
+      }
+      if (foodPane === 'catalog') {
+        button('返回配餐示例',body,()=>{foodPane='menu';render();});
+        const section=add('section','',body);section.className='t12-card';
+        add('h4','全部家常菜谱（' + pack.catalog.recipes.size + ' 道）',section);
+        const list=add('div','',section);list.className='t12-food-list';
+        for (const id of pack.catalog.recipes.keys()) recipeButton(id,list);
+        return;
+      }
+      if (foodFromDay) button('返回每日重点',body,()=>{view='days';render();});
+      button('浏览全部菜谱',body,()=>{foodPane='catalog';render();});
+      const selection = currentSelection();
+      const {menu, featured} = mealFor(pack, selection, menuOverride);
+      const panel = add('section','',body);panel.className='t12-card';
+      const day = selection.kind === 'day' ? '产后第 ' + selection.day + ' 天 · ' : '';
+      add('h4',day+'家常配餐参考',panel);
+      add('p','可按家人的习惯和耐受情况换菜。顺产或剖宫产不自动更改菜单；这里不是需要按时完成的饮食处方。',panel);
+      add('p',pack.household.applicability,panel);
+      const label=add('label','更换一组配餐示例 ',panel);
+      const choose=add('select','',label);
+      const initial=add('option', day ? '按当天配餐参考' : '请选择一组配餐',choose);
+      initial.value='';
+      for (const id of pack.catalog.menus.keys()) add('option','配餐 '+id,choose).value=id;
+      choose.value=menuOverride;
+      choose.addEventListener('change',()=>{
+        if(!dialog.open||!access()||!researchEnabled)return;
+        menuOverride=pack.catalog.menus.has(choose.value)?choose.value:'';
+        render();
+        body.focus();
+      });
+      if (!menu) {
+        add('p','未选择第 1–42 天时，可手选一组配餐，也可以直接浏览全部菜谱。',panel);
+        return;
+      }
+      add('h4', '配餐 ' + menu.id, panel);
+      for (const meal of menu.householdExample.meals) {
+        const row=add('div','',panel);row.className='t12-meal';
+        add('h4',MEAL_LABELS[meal.slot],row);
+        for (const id of meal.recipeIds) recipeButton(id,row);
+        if (meal.accompaniment) add('p','可搭配：'+meal.accompaniment,row);
+      }
+      if (featured) {
+        const aside=add('div','',panel);aside.className='t12-meal';
+        add('h4','日卡另有一道家常菜参考',aside);
+        recipeButton(featured.id,aside);
+      }
+    }
+
     function render() {
       buttons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.t12View === view)));
       options.hidden = !pack || (view !== 'days' && view !== 'care');
@@ -280,7 +468,8 @@
       if (view === 'overview') {
         body.textContent = n('days') + ' 天日卡、' + n('weeks') + ' 段续期。可以先选日期或天数；不用记录身体信息。';
       } else if (view === 'food') {
-        body.textContent = n('menus') + ' 组菜单、' + n('recipes') + ' 道菜谱的目录已建立，具体内容后续开放。';
+        renderFood();
+        return;
       } else if (view === 'activity') {
         body.textContent = n('activities') + ' 类活动已登记。没有列出可跟练动作，也不会按日期自动开启训练。';
       } else if (view === 'care') {
@@ -288,8 +477,7 @@
       } else if (view === 'warnings') {
         body.textContent = warningCopy;
       } else {
-        selection = browse.value ? selectReadingDay(pack, Number(browse.value), delivery.value)
-          : selectDay(pack, date.value, localDate(new Date()), delivery.value);
+        selection = currentSelection();
         if (selection.kind === 'preview') body.textContent = '可直接选择第 1–42 天。未填实际分娩日期、日期无效或日期还没到时，不计算产后天数。';
         if (selection.kind === 'day') {
           const label = selection.mode === 'vaginal' ? '顺产补充' : selection.mode === 'caesarean' ? '剖宫产补充' : '共通内容';
@@ -300,6 +488,14 @@
         if (selection.kind === 'complete') body.textContent = '已超出 180 天内容范围，仍可浏览其他栏目，不会从第 1 天重新计算。';
       }
       renderCards(getResearchView(pack, view, {enabled: researchEnabled, selection, deliveryMode: delivery.value}));
+      if (view === 'days' && selection?.kind === 'day' && researchEnabled) {
+        button('查看当天配餐与菜谱',body,()=>{
+          resetFood();
+          foodFromDay = true;
+          view = 'food';
+          render();
+        });
+      }
     }
 
     async function load() {
@@ -325,6 +521,7 @@
       delivery.value = '';
       browse.value = '';
       researchEnabled = false;
+      resetFood();
       dialog.showModal();
       if (state === 'idle') void load();
       else render();
@@ -336,12 +533,14 @@
       delivery.value = '';
       browse.value = '';
       researchEnabled = false;
+      resetFood();
       // Drop research text even while the dialog is closed.
       body.textContent = '';
       if (access()) open.focus();
     });
     buttons.forEach(button => button.addEventListener('click', () => {
       if (!dialog.open || !access() || !VIEWS.includes(button.dataset.t12View)) return;
+      if (view !== button.dataset.t12View && button.dataset.t12View === 'food') resetFood();
       view = button.dataset.t12View;
       render();
     }));
@@ -349,11 +548,13 @@
     research.addEventListener('click', () => {
       if (!dialog.open || !access() || !pack) return;
       researchEnabled = !researchEnabled;
+      if (!researchEnabled) resetFood();
       render();
     });
     for (const input of [date, delivery, browse]) input.addEventListener('change', () => {
       if (!dialog.open || !access()) return;
       if (input === date) browse.value = '';
+      if (input !== delivery) menuOverride = '';
       render();
     });
     const observer = new host.MutationObserver(() => {
@@ -368,5 +569,5 @@
     entry.hidden = false;
   }
 
-  return Object.freeze({checkManifest, validateContent, loadContent, selectDay, selectReadingDay, getResearchView, mount});
+  return Object.freeze({checkManifest, validateContent, loadContent, selectDay, selectReadingDay, getResearchView, mealFor, recipeVideos, mount});
 });

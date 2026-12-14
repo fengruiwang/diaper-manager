@@ -91,6 +91,10 @@
 .t12-card h4{margin:0 0 4px}
 .t12-card details{margin-top:8px}
 .t12-card summary{cursor:pointer;min-height:36px;padding:6px 0}
+.t12-food-button{min-height:44px;margin:4px 6px 4px 0;white-space:normal}
+.t12-food-list{display:flex;flex-wrap:wrap;gap:4px}
+.t12-meal{border-top:1px solid var(--line);padding:7px 0}
+.t12-meal p{margin:2px 0}
 .t12-urgent{border-left:4px solid #9e3337;background:#fbefed;color:#6d282d}
 </style>
 
@@ -621,7 +625,7 @@ body[data-formal-state="ready"] #formalNotice[data-pull-phase="failure"]::before
           <label>分娩方式<select id="t12Delivery"><option value="">未选择</option><option value="vaginal">顺产</option><option value="caesarean">剖宫产</option></select></label>
         </div>
         <p id="t12Version" class="sub" role="status"></p>
-        <div id="t12Body" aria-live="polite"></div>
+        <div id="t12Body" aria-live="polite" tabindex="-1"></div>
         <button id="t12Retry" class="btn secondary" type="button" hidden>重新读取内容</button>
       </dialog>
 

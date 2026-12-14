@@ -29,7 +29,7 @@ test('real preview entry is in maternal health, outside its original three recor
 
 test('catalog reads exact versions, approved baseline coverage and special ID namespaces', () => {
   const p = pack();
-  assert.equal(p.manifest.contentVersion, '0.4.0-c.1');
+  assert.equal(p.manifest.contentVersion, '0.4.0-c.2');
   assert.equal(p.manifest.productBaseline, 'v0.4');
   assert.equal(p.catalog.days.size, 42);
   assert.equal(p.catalog.weeks.size, 20);
@@ -153,7 +153,7 @@ function browserFixture(fetch = response) {
   }));
   els['maternal-health'].classList={contains: key=>active&&key==='active'};
   els.t12Nav.querySelectorAll=()=>Object.values(buttons);
-  const doc={body:{dataset:{}},getElementById:id=>els[id],createElement:()=>newEl()};
+  const doc={body:{dataset:{}},getElementById:id=>els[id],createElement:tag=>Object.assign(newEl(),{tagName:tag.toUpperCase()})};
   class Observer{constructor(cb){watch=cb;}observe(){}}
   const host={fetch,MutationObserver:Observer};
   api.mount(doc,host,scriptURL);
@@ -169,9 +169,9 @@ test('entry opens only in the verified maternal page; navigation and return do n
   els.t12Open.fire('click');assert.ok(!els.t12Guide.open);
   mock.authorize();els.t12Open.fire('click');assert.ok(els.t12Guide.open);
   await mock.settle();
-  assert.match(els.t12Version.textContent,/0\.4\.0-c\.1/);
+  assert.match(els.t12Version.textContent,/0\.4\.0-c\.2/);
   buttons.days.fire('click');assert.equal(els.t12Options.hidden,false);
-  buttons.food.fire('click');assert.match(els.t12Body.textContent,/14 组菜单、20 道菜谱/);
+  buttons.food.fire('click');assert.match(els.t12Body.textContent,/14 组配餐与 20 道家常菜/);
   buttons.activity.fire('click');assert.match(els.t12Body.textContent,/没有列出可跟练/);
   buttons.warnings.fire('click');assert.match(els.t12Body.textContent,/尚在审核/);
   els.t12Close.fire('click');assert.equal(els.t12Guide.open,false);assert.ok(els.t12Open.focused);
@@ -193,7 +193,7 @@ test('load failure leaves navigation safe and retry can recover', async () => {
   x.buttons.warnings.fire('click');assert.match(x.els.t12Body.textContent,/紧急情况/);
   ok=true;x.els.t12Retry.fire('click');await x.settle();
   assert.equal(x.els.t12Retry.hidden,true);
-  assert.match(x.els.t12Version.textContent,/0\.4\.0-c\.1/);
+  assert.match(x.els.t12Version.textContent,/0\.4\.0-c\.2/);
 });
 
 test('old R3 service worker does not intercept or mutate the T12 package or unrelated requests', () => {
@@ -312,4 +312,165 @@ test('missing research notes, invalid source URLs or mislabelled branch cause pa
   first.researchPreview.deliveryNotes=good;
   docs.evidence.items[0].sources[0].url='javascript:alert(1)';
   assert.throws(()=>api.validateContent(manifest,docs),/依据缺失或链接无效/);
+});
+
+test('14 menu examples and 20 practical dishes are complete, with typed recipe and source links', () => {
+  const p=pack();
+  assert.equal(p.catalog.menus.size,14);
+  assert.equal(p.catalog.recipes.size,20);
+  assert.match(p.household.applicability,/医护已允许/);
+  assert.match(p.household.foodSafety,/生熟分开/);
+  for (const m of p.catalog.menus.values()) {
+    assert.deepEqual(m.householdExample.meals.map(v=>v.slot),['breakfast','lunch','dinner','snack']);
+    assert.deepEqual([...new Set(m.householdExample.meals.flatMap(v=>v.recipeIds))],m.refs.recipes);
+  }
+  for (const r of p.catalog.recipes.values()) {
+    const d=r.householdRecipe;
+    assert.ok(d.title&&d.ingredients&&d.time&&d.cookingNote&&d.substitution);
+    assert.equal(d.steps.length,3);assert.ok(d.steps.every(Boolean));
+    assert.deepEqual(r.refs.evidence,['E-D']);
+    assert.equal(r.reviewStatus,'research_only');
+  }
+  assert.match(p.catalog.recipes.get('R06').householdRecipe.cookingNote,/鱼刺/);
+  assert.match(p.catalog.recipes.get('R17').householdRecipe.ingredients,/鸡蛋 1 个/);
+});
+
+test('all 42 days resolve their assigned menu and feature recipe, with no delivery-based meal changes', () => {
+  const p=pack();
+  for(let day=1;day<=42;day++){
+    const a=api.selectReadingDay(p,day,'vaginal'), b=api.selectReadingDay(p,day,'caesarean');
+    const m=api.mealFor(p,a);
+    assert.equal(m.menu.id,a.record.refs.menus[0]);
+    assert.deepEqual(api.mealFor(p,b),m);
+    const featured=a.record.refs.recipes[0];
+    if(m.menu.refs.recipes.includes(featured))assert.equal(m.featured,null);
+    else assert.equal(m.featured.id,featured);
+  }
+  assert.equal(api.mealFor(p,api.selectReadingDay(p,43)).menu,null);
+  assert.equal(api.mealFor(p,api.selectReadingDay(p,1),'M10').menu.id,'M10');
+  assert.equal(api.mealFor(p,api.selectReadingDay(p,1),'missing').menu.id,'M01');
+});
+
+test('missing recipe methods, mismatched menu graph and invalid video associations fail validation', () => {
+  const {manifest,docs}=fixture();
+  const r=docs.recipes.items[0], prior=r.householdRecipe.steps;
+  r.householdRecipe.steps=[];
+  assert.throws(()=>api.validateContent(manifest,docs),/菜谱详情或依据不完整/);
+  r.householdRecipe.steps=prior;
+  const meal=docs.menus.items[0].householdExample.meals[0], old=meal.recipeIds;
+  meal.recipeIds=['R20'];
+  assert.throws(()=>api.validateContent(manifest,docs),/菜谱与菜单引用不一致/);
+  meal.recipeIds=old;
+  docs.media.items.push({...testVideo,refs:{recipes:['R01','R02']}});
+  assert.throws(()=>api.validateContent(manifest,docs),/须关联一道/);
+});
+
+// Synthetic registry record, never used by the application catalog or requested over the network.
+const testVideo={id:'V-R06-1',kind:'recipe_video',refs:{recipes:['R06']},title:'测试烹饪视频',
+  url:'https://media.example.test/recipe',source:'测试来源',applicability:'测试适用',
+  notes:'测试备注',reviewStatus:'approved',releaseStatus:'released',
+  linkStatus:'valid',checkedOn:'2026-01-01',validUntil:'2099-12-31'};
+function packWithVideo(changes={}){
+  const {manifest,docs}=fixture();
+  docs.media.items.push({...testVideo,...changes});
+  return api.validateContent(manifest,docs);
+}
+
+test('only a matching approved, released, currently valid HTTPS recipe video is eligible',()=>{
+  assert.deepEqual(api.recipeVideos(pack(),'R06','2026-12-14'),[]);
+  assert.deepEqual(api.recipeVideos(packWithVideo(),'R06','2026-12-14').map(x=>x.id),[testVideo.id]);
+  assert.deepEqual(api.recipeVideos(packWithVideo(),'R05','2026-12-14'),[]);
+  for(const change of [{reviewStatus:'research_only'},{reviewStatus:'rejected'},
+    {releaseStatus:'draft'},{linkStatus:'invalid'},{validUntil:'2026-02-01'},
+    {checkedOn:'2026-12-15'},{validUntil:''},{notes:''},{url:'javascript:alert(1)'},
+    {url:'https://user:secret@media.example.test/clip'}]){
+    assert.deepEqual(api.recipeVideos(packWithVideo(change),'R06','2026-12-14'),[]);
+  }
+});
+
+function control(el,name) {
+  if(el.tagName==='BUTTON'&&el.textContent===name)return el;
+  for(const child of el.children) {
+    const found=control(child,name);
+    if(found)return found;
+  }
+  return null;
+}
+function clickText(el,name) {
+  const btn=control(el,name);
+  assert.ok(btn,'missing button: '+name);
+  btn.fire('click');
+}
+
+test('day to meal and recipe back preserves date, direct day and delivery; hides empty videos', async()=>{
+  const x=browserFixture();x.authorize();x.els.t12Open.fire('click');await x.settle();
+  x.buttons.days.fire('click');
+  x.els.t12Date.value='2025-01-08';x.els.t12Date.fire('change');
+  x.els.t12Delivery.value='caesarean';x.els.t12Delivery.fire('change');
+  x.els.t12BrowseDay.value='1';x.els.t12BrowseDay.fire('change');
+  assert.equal(control(x.els.t12Body,'查看当天配餐与菜谱'),null);
+  x.els.t12Research.fire('click');
+  clickText(x.els.t12Body,'查看当天配餐与菜谱');
+  assert.match(x.els.t12Body.textContent,/产后第 1 天/);
+  assert.match(x.els.t12Body.textContent,/配餐 M01/);
+  clickText(x.els.t12Body,'清蒸鲈鱼');
+  assert.match(x.els.t12Body.textContent,/食材和参考用量.*鲈鱼 120 克/);
+  assert.match(x.els.t12Body.textContent,/蒸锅水开/);
+  assert.doesNotMatch(x.els.t12Body.textContent,/做菜视频/);
+  clickText(x.els.t12Body,'返回配餐示例');
+  assert.match(x.els.t12Body.textContent,/产后第 1 天/);
+  clickText(x.els.t12Body,'返回每日重点');
+  assert.equal(x.els.t12Date.value,'2025-01-08');assert.equal(x.els.t12BrowseDay.value,'1');
+  assert.equal(x.els.t12Delivery.value,'caesarean');assert.match(x.els.t12Body.textContent,/第 1 天.*剖宫产/);
+});
+
+test('all recipes are browsable without a day; exiting research clears detail and food links', async()=>{
+  const x=browserFixture();x.authorize();x.els.t12Open.fire('click');await x.settle();
+  x.buttons.food.fire('click');
+  assert.equal(control(x.els.t12Body,'浏览全部菜谱'),null);
+  x.els.t12Research.fire('click');
+  clickText(x.els.t12Body,'浏览全部菜谱');
+  assert.match(x.els.t12Body.textContent,/全部家常菜谱（20 道）/);
+  clickText(x.els.t12Body,'紫菜豆腐蛋花汤');
+  assert.match(x.els.t12Body.textContent,/可单独浏览/);
+  clickText(x.els.t12Body,'返回全部菜谱');
+  assert.match(x.els.t12Body.textContent,/全部家常菜谱/);
+  x.els.t12Research.fire('click');
+  assert.doesNotMatch(x.els.t12Body.textContent,/紫菜豆腐蛋花汤/);
+  assert.equal(control(x.els.t12Body,'浏览全部菜谱'),null);
+});
+
+test('video heading appears only for a released and valid item without affecting cooking instructions', async()=>{
+  for(const [status,visible] of [['valid',true],['invalid',false]]){
+    const f=(url,opt)=>{
+      if(url.endsWith('/media.json')){const doc=read('media.json');doc.items.push({...testVideo,linkStatus:status});return Promise.resolve({ok:true,json:async()=>doc});}
+      return response(url,opt);
+    };
+    const x=browserFixture(f);x.authorize();x.els.t12Open.fire('click');await x.settle();
+    x.els.t12Research.fire('click');x.buttons.food.fire('click');
+    clickText(x.els.t12Body,'浏览全部菜谱');clickText(x.els.t12Body,'清蒸鲈鱼');
+    assert.equal(x.els.t12Body.textContent.includes('做菜视频'),visible);
+    assert.match(x.els.t12Body.textContent,/蒸锅水开/);
+  }
+});
+
+test('a replacement menu stays selected on recipe return and does not change the chosen day', async()=>{
+  const x=browserFixture();x.authorize();x.els.t12Open.fire('click');await x.settle();
+  x.els.t12Research.fire('click');x.buttons.days.fire('click');
+  x.els.t12BrowseDay.value='1';x.els.t12BrowseDay.fire('change');
+  x.els.t12Delivery.value='vaginal';x.els.t12Delivery.fire('change');
+  clickText(x.els.t12Body,'查看当天配餐与菜谱');
+  function findSelect(e) {
+    if(e.tagName==='SELECT')return e;
+    for(const child of e.children){const found=findSelect(child);if(found)return found;}
+    return null;
+  }
+  const select=findSelect(x.els.t12Body);assert.ok(select);
+  select.value='M10';select.fire('change');
+  clickText(x.els.t12Body,'全麦鸡蛋三明治');
+  clickText(x.els.t12Body,'返回配餐示例');
+  assert.equal(findSelect(x.els.t12Body).value,'M10');
+  assert.match(x.els.t12Body.textContent,/产后第 1 天.*配餐 M10/s);
+  clickText(x.els.t12Body,'返回每日重点');
+  assert.equal(x.els.t12BrowseDay.value,'1');assert.equal(x.els.t12Delivery.value,'vaginal');
 });

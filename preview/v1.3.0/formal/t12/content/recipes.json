@@ -1,86 +1,432 @@
 {
   "schemaVersion": 1,
-  "contentVersion": "0.4.0-c.1",
+  "contentVersion": "0.4.0-c.2",
   "items": [
     {
       "id": "R01",
-      "reviewStatus": "research_only"
+      "reviewStatus": "research_only",
+      "refs": {
+        "evidence": [
+          "E-D"
+        ]
+      },
+      "householdRecipe": {
+        "title": "鸡蛋青菜粥",
+        "ingredients": "大米 45 克、鸡蛋 1 个、青菜 50 克，水约 450 毫升",
+        "steps": [
+          "淘米后加水煮成软粥。",
+          "洗净青菜切细，鸡蛋打散。",
+          "粥煮软后放菜，倒入蛋液搅散，煮到蛋液完全凝固。"
+        ],
+        "cookingNote": "蛋液完全凝固再盛出，青菜洗净。",
+        "time": "约 30 分钟",
+        "substitution": "大米换燕麦，青菜换小白菜"
+      }
     },
     {
       "id": "R02",
-      "reviewStatus": "research_only"
+      "reviewStatus": "research_only",
+      "refs": {
+        "evidence": [
+          "E-D"
+        ]
+      },
+      "householdRecipe": {
+        "title": "燕麦牛奶水果碗",
+        "ingredients": "燕麦 40 克、巴氏或常温灭菌奶 200 毫升、洗净水果约 80 克",
+        "steps": [
+          "燕麦加水煮至软。",
+          "添奶加热，盛入碗中。",
+          "将洗净的水果切小块，吃前放到燕麦上。"
+        ],
+        "cookingNote": "用巴氏或常温灭菌奶；按标签冷藏和保存。",
+        "time": "约 10 分钟",
+        "substitution": "无乳糖奶或无糖强化豆饮"
+      }
     },
     {
       "id": "R03",
-      "reviewStatus": "research_only"
+      "reviewStatus": "research_only",
+      "refs": {
+        "evidence": [
+          "E-D"
+        ]
+      },
+      "householdRecipe": {
+        "title": "南瓜小米粥",
+        "ingredients": "小米 45 克、南瓜 100 克，水约 400 毫升",
+        "steps": [
+          "南瓜切成小块，小米淘洗。",
+          "小米加水煮开，加入南瓜块同煮。",
+          "煮到小米软、南瓜能轻松压开即可。"
+        ],
+        "cookingNote": "南瓜切小块更容易煮匀。单吃粥可按需配蛋或豆腐。",
+        "time": "约 25 分钟",
+        "substitution": "南瓜换红薯；单吃粥可按需搭蛋或豆腐"
+      }
     },
     {
       "id": "R04",
-      "reviewStatus": "research_only"
+      "reviewStatus": "research_only",
+      "refs": {
+        "evidence": [
+          "E-D"
+        ]
+      },
+      "householdRecipe": {
+        "title": "全麦鸡蛋三明治",
+        "ingredients": "全麦面包 2 片、熟透鸡蛋 1 个、洗净番茄和生菜共约 60 克",
+        "steps": [
+          "把鸡蛋煮透或煎熟，切片。",
+          "番茄和生菜洗净、沥干；也可用熟西葫芦。",
+          "在两片全麦面包之间放入鸡蛋和配菜。"
+        ],
+        "cookingNote": "面包、蛋和配菜按家人的耐受情况替换。",
+        "time": "约 15 分钟",
+        "substitution": "对生菜不耐受用熟西葫芦，面包可换馒头"
+      }
     },
     {
       "id": "R05",
-      "reviewStatus": "research_only"
+      "reviewStatus": "research_only",
+      "refs": {
+        "evidence": [
+          "E-D"
+        ]
+      },
+      "householdRecipe": {
+        "title": "杂粮饭鸡丝餐",
+        "ingredients": "熟杂粮饭 150 克、鸡胸 90 克、胡萝卜及青菜共 150 克",
+        "steps": [
+          "鸡胸煮透后撕条，用干净的盘子暂放。",
+          "胡萝卜切小，与青菜分别煮熟。",
+          "把鸡丝和蔬菜配到熟杂粮饭上；若饭是剩饭，先彻底复热。"
+        ],
+        "cookingNote": "生肉熟食分开，鸡肉煮透。",
+        "time": "用熟饭约 20 分钟",
+        "substitution": "鸡胸换去皮鸡腿或瘦肉"
+      }
     },
     {
       "id": "R06",
-      "reviewStatus": "research_only"
+      "reviewStatus": "research_only",
+      "refs": {
+        "evidence": [
+          "E-D"
+        ]
+      },
+      "householdRecipe": {
+        "title": "清蒸鲈鱼",
+        "ingredients": "去骨或可检查鱼刺的鲈鱼 120 克，姜葱适量，青菜 100 克",
+        "steps": [
+          "鱼备好，放姜葱；青菜洗净后另煮。",
+          "蒸锅水开后把鱼放上去蒸。",
+          "约 8–12 分钟起检查，中心熟透才出锅，配熟青菜。"
+        ],
+        "cookingNote": "厚薄和锅具有差别，不能只看时间；吃前仔细检查鱼刺。",
+        "time": "全程约 20 分钟",
+        "substitution": "换可耐受的常见鱼类，避免只凭计时判断"
+      }
     },
     {
       "id": "R07",
-      "reviewStatus": "research_only"
+      "reviewStatus": "research_only",
+      "refs": {
+        "evidence": [
+          "E-D"
+        ]
+      },
+      "householdRecipe": {
+        "title": "番茄豆腐炖牛肉",
+        "ingredients": "瘦牛肉 90 克、豆腐 100 克、番茄 150 克",
+        "steps": [
+          "瘦牛肉切薄片；番茄和豆腐切块。",
+          "牛肉入锅煮至熟，将番茄煮软。",
+          "加入豆腐同炖至整锅热透。"
+        ],
+        "cookingNote": "牛肉要熟透；这道菜是家常搭配，不替代缺铁治疗。",
+        "time": "约 25 分钟",
+        "substitution": "牛肉换瘦猪肉；不以菜替代治疗缺铁"
+      }
     },
     {
       "id": "R08",
-      "reviewStatus": "research_only"
+      "reviewStatus": "research_only",
+      "refs": {
+        "evidence": [
+          "E-D"
+        ]
+      },
+      "householdRecipe": {
+        "title": "香菇鸡肉蔬菜面",
+        "ingredients": "干面 70 克、鸡肉 80 克、鲜香菇 50 克、青菜 80 克",
+        "steps": [
+          "鲜香菇和青菜洗净，鸡肉切小块。",
+          "先把香菇和鸡肉放入汤里煮透。",
+          "下干面，最后加青菜，等面和青菜都煮熟。"
+        ],
+        "cookingNote": "先确认鸡肉熟透再盛碗。",
+        "time": "约 20 分钟",
+        "substitution": "干面换米粉，青菜换油菜"
+      }
     },
     {
       "id": "R09",
-      "reviewStatus": "research_only"
+      "reviewStatus": "research_only",
+      "refs": {
+        "evidence": [
+          "E-D"
+        ]
+      },
+      "householdRecipe": {
+        "title": "西兰花鸡蛋豆腐",
+        "ingredients": "西兰花 140 克、鸡蛋 1 个、北豆腐 100 克",
+        "steps": [
+          "把西兰花掰小，洗净后焯熟；豆腐切块。",
+          "鸡蛋打散炒熟。",
+          "把豆腐和西兰花放入锅内，与鸡蛋合炒至透热。"
+        ],
+        "cookingNote": "蛋液完全凝固，豆腐加热透。",
+        "time": "约 15 分钟",
+        "substitution": "西兰花换菜花"
+      }
     },
     {
       "id": "R10",
-      "reviewStatus": "research_only"
+      "reviewStatus": "research_only",
+      "refs": {
+        "evidence": [
+          "E-D"
+        ]
+      },
+      "householdRecipe": {
+        "title": "瘦肉白菜炖粉丝",
+        "ingredients": "瘦猪肉 90 克、白菜 160 克、干粉丝 35 克",
+        "steps": [
+          "粉丝先泡软；白菜洗净切段，瘦肉切薄。",
+          "瘦肉和白菜入锅炖到熟透。",
+          "加入泡软的粉丝，煮至完全软熟。"
+        ],
+        "cookingNote": "瘦肉要熟透；粉丝不必单独当一顿主食。",
+        "time": "含泡软约 25 分钟",
+        "substitution": "粉丝换少量熟米饭另配，瘦肉换鸡肉"
+      }
     },
     {
       "id": "R11",
-      "reviewStatus": "research_only"
+      "reviewStatus": "research_only",
+      "refs": {
+        "evidence": [
+          "E-D"
+        ]
+      },
+      "householdRecipe": {
+        "title": "冬瓜虾仁汤",
+        "ingredients": "冬瓜 180 克、虾仁 90 克、姜少量，水约 350 毫升",
+        "steps": [
+          "冬瓜去皮切块，虾仁备好。",
+          "姜与冬瓜加水煮到冬瓜软。",
+          "放入虾仁煮至熟透，喝汤时也可搭配其他菜和主食。"
+        ],
+        "cookingNote": "甲壳类过敏时不要用虾；若替换鸡肉，须煮透。",
+        "time": "约 18 分钟",
+        "substitution": "甲壳类过敏换鸡肉或豆腐，不只喝汤"
+      }
     },
     {
       "id": "R12",
-      "reviewStatus": "research_only"
+      "reviewStatus": "research_only",
+      "refs": {
+        "evidence": [
+          "E-D"
+        ]
+      },
+      "householdRecipe": {
+        "title": "紫菜豆腐蛋花汤",
+        "ingredients": "干紫菜约 2 克、豆腐 80 克、鸡蛋 1 个，水约 350 毫升",
+        "steps": [
+          "豆腐切块后入水煮透，鸡蛋打散。",
+          "加入紫菜，锅内重新煮开后倒入蛋液。",
+          "等蛋液完全凝固再盛出。"
+        ],
+        "cookingNote": "有特殊碘限制时按医嘱；需要换食材可改青叶菜。",
+        "time": "约 12 分钟",
+        "substitution": "紫菜换青叶菜，有特殊碘限制先遵医嘱"
+      }
     },
     {
       "id": "R13",
-      "reviewStatus": "research_only"
+      "reviewStatus": "research_only",
+      "refs": {
+        "evidence": [
+          "E-D"
+        ]
+      },
+      "householdRecipe": {
+        "title": "番茄炒蛋",
+        "ingredients": "番茄 180 克、鸡蛋 2 个",
+        "steps": [
+          "番茄洗净切块，鸡蛋打散。",
+          "鸡蛋炒透盛出，番茄另下锅炒软。",
+          "将鸡蛋倒回锅里，与番茄合炒。"
+        ],
+        "cookingNote": "蛋液不留流心；可作为一盘菜，按需配饭和菜。",
+        "time": "约 12 分钟",
+        "substitution": "番茄换西葫芦；可减蛋另配豆腐"
+      }
     },
     {
       "id": "R14",
-      "reviewStatus": "research_only"
+      "reviewStatus": "research_only",
+      "refs": {
+        "evidence": [
+          "E-D"
+        ]
+      },
+      "householdRecipe": {
+        "title": "清炒绿叶菜",
+        "ingredients": "菠菜或油菜 180 克、蒜适量、少量油",
+        "steps": [
+          "将绿叶菜洗净、沥水；菠菜可先焯水。",
+          "锅内放少量油，先放蒜或直接下菜。",
+          "翻炒到菜叶和较厚的菜梗都熟透。"
+        ],
+        "cookingNote": "按本地时令换菜；生菜和熟菜用具分开。",
+        "time": "约 10 分钟",
+        "substitution": "换本地时令绿叶菜"
+      }
     },
     {
       "id": "R15",
-      "reviewStatus": "research_only"
+      "reviewStatus": "research_only",
+      "refs": {
+        "evidence": [
+          "E-D"
+        ]
+      },
+      "householdRecipe": {
+        "title": "水果酸奶",
+        "ingredients": "无糖酸奶 150 克、洗净水果约 100 克",
+        "steps": [
+          "选择妥善冷藏的无糖酸奶。",
+          "把水果洗净并切成小块。",
+          "吃前把水果放到酸奶里。"
+        ],
+        "cookingNote": "乳蛋白过敏不要用奶制品；按食品标签冷藏。",
+        "time": "约 5 分钟",
+        "substitution": "无乳糖酸奶；乳蛋白过敏换已确认适合的豆制品和水果"
+      }
     },
     {
       "id": "R16",
-      "reviewStatus": "research_only"
+      "reviewStatus": "research_only",
+      "refs": {
+        "evidence": [
+          "E-D"
+        ]
+      },
+      "householdRecipe": {
+        "title": "红薯与奶/豆饮",
+        "ingredients": "红薯 130 克、牛奶或无糖豆饮 200 毫升",
+        "steps": [
+          "红薯洗净切块。",
+          "上锅蒸到红薯能轻松压软。",
+          "另配牛奶或成品无糖豆饮，按耐受选择。"
+        ],
+        "cookingNote": "豆饮选已经煮熟的成品；非强化豆饮不等同于牛奶的钙来源。",
+        "time": "约 20 分钟",
+        "substitution": "红薯换玉米或土豆"
+      }
     },
     {
       "id": "R17",
-      "reviewStatus": "research_only"
+      "reviewStatus": "research_only",
+      "refs": {
+        "evidence": [
+          "E-D"
+        ]
+      },
+      "householdRecipe": {
+        "title": "香菇豆腐蒸蛋",
+        "ingredients": "鸡蛋 1 个、豆腐 80 克、鲜香菇 35 克，水约 80 毫升",
+        "steps": [
+          "鲜香菇切碎；鸡蛋和水打匀，放入豆腐与香菇。",
+          "上锅蒸，约 15 分钟起检查中心。",
+          "等中心完全凝固、香菇熟透再出锅。"
+        ],
+        "cookingNote": "容器厚薄会影响蒸制时间，以熟透为准。",
+        "time": "全程约 20 分钟",
+        "substitution": "香菇换煮熟菜碎"
+      }
     },
     {
       "id": "R18",
-      "reviewStatus": "research_only"
+      "reviewStatus": "research_only",
+      "refs": {
+        "evidence": [
+          "E-D"
+        ]
+      },
+      "householdRecipe": {
+        "title": "黑米红豆粥",
+        "ingredients": "黑米 30 克、大米 15 克、赤小豆 20 克，水约 450 毫升",
+        "steps": [
+          "米和赤小豆淘洗，可冷藏浸泡，或按锅具说明直接用压力锅。",
+          "加水煮，使红豆和米充分变软。",
+          "检查豆粒和米粒都完全软熟，再盛出。"
+        ],
+        "cookingNote": "压力锅按说明和容量线使用；估时不含浸泡。",
+        "time": "约 40–60 分钟，不含浸泡",
+        "substitution": "胀气可减少豆量或换普通杂粮粥"
+      }
     },
     {
       "id": "R19",
-      "reviewStatus": "research_only"
+      "reviewStatus": "research_only",
+      "refs": {
+        "evidence": [
+          "E-D"
+        ]
+      },
+      "householdRecipe": {
+        "title": "杂粮饭清炒虾仁",
+        "ingredients": "熟杂粮饭 150 克、虾仁 90 克、时蔬 150 克",
+        "steps": [
+          "备好熟杂粮饭，时蔬洗净切小。",
+          "炒熟蔬菜，再把虾仁炒到完全熟透。",
+          "和杂粮饭搭配，剩饭需充分复热。"
+        ],
+        "cookingNote": "甲壳类过敏者换已知耐受的鸡肉或豆腐。",
+        "time": "用熟饭约 18 分钟",
+        "substitution": "虾换鸡肉或豆腐"
+      }
     },
     {
       "id": "R20",
-      "reviewStatus": "research_only"
+      "reviewStatus": "research_only",
+      "refs": {
+        "evidence": [
+          "E-D"
+        ]
+      },
+      "householdRecipe": {
+        "title": "土豆胡萝卜炖鸡",
+        "ingredients": "去皮鸡肉 100 克、土豆 120 克、胡萝卜 90 克",
+        "steps": [
+          "去皮鸡肉切块，土豆和胡萝卜切小。",
+          "鸡块先入锅煮，再放土豆和胡萝卜炖软。",
+          "确认鸡肉中心熟透后盛出，愿意的话另配绿叶菜。"
+        ],
+        "cookingNote": "鸡肉中心必须熟透，不能只凭土豆是否软烂判断。",
+        "time": "约 30 分钟",
+        "substitution": "土豆换南瓜；另配一份绿叶菜"
+      }
     }
-  ]
+  ],
+  "householdContext": {
+    "kind": "household_cooking_example",
+    "applicability": "按医护已允许的进食范围和个人耐受选择。食材过敏、特殊饮食限制或已有医嘱时，先按原有安排，不因为产后第几天改变限制。",
+    "portion": "参考用量是一位成人的一份配菜、主食或加餐，不是全天摄入目标；除明确写熟重的食材外，用处理后的生料参考量。",
+    "foodSafety": "生熟分开，肉禽鱼虾、鸡蛋充分煮熟；剩饭菜及时冷藏、吃前彻底复热。用时是家用估算，不作为熟透判据。"
+  }
 }
