@@ -5,6 +5,7 @@
     module.exports = api;
   } else if (root.document?.currentScript) {
     const script = root.document.currentScript;
+    if (script.hasAttribute('data-t12-product')) {root.XBT12Content=api;return;}
     api.mount(root.document,root,script.src,script.hasAttribute('data-t12-updates'),
       script.hasAttribute('data-t12-family-reference'));
   }
@@ -877,5 +878,5 @@
     entry.hidden = false;
   }
 
-  return Object.freeze({checkManifest, validateContent, loadContent, selectDay, selectReadingDay, getResearchView, mealFor, recipeVideos, activityVideos, checkChannel, loadVersionedContent, mount});
+  return Object.freeze({checkManifest, validateContent, loadContent, selectDay, selectReadingDay, getResearchView, mealFor, recipeVideos, activityVideos, checkChannel, loadVersionedContent, localDate, mount});
 });

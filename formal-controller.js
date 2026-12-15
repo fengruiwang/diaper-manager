@@ -346,7 +346,15 @@ function create({host,doc,loginController,readModelFactory,primaryFactory,
   return Boolean(ctx&&familyContext&&ctx.actorUid===familyContext.actorUid
    &&ctx.familyId===familyContext.familyId);
  }
+ function recoveryProfile(profile){
+  const target=$('maternalRecoveryCategory');
+  if(!target)return;
+  target.xbVerifiedBabyProfile=profile;
+  const EventCtor=doc.defaultView?.Event;
+  if(EventCtor)target.dispatchEvent(new EventCtor('t12-profile'));
+ }
  function setFamilyContext(ctx){
+  if(!sameFamilyContext(ctx))recoveryProfile(null);
   if(familyContext&&!sameFamilyContext(ctx))ui.resetNavigation?.();
   familyContext=ctx;
   if(ctx)doc.body.dataset.formalFamilyReady='true';
@@ -442,7 +450,7 @@ function create({host,doc,loginController,readModelFactory,primaryFactory,
  function clear({keepFamily=false}={}){
   resetMaternalPull?.();
   maternalDatesRevision=null;
-  if(keepFamily)maternalWeight?.setBabyDates?.(null);
+  if(keepFamily){maternalWeight?.setBabyDates?.(null);recoveryProfile(null);}
   else setFamilyContext(null);
   stopInventoryPolling();
   historyCache?.invalidate?.();
@@ -536,6 +544,10 @@ function create({host,doc,loginController,readModelFactory,primaryFactory,
   if(maternalDatesRevision===null||profileRevision>=maternalDatesRevision){
    maternalDatesRevision=profileRevision;
    maternalWeight?.setBabyDates?.({dueDate:data.state.dueDate,birthDate:data.state.birthDate});
+   recoveryProfile(Object.freeze({
+    birthDate:typeof data.state.birthDate==='string'?data.state.birthDate:'',
+    scope:ctx.familyId+':'+data.childId
+   }));
   }
   return true;
  }
@@ -544,6 +556,7 @@ function create({host,doc,loginController,readModelFactory,primaryFactory,
   if(!showBabyDates(data,ctx)){
    maternalDatesRevision=null;
    maternalWeight?.setBabyDates?.(null);
+   recoveryProfile(null);
   }
   // A verified RPC response alone is not proof that the UI rendered it.
   const scope=data?.cloudDocumentsActorScope;

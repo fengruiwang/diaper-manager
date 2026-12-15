@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="apple-mobile-web-app-title" content="小宝管家" />
 <title>小宝管家 V1.3.0 · 家庭云端管理</title>
-<meta name="xiaobao-pages-candidate-source" content="a7061b25044c00e30a712d10a8821ad77cbc96d4" />
+<meta name="xiaobao-pages-candidate-source" content="77a8e0d037298d3f8446163c29621d88a20b5b60" />
 
 
 <style>
@@ -367,12 +367,44 @@ body[data-formal-state="ready"] #formalNotice[data-pull-phase="success"]::before
 body[data-formal-state="ready"] #formalNotice[data-pull-phase="failure"]::before{content:"获取云端数据失败，请重试"}
 [hidden]{display:none!important}
 </style>
+<style>
+#maternal-health .maternal-category-tabs:has(#maternalRecoveryTab){width:100%;max-width:31rem;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+#maternal-health .maternal-category-tabs:has(#maternalRecoveryTab) .maternal-category-tab{min-width:0;padding-inline:3px;white-space:nowrap}
+.t12-product{--t12-ink:#28233c;--t12-violet:#6353ab;--t12-wash:#f3effc;--t12-line:#e8e2f1;color:var(--t12-ink);max-width:48rem;margin:0 auto;overflow-wrap:anywhere}
+.t12-product[hidden],#t12OfflineHost[hidden]{display:none!important}
+.t12-product :is(h2,h3,h4,p,ul,ol){margin:0}
+.t12-product :is(p,ul,ol,details)+:is(p,ul,ol,details){margin-top:.55rem}
+.t12-product :is(ol,ul){padding-inline-start:1.35rem}.t12-product li+li{margin-top:.3rem}
+.t12-product :is(a,summary){color:var(--t12-violet)}.t12-product summary{cursor:pointer;padding:.35rem 0}
+.t12-hero{padding:1.05rem;border:1px solid #e7dcfa;border-radius:1.05rem;background:linear-gradient(135deg,#f6effc,#efedff 70%,#f5f7ff);display:grid;gap:.45rem}
+.t12-product .t12-kicker{font-size:.85rem;font-weight:700;color:var(--t12-violet)}
+.t12-product h2{font-size:1.27rem;line-height:1.32}.t12-product h3{font-size:1.01rem;margin-bottom:.35rem}.t12-product h4{font-size:.91rem}
+.t12-card-product{padding:.9rem;margin-top:.6rem;background:#fff;border:1px solid var(--t12-line);border-radius:.9rem}
+.t12-card-product.t12-emergency{border-color:#eaa7a7;background:#fff3f3;color:#771f29}
+.t12-product .t12-controls{display:flex;gap:.35rem;flex-wrap:wrap;align-items:center;margin:.5rem 0 .2rem}
+.t12-product .t12-controls>*{max-width:100%}.t12-product .t12-controls select,.t12-product input{color:var(--t12-ink);max-width:100%;min-width:0;padding:.32rem .45rem;font-size:.88rem}
+.t12-product .t12-controls label{display:flex;gap:.3rem;align-items:center;flex-wrap:wrap;font-size:.85rem}
+.t12-product .t12-button{border:1px solid transparent;background:var(--t12-wash);color:#4d3f83;font-weight:650;border-radius:.65rem;min-height:38px;padding:.37rem .65rem;font-size:.87rem;text-align:left}
+.t12-product .t12-button:hover{background:#e9e1f7}
+.t12-product .t12-button[disabled]{opacity:.42}
+.t12-product :is(button,input,select,a,summary):focus-visible{outline:2px solid #6551b7;outline-offset:2px}
+.t12-product .t12-link{background:#f3f4f8;color:#394155;width:100%;margin-top:.6rem}
+.t12-product .t12-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem;margin:.55rem 0 0}
+.t12-product .t12-tiles button{background:#fbf9ff;border-color:#ebe4f4}
+.t12-product .t12-reference{color:#5f5b73;font-size:.78rem;margin:.75rem .15rem 0}
+.t12-product .t12-meal-product{display:grid;grid-template-columns:3.7rem minmax(0,1fr);gap:.35rem;align-items:start;padding:.42rem 0;border-top:1px solid #f1edf5}
+.t12-meal-product:first-of-type{border-top:0}.t12-meal-product .t12-button{margin:0 .28rem .22rem 0;min-height:32px}
+.t12-product .t12-muted{color:#625c76;font-size:.85rem}
+#t12OfflineHost{padding:1rem;max-width:49rem;margin:auto}
+body[data-t12-offline-reading=true] #formalGate{display:none!important}
+@media(max-width:360px){#maternal-health .maternal-category-tab:has(~#maternalRecoveryTab),#maternalRecoveryTab{font-size:12px}.t12-hero,.t12-card-product{padding:.72rem}.t12-product .t12-button{padding-inline:.48rem}}
+</style>
 </head>
 <body data-formal-state="boot">
 <section id="formalGate" aria-label="小宝管家独立登录与会话恢复">
  <div class="formal-gate-card">
   <div class="formal-logo">👶</div>
-  <h1>小宝管家 <small class="sub" id="xbReleaseVersion">V1.3.0 R4.1</small></h1>
+  <h1>小宝管家</h1>
   <p id="formalGateMessage" role="status" aria-live="polite">正在进入小宝管家…</p>
   <div id="formalLoadingCard">
    <div class="formal-spinner" aria-hidden="true"></div>
@@ -388,7 +420,7 @@ body[data-formal-state="ready"] #formalNotice[data-pull-phase="failure"]::before
     <button id="formalGateSignOut" type="button" class="btn ghost sm">切换账号</button>
    </div>
   </div>
-  <button id="t12OfflineOpen" class="btn secondary" type="button" aria-haspopup="dialog" hidden>离线查看产后恢复</button>
+  <button id="t12OfflineOpen" class="btn secondary" type="button" hidden>离线查看产后恢复</button>
   <div id="formalLoginCard" hidden>
    <p class="fine">首次登录后由 CloudBase SDK 自动保持有效会话，无需每次输入验证码。</p>
    <label class="field">邮箱<input id="formalEmail" type="email" autocomplete="email" placeholder="家庭成员邮箱"/></label>
@@ -401,7 +433,7 @@ body[data-formal-state="ready"] #formalNotice[data-pull-phase="failure"]::before
 </section>
 <div class="wrap">
   <section class="hero">
-    <div><h1>把纸尿裤买得刚刚好。</h1><p>从备货到日常使用，轻松管理宝宝的每一片纸尿裤。 · V1.3.0 R4.1</p></div>
+    <div><h1>把纸尿裤买得刚刚好。</h1><p>从备货到日常使用，轻松管理宝宝的每一片纸尿裤。</p></div>
     <div class="due"><div><div class="due-label" id="dueTitle">距离预产期</div><div class="due-value" id="dueValue">—</div><div class="due-age" id="dueAge" hidden></div></div><div class="due-sub" id="dueSub">预产期 2027-01-08</div></div>
   </section>
 
@@ -516,6 +548,7 @@ body[data-formal-state="ready"] #formalNotice[data-pull-phase="failure"]::before
       <div class="card" id="growthHistory"></div>
     </section>
     <section class="panel" id="settings">
+      <details class="card"><summary>关于软件</summary><p><small id="xbReleaseVersion">V1.3.0 R4.2</small></p></details>
       <div class="head"><h2>👶 宝宝基本资料</h2></div>
       <div class="card">
         <div class="profile">
@@ -626,16 +659,18 @@ body[data-formal-state="ready"] #formalNotice[data-pull-phase="failure"]::before
           </div>
         </div>
       </div>
-      <div class="card maternal-card" id="t12Entry" hidden>
-        <button id="t12Open" class="btn secondary" type="button" aria-haspopup="dialog">产后恢复助手</button>
-      </div>
 
 
       <div id="maternalCategoryTabs" class="maternal-category-tabs" role="tablist" aria-label="妈妈健康分类">
         <button id="maternalWeightTab" class="maternal-category-tab" type="button" role="tab" data-maternal-category="weight" aria-controls="maternalWeightCategory" aria-selected="true" tabindex="0">体重记录</button>
         <button id="maternalBowelTab" class="maternal-category-tab" type="button" role="tab" data-maternal-category="bowel" aria-controls="maternalBowelCategory" aria-selected="false" tabindex="-1">排便记录</button>
         <button id="maternalSupplementTab" class="maternal-category-tab" type="button" role="tab" data-maternal-category="supplement" aria-controls="maternalSupplementCategory" aria-selected="false" tabindex="-1">补剂记录</button>
+        <button id="maternalRecoveryTab" class="maternal-category-tab" type="button" role="tab" data-maternal-category="recovery" aria-controls="maternalRecoveryCategory" aria-selected="false" tabindex="-1">产后恢复</button>
       </div>
+<section id="maternalRecoveryCategory" class="t12-product" role="tabpanel" aria-labelledby="maternalRecoveryTab" hidden>
+  <div id="t12ProductContent"></div>
+  <p class="t12-reference">家庭健康参考，未经临床专业人员审核，不替代医嘱或就医。</p>
+</section>
       <div id="maternalWeightCategory" role="tabpanel" aria-labelledby="maternalWeightTab">
         <div class="card maternal-card maternal-wide-card">
           <form id="maternalWeightForm" aria-labelledby="maternalWeightHeading" novalidate>
@@ -4474,7 +4509,7 @@ restoreActiveTab();
 })(typeof window!=='undefined'?window:null);
 
 </script>
-<script src="./m1-controller.js?v=1.3.0-r4.1" defer></script>
+<script src="./m1-controller.js?v=1.3.0-r4.2" defer></script>
 <script>/* M3 formal PRIMARY inventory/transaction bridge, using P2/P3 modules.
  * NOT imported by M1-02, M3 synthetic preview, V1.1.2 or live PWA.
  * No auto network calls on import/create. This is NOT an authorization.
@@ -6765,9 +6800,6 @@ restoreActiveTab();
     if(!formalModeSelected())return;
     const el=event.target?.closest?.('button,[data-action],[data-preset]');
     if(!el||doc.getElementById('maternal-health')?.contains?.(el))return;
-    const recovery=doc.getElementById('t12Guide');
-    if(recovery?.open&&recovery.contains(el)
-      &&el.matches('button[type="button"]:not([data-action]):not([data-preset])'))return;
     const action=el.dataset?.action||'';
     const allowedIds=new Set(['formalRefresh','formalSignOut',
       'formalGateSignOut','formalRetry','formalSendOtp',
@@ -7975,44 +8007,20 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:null);
 </script>
-<script src="./outbox-contract.js?v=1.3.0-r4.1" defer></script>
-<script src="./idb-outbox.js?v=1.3.0-r4.1" defer></script>
-<script src="./maternal-health-client.js?v=1.3.0-r4.1" defer></script>
-<script src="./maternal-health-operations.js?v=1.3.0-r4.1" defer></script>
-<script src="./maternal-weight.js?v=1.3.0-r4.1" defer></script>
-<script src="./maternal-constipation.js?v=1.3.0-r4.1" defer></script>
-<script src="./maternal-supplements-model.js?v=1.3.0-r4.1" defer></script>
-<script src="./maternal-supplements.js?v=1.3.0-r4.1" defer></script>
-<script src="./maternal-supplement-management.js?v=1.3.0-r4.1" defer></script>
-<script src="./formal-controller.js?v=1.3.0-r4.1" defer></script>
-<script src="./pwa.js?v=1.3.0-r4.1" defer></script>
-<script src="./t12/recovery.js?v=1.3.0-r4.1" data-t12-updates data-t12-family-reference defer></script>
+<script src="./outbox-contract.js?v=1.3.0-r4.2" defer></script>
+<script src="./idb-outbox.js?v=1.3.0-r4.2" defer></script>
+<script src="./maternal-health-client.js?v=1.3.0-r4.2" defer></script>
+<script src="./maternal-health-operations.js?v=1.3.0-r4.2" defer></script>
+<script src="./maternal-weight.js?v=1.3.0-r4.2" defer></script>
+<script src="./maternal-constipation.js?v=1.3.0-r4.2" defer></script>
+<script src="./maternal-supplements-model.js?v=1.3.0-r4.2" defer></script>
+<script src="./maternal-supplements.js?v=1.3.0-r4.2" defer></script>
+<script src="./maternal-supplement-management.js?v=1.3.0-r4.2" defer></script>
+<script src="./formal-controller.js?v=1.3.0-r4.2" defer></script>
+<script src="./pwa.js?v=1.3.0-r4.2" defer></script>
+<script src="./t12/recovery.js?v=1.3.0-r4.2" data-t12-product defer></script>
+<script src="./t12/product.js?v=1.3.0-r4.2" defer></script>
 
-      <dialog id="t12Guide" class="t12-dialog" aria-labelledby="t12Title">
-        <div class="t12-heading">
-          <h3 id="t12Title">产后恢复助手</h3>
-          <button id="t12Close" class="btn secondary" type="button" autofocus>返回妈妈健康</button>
-        </div>
-        <p class="sub">先按自己的节奏浏览，不需要打卡。</p>
-        <div class="t12-research">
-          <p id="t12ResearchStatus" role="status">家庭健康参考，内容未经临床专业人员审核，不替代医嘱或就医。</p>
-        </div>
-        <nav id="t12Nav" aria-label="产后恢复助手栏目" class="t12-nav">
-          <button class="btn secondary" type="button" data-t12-view="overview" aria-pressed="true">概览</button>
-          <button class="btn secondary" type="button" data-t12-view="days" aria-pressed="false">每日与续期</button>
-          <button class="btn secondary" type="button" data-t12-view="food" aria-pressed="false">饮食与菜谱</button>
-          <button class="btn secondary" type="button" data-t12-view="activity" aria-pressed="false">活动目录</button>
-          <button class="btn secondary" type="button" data-t12-view="care" aria-pressed="false">通用照护</button>
-          <button class="btn secondary" type="button" data-t12-view="warnings" aria-pressed="false">ⓘ 身体异常与就医指南</button>
-        </nav>
-        <div id="t12Options" class="t12-options" hidden>
-          <label>浏览指定天数<select id="t12BrowseDay"><option value="">按分娩日期查看</option></select></label>
-          <label>实际分娩日期（可不填）<input id="t12Date" type="date" /></label>
-          <label>分娩方式<select id="t12Delivery"><option value="">未选择</option><option value="vaginal">顺产</option><option value="caesarean">剖宫产</option></select></label>
-        </div>
-        <p id="t12Version" class="sub" role="status"></p>
-        <div id="t12Body" aria-live="polite" tabindex="-1"></div>
-        <button id="t12Retry" class="btn secondary" type="button" hidden>重新读取内容</button>
-      </dialog>
+<div id="t12OfflineHost" hidden></div>
 </body>
 </html>
