@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="apple-mobile-web-app-title" content="小宝管家" />
 <title>小宝管家 V1.3.0 · 家庭云端管理</title>
-<meta name="xiaobao-pages-candidate-source" content="77a8e0d037298d3f8446163c29621d88a20b5b60" />
+<meta name="xiaobao-pages-candidate-source" content="5538e12c0723beb2482fb41850dfc1a976e8a37f" />
 
 
 <style>
@@ -398,6 +398,19 @@ body[data-formal-state="ready"] #formalNotice[data-pull-phase="failure"]::before
 #t12OfflineHost{padding:1rem;max-width:49rem;margin:auto}
 body[data-t12-offline-reading=true] #formalGate{display:none!important}
 @media(max-width:360px){#maternal-health .maternal-category-tab:has(~#maternalRecoveryTab),#maternalRecoveryTab{font-size:12px}.t12-hero,.t12-card-product{padding:.72rem}.t12-product .t12-button{padding-inline:.48rem}}
+#maternalProfileEdit{margin-top:.65rem}
+#maternal-health #maternalProfileForm[hidden]{display:none}
+#maternal-health #maternalProfileForm{margin-top:.65rem;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+#maternalProfileForm>:is(p,.maternal-actions){grid-column:1/-1;margin:0}
+#maternalProfileStatus:empty{display:none}
+.t12-product .t12-date-row{margin:.15rem 0;gap:.3rem}
+.t12-product .t12-date-row input{flex:0 1 9.1rem;min-width:6.6rem;min-height:38px}
+.t12-preview-mode{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem;color:#625c76;font-size:.85rem}
+.t12-preview-mode select{max-width:100%}
+.t12-inline-detail{border-top:1px solid var(--t12-line);padding:.1rem 0 .28rem}
+.t12-inline-detail[open]{padding-bottom:.65rem}
+.t12-inline-detail>summary{min-height:36px;padding:.42rem .15rem;font-weight:650}
+#maternalProfileModeHelp[hidden]{display:none}
 </style>
 </head>
 <body data-formal-state="boot">
@@ -548,7 +561,7 @@ body[data-t12-offline-reading=true] #formalGate{display:none!important}
       <div class="card" id="growthHistory"></div>
     </section>
     <section class="panel" id="settings">
-      <details class="card"><summary>关于软件</summary><p><small id="xbReleaseVersion">V1.3.0 R4.2</small></p></details>
+      <details class="card"><summary>关于软件</summary><p><small id="xbReleaseVersion">V1.3.0 R4.3</small></p></details>
       <div class="head"><h2>👶 宝宝基本资料</h2></div>
       <div class="card">
         <div class="profile">
@@ -641,16 +654,28 @@ body[data-t12-offline-reading=true] #formalGate{display:none!important}
           <dl class="maternal-dates">
             <div><dt>预产期</dt><dd><strong id="maternalProfileDue">未填写</strong></dd></div>
             <div><dt>实际分娩日期</dt><dd><strong id="maternalProfileDelivery">未填写</strong></dd></div>
+            <div><dt>孕前体重</dt><dd><strong id="maternalProfileWeightRead">未设置</strong></dd></div>
+            <div><dt>实际分娩方式</dt><dd><strong id="maternalProfileModeRead">未设置</strong></dd></div>
           </dl>
-          <p class="maternal-help maternal-note">日期来自「个性设置 → 宝宝基本资料」。</p>
-          <form id="maternalProfileForm" class="maternal-profile-form" novalidate>
+          <button id="maternalProfileEdit" class="btn secondary sm" type="button" disabled>编辑档案</button>
+          <form id="maternalProfileForm" class="maternal-profile-form" data-profile-editor="inline" hidden novalidate>
+            <p class="maternal-help">日期在「个性设置 → 宝宝基本资料」修改。</p>
             <label class="field">孕前体重<span class="maternal-measure">
               <input id="maternalProfileJin" type="number" inputmode="decimal" step="0.01" min="0.01" aria-label="孕前体重（斤）" disabled>
               <span class="maternal-unit" aria-hidden="true">斤</span>
             </span></label>
-            <button id="maternalProfileSave" class="btn secondary" type="submit" disabled>保存档案</button>
+            <label class="field">实际分娩方式
+              <select id="maternalProfileMode" aria-describedby="maternalProfileModeHelp" disabled>
+                <option value="">未设置</option><option value="vaginal">顺产（阴道分娩）</option><option value="caesarean">剖宫产</option>
+              </select>
+            </label>
+            <p id="maternalProfileModeHelp" class="maternal-help">宝宝出生并填写实际出生日期后可设置。</p>
+            <div class="maternal-actions">
+              <button id="maternalProfileSave" class="btn secondary" type="submit" disabled>保存档案</button>
+              <button id="maternalProfileCancel" class="btn ghost" type="button">取消</button>
+            </div>
           </form>
-          <p class="maternal-status" id="maternalProfileStatus" role="status" aria-live="polite">尚未读取妈妈健康档案。</p>
+          <p class="maternal-status" id="maternalProfileStatus" role="status" aria-live="polite"></p>
           <p class="maternal-sync-line" id="maternalWeightStatus" role="status" aria-live="polite">尚未读取妈妈健康云端数据。</p>
           <div class="maternal-actions" id="maternalRecoveryActions" hidden>
             <button id="maternalWeightRecover" class="btn secondary sm" type="button" hidden>核验并继续原保存</button>
@@ -4509,7 +4534,7 @@ restoreActiveTab();
 })(typeof window!=='undefined'?window:null);
 
 </script>
-<script src="./m1-controller.js?v=1.3.0-r4.2" defer></script>
+<script src="./m1-controller.js?v=1.3.0-r4.3" defer></script>
 <script>/* M3 formal PRIMARY inventory/transaction bridge, using P2/P3 modules.
  * NOT imported by M1-02, M3 synthetic preview, V1.1.2 or live PWA.
  * No auto network calls on import/create. This is NOT an authorization.
@@ -8007,19 +8032,19 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:null);
 </script>
-<script src="./outbox-contract.js?v=1.3.0-r4.2" defer></script>
-<script src="./idb-outbox.js?v=1.3.0-r4.2" defer></script>
-<script src="./maternal-health-client.js?v=1.3.0-r4.2" defer></script>
-<script src="./maternal-health-operations.js?v=1.3.0-r4.2" defer></script>
-<script src="./maternal-weight.js?v=1.3.0-r4.2" defer></script>
-<script src="./maternal-constipation.js?v=1.3.0-r4.2" defer></script>
-<script src="./maternal-supplements-model.js?v=1.3.0-r4.2" defer></script>
-<script src="./maternal-supplements.js?v=1.3.0-r4.2" defer></script>
-<script src="./maternal-supplement-management.js?v=1.3.0-r4.2" defer></script>
-<script src="./formal-controller.js?v=1.3.0-r4.2" defer></script>
-<script src="./pwa.js?v=1.3.0-r4.2" defer></script>
-<script src="./t12/recovery.js?v=1.3.0-r4.2" data-t12-product defer></script>
-<script src="./t12/product.js?v=1.3.0-r4.2" defer></script>
+<script src="./outbox-contract.js?v=1.3.0-r4.3" defer></script>
+<script src="./idb-outbox.js?v=1.3.0-r4.3" defer></script>
+<script src="./maternal-health-client.js?v=1.3.0-r4.3" defer></script>
+<script src="./maternal-health-operations.js?v=1.3.0-r4.3" defer></script>
+<script src="./maternal-weight.js?v=1.3.0-r4.3" defer></script>
+<script src="./maternal-constipation.js?v=1.3.0-r4.3" defer></script>
+<script src="./maternal-supplements-model.js?v=1.3.0-r4.3" defer></script>
+<script src="./maternal-supplements.js?v=1.3.0-r4.3" defer></script>
+<script src="./maternal-supplement-management.js?v=1.3.0-r4.3" defer></script>
+<script src="./formal-controller.js?v=1.3.0-r4.3" defer></script>
+<script src="./pwa.js?v=1.3.0-r4.3" defer></script>
+<script src="./t12/recovery.js?v=1.3.0-r4.3" data-t12-product defer></script>
+<script src="./t12/product.js?v=1.3.0-r4.3" defer></script>
 
 <div id="t12OfflineHost" hidden></div>
 </body>

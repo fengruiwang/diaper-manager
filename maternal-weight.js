@@ -229,6 +229,13 @@ function mount({doc,host,controller,clientFactory,operationsFactory,refreshBabyD
  const profileForm=$('maternalProfileForm'),profileJin=$('maternalProfileJin');
  const profileDue=$('maternalProfileDue'),profileDelivery=$('maternalProfileDelivery');
  const profileStage=$('maternalProfileStage'),profileSave=$('maternalProfileSave'),profileStatus=$('maternalProfileStatus');
+ const profileEdit=profileForm?.getAttribute?.('data-profile-editor')==='inline'?$('maternalProfileEdit'):null;
+ const profileCancel=profileEdit?$('maternalProfileCancel'):null;
+ const profileModeHelp=profileEdit?$('maternalProfileModeHelp'):null;
+ const profileMode=$('maternalProfileMode'),profileModeRead=$('maternalProfileModeRead'),profileWeightRead=$('maternalProfileWeightRead');
+ const profileModes={vaginal:'顺产（阴道分娩）',caesarean:'剖宫产'};
+ const profileModeValue=value=>Object.hasOwn(profileModes,value)?value:'';
+ let profileEditing=false,weightProfileChanged=false,modeProfileChanged=false;
  const client=clientFactory?.create({controller,cloudWritesEnabled});
  let operations;
  try{operations=operationsFactory?.create({host,controller,client,cloudWritesEnabled});}
@@ -278,6 +285,15 @@ function mount({doc,host,controller,clientFactory,operationsFactory,refreshBabyD
   save.disabled=!canWriteNow;
   if(profileForm){
    profileSave.disabled=!canWriteNow;
+   if(profileEdit){
+    profileEdit.disabled=!canWriteNow;
+    profileEdit.hidden=profileEditing;
+    profileForm.hidden=!profileEditing;
+    profileCancel.disabled=busy;
+    const beforeBirth=!birthDate||birthDate>localDate(new Date());
+    profileMode.disabled=!canWriteNow||beforeBirth;
+    profileModeHelp.hidden=!beforeBirth;
+   }
    profileJin.disabled=disabled||!canSave||pending;
   }
   date.disabled=jin.disabled=cancel.disabled=disabled;
@@ -325,11 +341,28 @@ function mount({doc,host,controller,clientFactory,operationsFactory,refreshBabyD
   if(!birthDate||!nextBirthDate)stageView=nextBirthDate?'postpartum':'pregnancy';
   birthDate=nextBirthDate;
   renderRecords();
+  if(profileEdit)controls();
  }
  function renderProfile(){
-  if(!profileForm||profileDirty)return;
+  if(!profileForm)return;
   const profile=snapshot?.body.maternalProfile;
-  profileJin.value=profile?.prePregnancyWeightKg?formatJin(profile.prePregnancyWeightKg):'';
+  const weight=profile?.prePregnancyWeightKg?formatJin(profile.prePregnancyWeightKg):'';
+  if(!profileDirty)profileJin.value=weight;
+  if(!profileEdit)return;
+  const mode=profileModeValue(profile?.deliveryMode);
+  if(!profileDirty)profileMode.value=mode;
+  profileWeightRead.textContent=weight?weight+' 斤':'未设置';
+  profileModeRead.textContent=profileModes[mode]||'未设置';
+  const target=$('maternalRecoveryCategory');
+  if(target&&target.xbVerifiedDeliveryMode!==mode){
+   target.xbVerifiedDeliveryMode=mode;
+   const EventCtor=doc.defaultView?.Event;
+   if(EventCtor)target.dispatchEvent(new EventCtor('t12-profile'));
+  }
+ }
+ function resetProfileEdit(){
+  profileDirty=profileEditing=weightProfileChanged=modeProfileChanged=false;
+  renderProfile();
  }
  function render(){
   renderProfile();
@@ -508,7 +541,7 @@ function mount({doc,host,controller,clientFactory,operationsFactory,refreshBabyD
    if(Number.isSafeInteger(result.revision))minimumRevision=Math.max(minimumRevision,result.revision);
    const editRemoved=editId&&result.status==='COMMITTED'
     &&!result.document.body.items.some(item=>item.id===editId&&item.kind==='weight');
-   if(savedProfile){profileDirty=false;profileRequest=null;}
+   if(savedProfile){resetProfileEdit();profileRequest=null;}
    else if(savedBowel){savedBowel.onCommit();constipationRequest=null;}
    else if(result.requestId===draftRequest||(deletedId&&editId===deletedId)||editRemoved)resetForm();
    if(deletedId)deletionRequest=null;
@@ -537,7 +570,7 @@ function mount({doc,host,controller,clientFactory,operationsFactory,refreshBabyD
  }
  async function saveDocument(started,nextBody,{deletedId,profileSave=false,bowelSave}={}){
   const feedback=bowelSave?.feedback||(profileSave?profileStatus:status);
-  feedback.textContent='正在将保存请求写入本地队列…';
+  feedback.textContent=profileSave&&profileEdit?'正在保存档案…':'正在将保存请求写入本地队列…';
   let queued;
   try{queued=await operations.queue({baseline:snapshot,nextBody});}
   catch(_){queued={status:'QUEUE_UNVERIFIED'};}
@@ -550,7 +583,7 @@ function mount({doc,host,controller,clientFactory,operationsFactory,refreshBabyD
    pending=true;
   }
   if(queued.status==='QUEUED'){
-   feedback.textContent='正在提交云端并核验保存回执…';
+   feedback.textContent=profileSave&&profileEdit?'正在同步档案…':'正在提交云端并核验保存回执…';
    await send(started,feedback);
   }else{
    if(queued.status==='QUEUE_UNVERIFIED'||queued.status==='PENDING_REQUEST')pending=true;
@@ -599,13 +632,28 @@ function mount({doc,host,controller,clientFactory,operationsFactory,refreshBabyD
    await saveDocument(started,nextBody);
   });
  });
- profileForm?.addEventListener('input',()=>{
+ profileEdit?.addEventListener('click',()=>{
+  if(!canWrite())return;
+  profileEditing=true;renderProfile();controls();
+  profileJin.focus();
+ });
+ profileCancel?.addEventListener('click',()=>{
+  resetProfileEdit();profileStatus.textContent='';controls();profileEdit.focus();
+ });
+ const markProfileDirty=event=>{
+  if(event?.target===profileJin)weightProfileChanged=true;
+  if(event?.target===profileMode)modeProfileChanged=true;
   profileDirty=true;
   profileStatus.textContent='';
- });
+ };
+ profileForm?.addEventListener('input',markProfileDirty);
+ profileForm?.addEventListener('change',markProfileDirty);
  profileForm?.addEventListener('submit',event=>{
   event.preventDefault();
-  if(!canWrite())return;
+  if(!canWrite()||(profileEdit&&!profileEditing))return;
+  if(profileEdit&&(!weightProfileChanged&&(!modeProfileChanged||profileMode.disabled))){
+   resetProfileEdit();controls();profileEdit.focus();return;
+  }
   if(profileJin.validity?.badInput){
    profileStatus.textContent='请检查孕前体重输入。';return;
   }
@@ -616,7 +664,11 @@ function mount({doc,host,controller,clientFactory,operationsFactory,refreshBabyD
   if(profile.prePregnancyWeightKg!==null&&previous?.prePregnancyWeightKg
     &&formatJin(profile.prePregnancyWeightKg)===formatJin(previous.prePregnancyWeightKg))
    profile.prePregnancyWeightKg=previous.prePregnancyWeightKg;
-  if(previous||profile.prePregnancyWeightKg!==null)nextBody.maternalProfile={...previous,...profile};
+  if(profileEdit){
+   if(!weightProfileChanged)delete profile.prePregnancyWeightKg;
+   if(modeProfileChanged&&!profileMode.disabled)profile.deliveryMode=profileModeValue(profileMode.value)||null;
+  }
+  if(previous||Object.values(profile).some(value=>value!==null))nextBody.maternalProfile={...previous,...profile};
   return run('正在保存妈妈健康档案…',started=>saveDocument(started,nextBody,{profileSave:true}),profileStatus);
  });
  const refreshCloudRecords=async()=>{
@@ -659,7 +711,7 @@ function mount({doc,host,controller,clientFactory,operationsFactory,refreshBabyD
     deletionRequest=null;
    }
    if(ids.has(profileRequest)){
-    profileRequest=null;profileDirty=false;
+    profileRequest=null;resetProfileEdit();
     if(profileStatus)profileStatus.textContent='已放弃原档案保存，请等待云端刷新。';
    }
    if(constipationRequest&&ids.has(constipationRequest.requestId)){
@@ -700,7 +752,7 @@ function mount({doc,host,controller,clientFactory,operationsFactory,refreshBabyD
   constipationRequest=null;
   constipation?.reset();
   profileRead='idle';
-  profileDirty=false;profileRequest=null;
+  resetProfileEdit();profileRequest=null;
   if(profileStatus)profileStatus.textContent='尚未读取妈妈健康档案。';
   resetForm();render();
   status.textContent='尚未读取云端体重记录。';
