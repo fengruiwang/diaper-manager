@@ -520,6 +520,8 @@ test('verified baby dates follow profile ACKs and a scoped profile-only refresh 
   assert.deepEqual(dates.at(-1), { dueDate: '2026-01-03', birthDate: '' });
   assert.equal(await ack({ birthDate: '2026-01-02' }), 'ready');
   assert.deepEqual(dates.at(-1), { dueDate: '2026-01-03', birthDate: '2026-01-02' });
+  const recovery=doc.getElementById('maternalRecoveryCategory');
+  assert.deepEqual(recovery.xbVerifiedBabyProfile,{birthDate:'2026-01-02',scope:'family:primary'});
 
   ctx = { ...ctx, actorUid: 'b' };
   const previousDateCount = dates.length;

@@ -1,0 +1,30 @@
+#maternal-health .maternal-category-tabs:has(#maternalRecoveryTab){width:100%;max-width:31rem;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+#maternal-health .maternal-category-tabs:has(#maternalRecoveryTab) .maternal-category-tab{min-width:0;padding-inline:3px;white-space:nowrap}
+.t12-product{--t12-ink:#28233c;--t12-violet:#6353ab;--t12-wash:#f3effc;--t12-line:#e8e2f1;color:var(--t12-ink);max-width:48rem;margin:0 auto;overflow-wrap:anywhere}
+.t12-product[hidden],#t12OfflineHost[hidden]{display:none!important}
+.t12-product :is(h2,h3,h4,p,ul,ol){margin:0}
+.t12-product :is(p,ul,ol,details)+:is(p,ul,ol,details){margin-top:.55rem}
+.t12-product :is(ol,ul){padding-inline-start:1.35rem}.t12-product li+li{margin-top:.3rem}
+.t12-product :is(a,summary){color:var(--t12-violet)}.t12-product summary{cursor:pointer;padding:.35rem 0}
+.t12-hero{padding:1.05rem;border:1px solid #e7dcfa;border-radius:1.05rem;background:linear-gradient(135deg,#f6effc,#efedff 70%,#f5f7ff);display:grid;gap:.45rem}
+.t12-product .t12-kicker{font-size:.85rem;font-weight:700;color:var(--t12-violet)}
+.t12-product h2{font-size:1.27rem;line-height:1.32}.t12-product h3{font-size:1.01rem;margin-bottom:.35rem}.t12-product h4{font-size:.91rem}
+.t12-card-product{padding:.9rem;margin-top:.6rem;background:#fff;border:1px solid var(--t12-line);border-radius:.9rem}
+.t12-card-product.t12-emergency{border-color:#eaa7a7;background:#fff3f3;color:#771f29}
+.t12-product .t12-controls{display:flex;gap:.35rem;flex-wrap:wrap;align-items:center;margin:.5rem 0 .2rem}
+.t12-product .t12-controls>*{max-width:100%}.t12-product .t12-controls select,.t12-product input{color:var(--t12-ink);max-width:100%;min-width:0;padding:.32rem .45rem;font-size:.88rem}
+.t12-product .t12-controls label{display:flex;gap:.3rem;align-items:center;flex-wrap:wrap;font-size:.85rem}
+.t12-product .t12-button{border:1px solid transparent;background:var(--t12-wash);color:#4d3f83;font-weight:650;border-radius:.65rem;min-height:38px;padding:.37rem .65rem;font-size:.87rem;text-align:left}
+.t12-product .t12-button:hover{background:#e9e1f7}
+.t12-product .t12-button[disabled]{opacity:.42}
+.t12-product :is(button,input,select,a,summary):focus-visible{outline:2px solid #6551b7;outline-offset:2px}
+.t12-product .t12-link{background:#f3f4f8;color:#394155;width:100%;margin-top:.6rem}
+.t12-product .t12-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem;margin:.55rem 0 0}
+.t12-product .t12-tiles button{background:#fbf9ff;border-color:#ebe4f4}
+.t12-product .t12-reference{color:#5f5b73;font-size:.78rem;margin:.75rem .15rem 0}
+.t12-product .t12-meal-product{display:grid;grid-template-columns:3.7rem minmax(0,1fr);gap:.35rem;align-items:start;padding:.42rem 0;border-top:1px solid #f1edf5}
+.t12-meal-product:first-of-type{border-top:0}.t12-meal-product .t12-button{margin:0 .28rem .22rem 0;min-height:32px}
+.t12-product .t12-muted{color:#625c76;font-size:.85rem}
+#t12OfflineHost{padding:1rem;max-width:49rem;margin:auto}
+body[data-t12-offline-reading=true] #formalGate{display:none!important}
+@media(max-width:360px){#maternal-health .maternal-category-tab:has(~#maternalRecoveryTab),#maternalRecoveryTab{font-size:12px}.t12-hero,.t12-card-product{padding:.72rem}.t12-product .t12-button{padding-inline:.48rem}}

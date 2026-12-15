@@ -9,18 +9,19 @@ const root = path.resolve(__dirname, '..');
 const releaseDir = path.join(root, 'release-candidate');
 const args = process.argv.slice(2);
 const t12 = args.includes('--t12-candidate');
+const r42 = args.includes('--r42');
 const r4Patch = args.includes('--r4-patch');
-const r4 = r4Patch || args.includes('--r4');
-const r4Revision = r4Patch ? 'R4.1' : 'R4';
+const r4 = r42 || r4Patch || args.includes('--r4');
+const r4Revision = r42 ? 'R4.2' : r4Patch ? 'R4.1' : 'R4';
 const r4Label = 'V1.3.0 '+r4Revision;
 const withT12 = t12 || r4;
 const r3 = withT12 || args.includes('--r3');
 const check = args.includes('--check');
 const getArg = name => args[args.indexOf(name)+1];
 if(r3){
-  assert.ok(args.length === (check?6:5) && args[0]===(t12?'--t12-candidate':r4Patch?'--r4-patch':r4?'--r4':'--r3') && args[1]==='--source' && args[3]==='--output'
+  assert.ok(args.length === (check?6:5) && args[0]===(t12?'--t12-candidate':r42?'--r42':r4Patch?'--r4-patch':r4?'--r4':'--r3') && args[1]==='--source' && args[3]==='--output'
     && /^[a-f0-9]{40}$/.test(getArg('--source')) && path.isAbsolute(getArg('--output'))
-    && (!check||args[5]==='--check'), 'Usage: --r3|--r4|--r4-patch|--t12-candidate --source <commit SHA> --output <absolute temp directory> [--check]');
+    && (!check||args[5]==='--check'), 'Usage: --r3|--r4|--r4-patch|--r42|--t12-candidate --source <commit SHA> --output <absolute temp directory> [--check]');
 }else assert.ok(args.length===0||(args.length===1&&check),'Usage: [--check]');
 const output = r3?path.resolve(getArg('--output')):path.join(releaseDir,'pages-v1.3.0-final');
 // R3 preparation can only write outside the checkout, never the tracked R2 package.
@@ -96,6 +97,7 @@ function buildFiles() {
     const prefix='preview/v1.3.0/formal/t12/';
     const read=name=>git('cat-file','blob',reviewedSha+':'+prefix+name);
     files.set('t12/recovery.js', read('recovery.js'));
+    if(r42)files.set('t12/product.js',read('product.js'));
     const {compile,filesFor}=require('./build-t12-content.cjs');
     for(const [name,raw] of filesFor(compile(name=>read('content/'+name).toString('utf8'),1),{bundled:true}))
       files.set('t12/content/'+name,Buffer.from(raw));
@@ -104,10 +106,32 @@ function buildFiles() {
   assert.ok(html.includes(files.get('growth.js').toString('utf8').trim()), 'Inline growth must match independent growth asset');
   assert.doesNotMatch(html, /maternalWeightRefresh|maternalHealthBack|maternal-cloud-actions/);
   if(r4) {
+    if(r42) {
+      const settings='<section class="panel" id="settings">';
+      html=replaceOnce(html,settings,settings+'\n      <details class="card"><summary>关于软件</summary><p><small id="xbReleaseVersion">'+r4Label+'</small></p></details>');
+    }else{
     html=replaceOnce(html,'<h1>小宝管家</h1>','<h1>小宝管家 <small class="sub" id="xbReleaseVersion">'+r4Label+'</small></h1>');
     html=replaceOnce(html,'<p>从备货到日常使用，轻松管理宝宝的每一片纸尿裤。</p>',
       '<p>从备货到日常使用，轻松管理宝宝的每一片纸尿裤。 · '+r4Label+'</p>');
+    }
     const dialog=extract(html,/^      <dialog id="t12Guide"[\s\S]*?^      <\/dialog>/gm);
+    if(r42){
+      const read=name=>git('cat-file','blob',reviewedSha+':preview/v1.3.0/formal/t12/'+name).toString('utf8');
+      const css=read('product.css');
+      html=replaceOnce(html,'</head>','<style>\n'+css+'</style>\n</head>');
+      const entry=extract(html,/^      <div class="card maternal-card" id="t12Entry"[^\n]*\n[\s\S]*?^      <\/div>\n/gm);
+      html=replaceOnce(html,entry,'');
+      html=replaceOnce(html,dialog,'');
+      const marker=extract(html,/^        <button id="maternalSupplementTab"[^\n]*\n/gm);
+      html=replaceOnce(html,marker,marker+'        <button id="maternalRecoveryTab" class="maternal-category-tab" type="button" role="tab" data-maternal-category="recovery" aria-controls="maternalRecoveryCategory" aria-selected="false" tabindex="-1">产后恢复</button>\n');
+      const after='      <div id="maternalWeightCategory"';
+      html=replaceOnce(html,after,read('product.html')+after);
+      html=replaceOnce(html,'  <div id="formalLoginCard" hidden>',
+        '  <button id="t12OfflineOpen" class="btn secondary" type="button" hidden>离线查看产后恢复</button>\n  <div id="formalLoginCard" hidden>');
+      html=replaceOnce(html,'</body>','<div id="t12OfflineHost" hidden></div>\n</body>');
+      html=replaceOnce(html,'<script src="./t12/recovery.js" defer></script>',
+        '<script src="./t12/recovery.js?v='+assetVersion+'" data-t12-product defer></script>\n<script src="./t12/product.js?v='+assetVersion+'" defer></script>');
+    }else{
     html=replaceOnce(html,dialog,'');
     html=replaceOnce(html,'</body>',dialog+'\n</body>');
     // The R4 dialog lives outside maternal-health so the offline gate can
@@ -126,6 +150,7 @@ function buildFiles() {
     html=replaceOnce(html,button,'');
     const copy='家庭健康参考，内容未经临床专业人员审核，不替代医嘱或就医。';
     html=replaceOnce(html,'正式指导尚未开放。研究稿须主动打开，仅供评审。',copy);
+    }
   }
   if(t12) {
     const csp='<meta http-equiv="Content-Security-Policy" content="connect-src \'self\'; form-action \'none\'">';
@@ -167,17 +192,17 @@ function buildFiles() {
     }`);
   }
   if(r4) {
-    sw=replaceOnce(sw,"'./icons/apple-touch-icon.png'","'./t12/recovery.js','./t12/content/bundled.json','./icons/apple-touch-icon.png'");
+    sw=replaceOnce(sw,"'./icons/apple-touch-icon.png'","'./t12/recovery.js','./t12/content/bundled.json',"+(r42?"'./t12/product.js',":'')+"'./icons/apple-touch-icon.png'");
     // Do not activate if the edge still serves the previous shell during rollout.
     sw=replaceOnce(sw,"    await cache.addAll(SHELL_URLS.map(url => new Request(url,{cache:'reload'})));",
       `    await cache.addAll(SHELL_URLS.map(url => new Request(url,{cache:'reload'})));
     const index = await cache.match(INDEX_URL);
-    if (!index || !(await index.text()).includes('id="xbReleaseVersion">${r4Label}${r4Patch?'</small>':''}')) throw Error('${r4Revision} app shell is not ready');`);
+    if (!index || !(await index.text()).includes('id="xbReleaseVersion">${r4Label}${r4Patch||r42?'</small>':''}')) throw Error('${r4Revision} app shell is not ready');`);
   }
   files.set('sw.js', Buffer.from(sw));
   const version = JSON.parse(files.get('version.json'));
   files.set('version.json', Buffer.from(JSON.stringify({
-    ...version, source_sha: reviewedSha, revision: r4?r4Revision:t12?'T12-NO-DEPLOY':r3?'R3':'R2', revision_released: r4?'2026-12-14':'2026-12-02', notes:r4?notes+' R4 新增只读产后恢复家庭参考、独立更新和离线阅读。'+(r4Patch?' R4.1 修复正式模式误拦产后恢复弹窗按键。':''):t12?'非部署 T12 研究候选；不连接正式数据库。':r3?notes+' R3 增加妈妈补剂管理、每日服用及历史统计。':notes,
+    ...version, source_sha: reviewedSha, revision: r4?r4Revision:t12?'T12-NO-DEPLOY':r3?'R3':'R2', revision_released: r4?'2026-12-14':'2026-12-02', notes:r4?notes+' R4 新增只读产后恢复家庭参考、独立更新和离线阅读。'+(r42?' R4.2 产后恢复进入妈妈健康同级标签，按宝宝实际出生日期自动展示。':r4Patch?' R4.1 修复正式模式误拦产后恢复弹窗按键。':''):t12?'非部署 T12 研究候选；不连接正式数据库。':r3?notes+' R3 增加妈妈补剂管理、每日服用及历史统计。':notes,
   }, null, 2) + '\n'));
   return files;
 }

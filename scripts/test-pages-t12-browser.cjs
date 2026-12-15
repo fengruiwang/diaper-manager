@@ -6,8 +6,9 @@ const {compile}=require('./build-t12-content.cjs');
 const root=path.resolve(__dirname,'..'),tmp=fs.mkdtempSync(path.join(os.tmpdir(),'xb-t12-browser-'));
 const src=path.join(root,'preview/v1.3.0/formal/t12/content'), r3=path.join(tmp,'r3'), prefix='/diaper-manager/';
 const out=process.argv[2], r4Patch=process.argv[3]==='--r4-patch';
-const formalR4=r4Patch||process.argv[3]==='--r4';
-const revision=r4Patch?'R4.1':'R4', previous=r4Patch?'R4':'R3';
+const r42=process.argv[3]==='--r42';
+const formalR4=r42||r4Patch||process.argv[3]==='--r4';
+const revision=r42?'R4.2':r4Patch?'R4.1':'R4', previous=r42?'R4.1':r4Patch?'R4':'R3';
 const cacheName=rev=>'xiaobao-shell-v1.3.0-'+rev.toLowerCase();
 const reviewFile=formalR4?'index.html':'t12-review.html';
 assert.ok(out&&path.isAbsolute(out),'Pass the absolute path of a built T12 candidate');
@@ -15,8 +16,9 @@ const gitR3='e072a18e91ff438256ec14bb842636692369a6b5';
 execFileSync(process.execPath,[path.join(root,'scripts/build-pages-v130-final.cjs'),'--r3','--source',gitR3,'--output',r3]);
 const r4Initial=path.join(tmp,'r4');
 if(r4Patch) execFileSync(process.execPath,[path.join(root,'scripts/build-pages-v130-final.cjs'),'--r4','--source','448d23939d63bd7ab6ad92cb4bc0931256a106a4','--output',r4Initial]);
+if(r42) execFileSync(process.execPath,[path.join(root,'scripts/build-pages-v130-final.cjs'),'--r4-patch','--source','a7061b25044c00e30a712d10a8821ad77cbc96d4','--output',r4Initial]);
 const shipped=JSON.parse(fs.readFileSync(path.join(out,'t12/content/bundled.json'),'utf8'));
-let phase=r4Patch?r4Initial:r3, current=shipped.descriptor, offlineServer=false;
+let phase=r42||r4Patch?r4Initial:r3, current=shipped.descriptor, offlineServer=false;
 const packages=new Map([[shipped.descriptor.sha256,shipped.raw]]);
 const requests=[];
 const pending=new Map();let browser,server,seq=0,buf='';
@@ -52,7 +54,7 @@ async function main() {
     if(name==='t12/content/channel.json')return res.setHeader('content-type','application/json').end(JSON.stringify(current));
     const match=/^t12\/content\/packages\/([a-f0-9]{64})\.json$/.exec(name);
     if(match)return packages.has(match[1])?res.setHeader('content-type','application/json').end(packages.get(match[1])):res.writeHead(404).end();
-    if(!/^(?:[\w.-]+|icons\/[\w.-]+|t12\/recovery\.js|t12\/content\/bundled\.json)$/.test(name))return res.writeHead(404).end();
+    if(!/^(?:[\w.-]+|icons\/[\w.-]+|t12\/(?:recovery|product)\.js|t12\/content\/bundled\.json)$/.test(name))return res.writeHead(404).end();
     const file=path.join(phase,name);
     if(!fs.existsSync(file))return res.writeHead(404).end();
     const mime={'.js':'text/javascript','.html':'text/html; charset=utf-8','.json':'application/json','.png':'image/png','.svg':'image/svg+xml','.webmanifest':'application/manifest+json'};
@@ -147,6 +149,176 @@ async function main() {
     } else if(!keys.includes('xiaobao-shell-v1.3.0-r3')||!keys.some(k=>k.startsWith('xiaobao-t12-candidate-shell-')))throw Error('R3 cache isolated');
   },formalR4,cacheName(previous),cacheName(revision));
   console.log(formalR4?revision+'_BROWSER PASS '+previous+'→'+revision+' shell replacement and pending outbox preservation':'T12_E_BROWSER PASS candidate waits; R3 cache, localStorage and pending outbox preserved');
+
+  if(r42){
+    const check=async(fn,...args)=>assert.equal(await call(fn,...args),true);
+    const width=px=>run('Emulation.setDeviceMetricsOverride',{width:px,height:780,deviceScaleFactor:2,mobile:true});
+    const imageDir=process.env.T12_SCREENSHOTS;
+    const screenshot=async(name,px)=>{
+      if(!imageDir)return;
+      fs.mkdirSync(imageDir,{recursive:true});
+      const shot=await run('Page.captureScreenshot',{format:'png',fromSurface:true});
+      fs.writeFileSync(path.join(imageDir,name+'-'+px+'.png'),Buffer.from(shot.data,'base64'));
+    };
+    await navigate('index.html');
+    await wait('window.XBT12Content && window.XBFormalApp && document.body.dataset.formalState!=="boot"','R4.2 app initialized');
+    await check(()=>!document.getElementById('t12Guide')&&!document.getElementById('t12Entry')&&document.getElementById('maternalRecoveryCategory').hidden);
+    await attachReadyCapture();
+    const profile=async(day,scope='test-family:test-child')=>call((n,scope)=>{
+      const root=document.getElementById('maternalRecoveryCategory');
+      let date='';
+      if(n!==null){
+        const now=Date.parse(XBT12Content.localDate(new Date())+'T00:00:00Z');
+        date=new Date(now-(n-1)*86400000).toISOString().slice(0,10);
+      }
+      root.xbVerifiedBabyProfile={scope,birthDate:date};
+      root.dispatchEvent(new Event('t12-profile'));
+    },day,scope);
+    const ready=()=>call(()=>{
+      document.body.dataset.formalState='ready';
+      document.body.dataset.formalFamilyReady='true';
+      delete document.body.dataset.formalMaternalOnly;
+      document.getElementById('tabMaternalHealth').click();
+    });
+    await ready();
+    await tapSelector('#maternalRecoveryTab');
+    const content=()=>evaluate('document.getElementById("t12ProductContent").innerText');
+    const has=async(txt)=>assert.ok((await content()).includes(txt),txt);
+    const textWait=txt=>wait('document.getElementById("t12ProductContent").innerText.includes('+JSON.stringify(txt)+')',txt);
+    const tap=txt=>call(txt=>{
+      const el=[...document.querySelectorAll('#t12ProductContent button')].find(e=>e.textContent===txt);
+      if(!el)throw Error('Missing '+txt);
+      el.click();
+    },txt);
+    const select=(id,val)=>call((id,val)=>{
+      const el=document.getElementById(id);if(!el)throw Error(id);
+      el.value=val;el.dispatchEvent(new Event('change'));
+    },id,val);
+    await textWait('产前准备');
+    await profile(0);
+    await has('产前准备');
+    await tap('提前看第 1 天');await has('提前浏览');await tap('返回今天');
+    await profile(1);
+    await has('产后第 1 天');await has('今天先休息');await has('早餐');await has('午餐');await has('晚餐');await has('家人可以帮什么');
+    await select('t12DeliveryMode','caesarean');await has('剖宫产：');
+    await profile(2);await check(()=>document.getElementById('t12DeliveryMode').value==='caesarean');
+    await profile(1,'different:child');
+    await check(()=>document.getElementById('t12DeliveryMode').value==='');
+    await profile(1);await check(()=>document.getElementById('t12DeliveryMode').value==='caesarean');
+    await select('t12DeliveryMode','');
+    await call(()=>{
+      const RealDate=Date;
+      window.testRestoreClock=()=>{window.Date=RealDate;};
+      window.Date=class extends RealDate{
+        constructor(...args){super(...(args.length?args:[RealDate.now()+86400000]));}
+      };
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await has('产后第 2 天');
+    await call(()=>{window.testRestoreClock();document.dispatchEvent(new Event('visibilitychange'));});
+    await has('产后第 1 天');
+    for(const px of [320,360,390]){
+      await width(px);await sleep(100);
+      await check(()=>document.documentElement.scrollWidth<=window.innerWidth&&
+        [...document.querySelectorAll('#maternalCategoryTabs button')].every(b=>b.clientWidth>=50&&b.scrollWidth<=b.clientWidth+1));
+      await call(()=>{document.activeElement.blur();document.getElementById('maternalCategoryTabs').scrollIntoView({block:'start',behavior:'instant'});});
+      await screenshot('01-daily',px);
+    }
+    await call(()=>window.scrollBy({top:200,behavior:'instant'}));
+    const readingY=await evaluate('window.scrollY');
+    await tap('鸡蛋青菜粥');await has('食材和参考用量');await has('怎么做');
+    await screenshot('02-recipe',390);
+    await tap('‹ 返回');await has('产后第 1 天');
+    assert.ok(Math.abs((await evaluate('window.scrollY'))-readingY)<=2,'recipe return restores exact reading scroll');
+    await tap('更多搭配与菜谱');await has('家常配餐');
+    await tap('换一组');
+    await check(()=>document.getElementById('t12MenuChoice').value==='M02');
+    await screenshot('03-meals',390);
+    await tap('浏览全部菜谱');
+    for(const group of ['早餐与主食','荤素家常菜','家常汤与加餐'])await has(group);
+    await check(()=>document.querySelectorAll('#t12ProductContent .t12-tiles button').length===20);
+    await tap('‹ 返回');await check(()=>document.getElementById('t12MenuChoice').value==='M02');
+    await tap('‹ 返回');await has('产后第 1 天');
+    await tap('院内休息与活动');await has('何时暂停');await has('开始前');
+    await screenshot('04-activity',390);
+    await tap('‹ 返回');await tap('康复活动');await check(()=>document.querySelectorAll('#t12ProductContent .t12-tiles button').length===7);
+    await tap('盆底收缩与放松');await has('不提供自主跟练步骤');await tap('‹ 返回');await tap('‹ 返回');
+    await tap('通用照护');await has('喂养与乳房');await has('睡眠与心情');await has('随访与复查');await tap('‹ 返回');
+    await tap('ⓘ 身体异常与就医指南');await has('紧急情况');await screenshot('05-care-guide',390);await tap('‹ 返回');
+    await profile(42);await has('产后第 42 天');await tap('后一天');await has('复查后的安排');
+    await screenshot('06-followup',390);
+    await tap('前一天');await has('产后第 42 天');
+    await profile(43);await has('产后第 43 天');
+    await select('t12ReadWeek','176');await has('产后第 176 天');
+    const finalDate=await evaluate('document.getElementById("t12BrowseCalendar").max');
+    await select('t12BrowseCalendar',finalDate);await has('产后第 180 天');
+    await profile(181);await has('长期健康参考');await tap('回看第 180 天');await has('产后第 180 天');await tap('返回今天');await has('产后第 181 天');
+    await check(()=>!/待审核|检查内容更新|内容版本|研究稿|候选包/.test(document.getElementById('maternalRecoveryCategory').innerText));
+    await call(()=>{
+      for(const id of ['maternalWeightTab','maternalBowelTab','maternalSupplementTab']){
+        const b=document.getElementById(id);b.click();
+        if(document.getElementById(b.getAttribute('aria-controls')).hidden)throw Error(id);
+      }
+      for(const tab of document.querySelectorAll('nav.tabs .tab')){
+        tab.click();if(!document.getElementById(tab.dataset.tab)?.classList.contains('active'))throw Error(tab.dataset.tab);
+      }
+      document.getElementById('tabMaternalHealth').click();document.getElementById('maternalRecoveryTab').click();
+    });
+    await has('产后第 181 天');
+    console.log('R4.2_BROWSER PASS siblings, formal capture, 320/360/390 layouts, automatic day 1/42/43/180/181, scope, menu and return');
+
+    await profile(1);
+    const update=releases(2,'0.4.0-test.2',[],true);
+    current=update.descriptor;packages.set(current.sha256,update.raw);
+    const updateCheck=async descriptor=>{
+      const at=requests.length, pkg='t12/content/packages/'+descriptor.sha256+'.json';
+      await call(()=>window.dispatchEvent(new Event('online')));
+      for(let i=0;i<100;i++){
+        if(requests.slice(at).includes(prefix+pkg))break;
+        if(i===99)throw Error('Automatic content download missing');
+        await sleep(50);
+      }
+      await sleep(250);
+      // This test has no cloud identity, so restore its synthetic shell if
+      // the real controller independently chose to show the login gate.
+      await ready();await profile(1);await call(()=>document.getElementById('maternalRecoveryTab').click());
+      await textWait('产后第 1 天');
+    };
+    await updateCheck(update.descriptor);
+    await tap('院内休息与活动');await has('合格的活动测试视频');await tap('‹ 返回');
+    const bad=releases(3,'0.4.0-test.3');
+    current=bad.descriptor;packages.set(current.sha256,bad.raw.slice(0,-2));
+    await updateCheck(bad.descriptor);
+    await tap('院内休息与活动');await has('合格的活动测试视频');await tap('‹ 返回');
+    const net=offline=>run('Network.emulateNetworkConditions',{offline,latency:0,downloadThroughput:-1,uploadThroughput:-1});
+    offlineServer=true;await net(true);await navigate('index.html');
+    await wait('!document.getElementById("t12OfflineOpen").hidden','offline reference entry');
+    await tapSelector('#t12OfflineOpen');await textWait('离线可提前浏览');
+    await tap('提前看第 1 天');await tap('院内休息与活动');await has('合格的活动测试视频');
+    await tap('返回登录');
+    offlineServer=false;await net(false);
+    current={...shipped.descriptor,sequence:4};
+    await navigate('index.html');
+    await wait('window.XBT12Content && window.XBFormalApp && document.body.dataset.formalState!=="boot"','fresh formal app');
+    await ready();await profile(1);await tapSelector('#maternalRecoveryTab');await textWait('产后第 1 天');
+    await tap('院内休息与活动');
+    await check(()=>!document.getElementById('t12ProductContent').innerText.includes('合格的活动测试视频'));
+
+    phase=r4Initial;
+    await call(async()=>{const reg=await navigator.serviceWorker.getRegistration();await reg.update();});
+    await wait('!document.getElementById("pwaUpdateNotice").hidden','actual R4.1 rollback prompt');
+    await call(()=>{window.confirm=()=>true;document.getElementById('pwaUpdateNow').click();});
+    await wait('document.getElementById("xbReleaseVersion")?.textContent==="V1.3.0 R4.1" && window.XBDurableOutbox!==undefined','R4.1 after rollback');
+    await check(async()=>{
+      const scoped={familyId:'f1310000-0000-4000-8000-000000000001',actorUid:'a'};
+      const store=XBDurableOutbox.create({indexedDB,contract:XBOutboxContract,dbName:'xiaobao-maternal-health-v130'});
+      const op=await store.get(scoped,'a1310000-0000-4000-8000-000000000001');
+      const cachesNow=await caches.keys();
+      return op.status==='pending'&&localStorage.getItem('xb-review-test-sentinel')==='retained'&&cachesNow.includes('xiaobao-shell-v1.3.0-r4.1')&&!cachesNow.includes('xiaobao-shell-v1.3.0-r4.2');
+    });
+    console.log('R4.2_BROWSER PASS automatic verified update, corrupt-package fallback, offline reload, content re-point, actual PWA rollback and queue preservation');
+    return;
+  }
 
   await navigate('index.html');
   await wait('!document.getElementById("t12Entry").hidden','integrated T12 entry mounted');
