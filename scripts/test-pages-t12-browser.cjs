@@ -18,7 +18,7 @@ const r4Initial=path.join(tmp,'r4');
 if(r4Patch) execFileSync(process.execPath,[path.join(root,'scripts/build-pages-v130-final.cjs'),'--r4','--source','448d23939d63bd7ab6ad92cb4bc0931256a106a4','--output',r4Initial]);
 if(r42) execFileSync(process.execPath,[path.join(root,'scripts/build-pages-v130-final.cjs'),'--r4-patch','--source','a7061b25044c00e30a712d10a8821ad77cbc96d4','--output',r4Initial]);
 const shipped=JSON.parse(fs.readFileSync(path.join(out,'t12/content/bundled.json'),'utf8'));
-let phase=r42||r4Patch?r4Initial:r3, current=shipped.descriptor, offlineServer=false;
+let phase=r42||r4Patch?r4Initial:r3, current=shipped.descriptor, offlineServer=false, staleRecovery=false;
 const packages=new Map([[shipped.descriptor.sha256,shipped.raw]]);
 const requests=[];
 const pending=new Map();let browser,server,seq=0,buf='';
@@ -55,7 +55,7 @@ async function main() {
     const match=/^t12\/content\/packages\/([a-f0-9]{64})\.json$/.exec(name);
     if(match)return packages.has(match[1])?res.setHeader('content-type','application/json').end(packages.get(match[1])):res.writeHead(404).end();
     if(!/^(?:[\w.-]+|icons\/[\w.-]+|t12\/(?:recovery|product)\.js|t12\/content\/bundled\.json)$/.test(name))return res.writeHead(404).end();
-    const file=path.join(phase,name);
+    const file=path.join(staleRecovery&&name==="t12/recovery.js"?r4Initial:phase,name);
     if(!fs.existsSync(file))return res.writeHead(404).end();
     const mime={'.js':'text/javascript','.html':'text/html; charset=utf-8','.json':'application/json','.png':'image/png','.svg':'image/svg+xml','.webmanifest':'application/manifest+json'};
     res.setHeader('content-type',mime[path.extname(file)]||'application/octet-stream');res.end(fs.readFileSync(file));
@@ -133,6 +133,24 @@ async function main() {
   });
   await wait('Boolean(navigator.serviceWorker.controller)',previous+' controller');
   phase=out;
+  if(r42){
+    staleRecovery=true;
+    // Same release HTML but previous recovery engine, as with a staggered CDN rollout.
+    assert.equal(await call(async()=>{
+      const failed=new Promise(resolve=>reg.addEventListener('updatefound',()=>{
+        const worker=reg.installing;
+        if(!worker){resolve(false);return;}
+        worker.addEventListener('statechange',()=>{
+          if(worker.state==='redundant')resolve(true);
+          if(worker.state==='installed')resolve(false);
+        });
+      },{once:true}));
+      await reg.update();
+      return Promise.race([failed,new Promise(resolve=>setTimeout(()=>resolve(false),5000))]);
+    }),true,'R4.2 must reject the mixed shell before it reaches the update prompt');
+    assert.equal(await evaluate('Boolean(reg.waiting)'),false);
+    staleRecovery=false;
+  }
   await evaluate('reg.update().then(()=>true)');
   await wait('Boolean(reg.waiting)','candidate waits for acceptance');
   assert.ok((await evaluate('caches.keys()')).includes(cacheName(previous)));

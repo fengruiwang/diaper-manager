@@ -197,12 +197,16 @@ function buildFiles() {
     sw=replaceOnce(sw,"    await cache.addAll(SHELL_URLS.map(url => new Request(url,{cache:'reload'})));",
       `    await cache.addAll(SHELL_URLS.map(url => new Request(url,{cache:'reload'})));
     const index = await cache.match(INDEX_URL);
-    if (!index || !(await index.text()).includes('id="xbReleaseVersion">${r4Label}${r4Patch||r42?'</small>':''}')) throw Error('${r4Revision} app shell is not ready');`);
+    if (!index || !(await index.text()).includes('id="xbReleaseVersion">${r4Label}${r4Patch||r42?'</small>':''}')) throw Error('${r4Revision} app shell is not ready');${r42?`
+    for (const [file, marker] of [['t12/recovery.js','data-t12-product'],['formal-controller.js','t12-profile']]) {
+      const response = await cache.match(new URL(file,self.registration.scope).href);
+      if (!response || !(await response.text()).includes(marker)) throw Error('R4.2 app sources are not ready');
+    }`:''}`);
   }
   files.set('sw.js', Buffer.from(sw));
   const version = JSON.parse(files.get('version.json'));
   files.set('version.json', Buffer.from(JSON.stringify({
-    ...version, source_sha: reviewedSha, revision: r4?r4Revision:t12?'T12-NO-DEPLOY':r3?'R3':'R2', revision_released: r4?'2026-12-14':'2026-12-02', notes:r4?notes+' R4 新增只读产后恢复家庭参考、独立更新和离线阅读。'+(r42?' R4.2 产后恢复进入妈妈健康同级标签，按宝宝实际出生日期自动展示。':r4Patch?' R4.1 修复正式模式误拦产后恢复弹窗按键。':''):t12?'非部署 T12 研究候选；不连接正式数据库。':r3?notes+' R3 增加妈妈补剂管理、每日服用及历史统计。':notes,
+    ...version, source_sha: reviewedSha, revision: r4?r4Revision:t12?'T12-NO-DEPLOY':r3?'R3':'R2', revision_released: r42?'2026-12-15':r4?'2026-12-14':'2026-12-02', notes:r4?notes+' R4 新增只读产后恢复家庭参考、独立更新和离线阅读。'+(r42?' R4.2 产后恢复进入妈妈健康同级标签，按宝宝实际出生日期自动展示。':r4Patch?' R4.1 修复正式模式误拦产后恢复弹窗按键。':''):t12?'非部署 T12 研究候选；不连接正式数据库。':r3?notes+' R3 增加妈妈补剂管理、每日服用及历史统计。':notes,
   }, null, 2) + '\n'));
   return files;
 }
