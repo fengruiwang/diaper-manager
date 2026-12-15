@@ -6,10 +6,11 @@ const {compile}=require('./build-t12-content.cjs');
 const root=path.resolve(__dirname,'..'),tmp=fs.mkdtempSync(path.join(os.tmpdir(),'xb-t12-browser-'));
 const src=path.join(root,'preview/v1.3.0/formal/t12/content'), r3=path.join(tmp,'r3'), prefix='/diaper-manager/';
 const out=process.argv[2], r4Patch=process.argv[3]==='--r4-patch';
-const r43=process.argv[3]==='--r43';
+const r431=process.argv[3]==='--r431';
+const r43=r431||process.argv[3]==='--r43';
 const r42=r43||process.argv[3]==='--r42';
 const formalR4=r42||r4Patch||process.argv[3]==='--r4';
-const revision=r43?'R4.3':r42?'R4.2':r4Patch?'R4.1':'R4', previous=r43?'R4.2':r42?'R4.1':r4Patch?'R4':'R3';
+const revision=r431?'R4.3.1':r43?'R4.3':r42?'R4.2':r4Patch?'R4.1':'R4', previous=r431?'R4.3':r43?'R4.2':r42?'R4.1':r4Patch?'R4':'R3';
 const cacheName=rev=>'xiaobao-shell-v1.3.0-'+rev.toLowerCase();
 const reviewFile=formalR4?'index.html':'t12-review.html';
 assert.ok(out&&path.isAbsolute(out),'Pass the absolute path of a built T12 candidate');
@@ -17,7 +18,7 @@ const gitR3='e072a18e91ff438256ec14bb842636692369a6b5';
 execFileSync(process.execPath,[path.join(root,'scripts/build-pages-v130-final.cjs'),'--r3','--source',gitR3,'--output',r3]);
 const r4Initial=path.join(tmp,'r4');
 if(r4Patch) execFileSync(process.execPath,[path.join(root,'scripts/build-pages-v130-final.cjs'),'--r4','--source','448d23939d63bd7ab6ad92cb4bc0931256a106a4','--output',r4Initial]);
-if(r42) execFileSync(process.execPath,[path.join(root,'scripts/build-pages-v130-final.cjs'),r43?'--r42':'--r4-patch','--source',r43?'77a8e0d037298d3f8446163c29621d88a20b5b60':'a7061b25044c00e30a712d10a8821ad77cbc96d4','--output',r4Initial]);
+if(r42) execFileSync(process.execPath,[path.join(root,'scripts/build-pages-v130-final.cjs'),r431?'--r43':r43?'--r42':'--r4-patch','--source',r431?'5538e12c0723beb2482fb41850dfc1a976e8a37f':r43?'77a8e0d037298d3f8446163c29621d88a20b5b60':'a7061b25044c00e30a712d10a8821ad77cbc96d4','--output',r4Initial]);
 const shipped=JSON.parse(fs.readFileSync(path.join(out,'t12/content/bundled.json'),'utf8'));
 let phase=r42||r4Patch?r4Initial:r3, current=shipped.descriptor, offlineServer=false, staleRecovery=false;
 const packages=new Map([[shipped.descriptor.sha256,shipped.raw]]);
@@ -271,15 +272,55 @@ async function main() {
       await textWait('产前准备');
       await call(()=>localStorage.setItem('xiaobao-t12-delivery:test-family:test-child','caesarean'));
       await tap('提前看第 1 天');await has('产前预览');
+      if(r431){
+        await call(()=>document.querySelector('.t12-date-row').scrollIntoView({block:'center',behavior:'instant'}));
+        await screenshot('00-prenatal-date-row',320);
+        await check(()=>{
+          const d=document.getElementById('maternalProfileDisclosure');
+          return !d.open && document.getElementById('maternalProfileModeRead').textContent==='待分娩后设置'
+            && document.getElementById('maternalProfileMode').disabled;
+        });
+        await check(()=>{
+          const row=document.querySelector('.t12-date-row');
+          return [...row.children].map(x=>x.tagName).join() === 'BUTTON,SELECT,BUTTON'
+            && !row.contains(document.querySelector('[data-day-move=today]'));
+        });
+      }
       await select('t12DeliveryMode','caesarean');await has('剖宫产：');
       await tap('返回产前准备');await profile(1);
       await has('产后第 1 天');
       await check(()=>!document.getElementById('t12DeliveryMode')&&!document.getElementById('t12ProductContent').innerText.includes('剖宫产：'));
       await wait('!document.getElementById("maternalProfileEdit").disabled','editable verified maternal profile');
-      await call(()=>document.getElementById('maternalCommon').scrollIntoView({block:'start',behavior:'instant'}));
+
+      const openProfile=async()=>{
+        if(r431 && !(await evaluate('document.getElementById("maternalProfileDisclosure").open')))
+          await tapSelector('#maternalProfileDisclosure>summary');
+      };
+      if(r431){
+        await has('分娩方式未设置，可在妈妈健康档案补充');
+        await check(()=>!document.querySelector('[data-day-move=today]')&&
+          !document.getElementById('maternalProfileDisclosure').open);
+        await tap('分娩方式未设置，可在妈妈健康档案补充');
+        await check(()=>document.getElementById('maternalProfileDisclosure').open);
+        await tapSelector('#maternalWeightTab');
+        await tapSelector('#maternalRecoveryTab');
+        await check(()=>!document.getElementById('maternalProfileDisclosure').open);
+        await call(()=>document.getElementById('maternalCommon').scrollIntoView({block:'start',behavior:'instant'}));
+        await screenshot('00-profile-collapsed',320);
+      }
+      await openProfile();      await call(()=>document.getElementById('maternalCommon').scrollIntoView({block:'start',behavior:'instant'}));
       await screenshot('00-profile',320);
+      await openProfile();
       await tapSelector('#maternalProfileEdit');
       await screenshot('00-profile-edit',320);
+      if(r431){
+        await select('maternalProfileMode','vaginal');
+        await tapSelector('#maternalProfileDisclosure>summary');
+        await tapSelector('#maternalWeightTab');
+        await tapSelector('#maternalRecoveryTab');
+        await check(()=>document.getElementById('maternalProfileDisclosure').open&&
+          document.getElementById('maternalProfileMode').value==='vaginal'&&testR43.writes()===0);
+      }
       await select('maternalProfileMode','caesarean');
       await tapSelector('#maternalProfileSave');
       await wait('document.getElementById("maternalProfileForm").hidden && testR43.writes()===1','profile commits');
@@ -288,10 +329,12 @@ async function main() {
       await call(()=>testR43.enter('fixture-b'));
       await wait('document.getElementById("maternalProfileModeRead").textContent==="剖宫产"','second actor read');
       await profile(1);
+      await openProfile();
       await tapSelector('#maternalProfileEdit');
       await select('maternalProfileMode','vaginal');
       await tapSelector('#maternalProfileCancel');
       await check(()=>testR43.writes()===1&&document.getElementById('maternalProfileModeRead').textContent==='剖宫产');
+      await openProfile();
       await tapSelector('#maternalProfileEdit');
       await select('maternalProfileMode','vaginal');
       await call(()=>{const input=document.getElementById('maternalProfileJin');input.value='101';input.dispatchEvent(new Event('input',{bubbles:true}));});
@@ -300,10 +343,12 @@ async function main() {
       await has('顺产：');
       await check(()=>testR43.body().maternalProfile.prePregnancyWeightKg===50.5);
       await call(()=>testR43.enter('fixture-c',true));
-      await wait('document.getElementById("maternalProfileModeRead").textContent==="未设置"','different family must not inherit mode');
+      const emptyMode=r431?'待分娩后设置':'未设置';
+      await wait('document.getElementById("maternalProfileModeRead").textContent==='+JSON.stringify(emptyMode),'different family must not inherit mode');
       await call(()=>testR43.enter());
       await wait('document.getElementById("maternalProfileModeRead").textContent.includes("顺产")','first actor reads second actor change');
       await profile(1);
+      await openProfile();
       await tapSelector('#maternalProfileEdit');
       await select('maternalProfileMode','');
       await tapSelector('#maternalProfileSave');
@@ -339,6 +384,13 @@ async function main() {
       await check(()=>document.documentElement.scrollWidth<=window.innerWidth&&
         [...document.querySelectorAll('#maternalCategoryTabs button')].every(b=>b.clientWidth>=50&&b.scrollWidth<=b.clientWidth+1));
       await call(()=>{document.activeElement.blur();document.getElementById('maternalCategoryTabs').scrollIntoView({block:'start',behavior:'instant'});});
+      if(r431)await check(()=>{
+        const row=document.querySelector('.t12-date-row');
+        if([...row.children].map(el=>el.tagName).join()!=='BUTTON,INPUT,BUTTON')return false;
+        const [first,picker,last]=[...row.children].map(el=>el.getBoundingClientRect());
+        return picker.width>=90&&first.right<=picker.left&&picker.right<=last.left&&
+          Math.max(first.top,picker.top,last.top)-Math.min(first.top,picker.top,last.top)<8;
+      });
       await screenshot('01-daily',px);
     }
     if(r43){
@@ -349,8 +401,11 @@ async function main() {
       const readingY=await evaluate('window.scrollY');
       await call(selector=>document.querySelector(selector).click(),recipeSelector);
       assert.ok(Math.abs((await evaluate('window.scrollY'))-readingY)<=2,'in-place recipe collapse preserves reading position');
+      const dailyMealBefore=await evaluate('document.querySelector("#t12ProductContent .t12-meal-product").innerText');
       await toggle('更多配餐与全部菜谱');
+      if(r431){await has('查看其他配餐');await has('不会更改当天配餐');}
       await select('t12MenuChoice','M02');
+      assert.equal(await evaluate('document.querySelector("#t12ProductContent .t12-meal-product").innerText'),dailyMealBefore);
       await toggle('早餐与主食');
       await screenshot('03-meals',390);
       await toggle('院内休息与活动');await has('何时暂停');await has('开始前');
@@ -364,6 +419,12 @@ async function main() {
       await screenshot('06-followup',390);
       await tap('上一天');await has('产后第 42 天');
       await profile(43);await has('产后第 43 天');
+      if(r431){
+        await tap('上一天');await has('返回今天');
+        await check(()=>!document.querySelector('.t12-date-row').contains(document.querySelector('[data-day-move=today]')));
+        await tap('下一天');
+        await check(()=>!document.querySelector('[data-day-move=today]'));
+      }
       const mealsAt=(await evaluate('document.querySelector("#t12ProductContent .t12-meal-product").innerText'));
       await tap('下一天');
       assert.notEqual(await evaluate('document.querySelector("#t12ProductContent .t12-meal-product").innerText'),mealsAt);

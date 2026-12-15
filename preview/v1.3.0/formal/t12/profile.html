@@ -1,9 +1,13 @@
       <div id="maternalCommon" class="card maternal-card maternal-profile maternal-common">
         <div>
-          <div class="maternal-profile-heading">
-            <h3 class="section-title">妈妈健康档案</h3>
-            <strong id="maternalProfileStage" aria-live="polite">未关联宝宝资料</strong>
-          </div>
+          <details id="maternalProfileDisclosure">
+            <summary>
+              <span class="maternal-profile-headline">
+                <span class="maternal-profile-title">妈妈健康档案</span>
+                <strong id="maternalProfileStage" aria-live="polite">未关联宝宝资料</strong>
+              </span>
+              <span id="maternalProfileSummary" class="maternal-help"></span>
+            </summary>
           <dl class="maternal-dates">
             <div><dt>预产期</dt><dd><strong id="maternalProfileDue">未填写</strong></dd></div>
             <div><dt>实际分娩日期</dt><dd><strong id="maternalProfileDelivery">未填写</strong></dd></div>
@@ -29,3 +33,4 @@
             </div>
           </form>
           <p class="maternal-status" id="maternalProfileStatus" role="status" aria-live="polite"></p>
+          </details>

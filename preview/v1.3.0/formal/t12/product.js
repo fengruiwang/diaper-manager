@@ -9,6 +9,7 @@
   const area=doc.getElementById('t12ProductContent');
   const offlineHost=doc.getElementById('t12OfflineHost');
   const offlineOpen=doc.getElementById('t12OfflineOpen');
+  const profileDisclosure=doc.getElementById('maternalProfileDisclosure');
   if(!core||!root||!area||!home||!tab||!offlineHost||!offlineOpen)return;
   const position=doc.createComment('recovery');
   root.before(position);
@@ -105,15 +106,14 @@
     if(focusOn)focus(focusOn);
   }
   function controls(parent,n){
-    const wrap=add(parent,'div','','t12-controls t12-date-row');
     if(n===null){
-      btn(wrap,'提前看第 1 天',()=>dayNavigate(1,'[data-day-move=next]')).dataset.dayMove='preview';
+      const actions=add(parent,'div','','t12-controls');
+      btn(actions,'提前看第 1 天',()=>dayNavigate(1,'[data-day-move=next]')).dataset.dayMove='preview';
       return;
     }
-    if(n<=180){
-      const prev=btn(wrap,'上一天',()=>dayNavigate(n-1,'[data-day-move=previous]'));prev.disabled=n<=1;prev.dataset.dayMove='previous';
-      const next=btn(wrap,'下一天',()=>dayNavigate(n+1,'[data-day-move=next]'));next.disabled=n>=180;next.dataset.dayMove='next';
-    }
+    const wrap=add(parent,'div','','t12-date-row');
+    const prev=btn(wrap,'上一天',()=>dayNavigate(n-1,'[data-day-move=previous]'));
+    prev.disabled=n<=1||n>180;prev.dataset.dayMove='previous';
     if(birth()){
       const input=add(wrap,'input');input.id='t12BrowseCalendar';input.type='date';
       input.setAttribute('aria-label','快速选择日期');
@@ -124,9 +124,14 @@
       const days=add(wrap,'select');days.setAttribute('aria-label','快速选择产后天数');
       for(let d=1;d<=180;d++)add(days,'option','第 '+d+' 天').value=String(d);
       days.value=String(n);
-      days.addEventListener('change',()=>{if(access()&&days.value)dayNavigate(Number(days.value));});
+      days.addEventListener('change',()=>{if(access()&&days.value)dayNavigate(Number(days.value),'select[aria-label="快速选择产后天数"]');});
     }
-    if(chosen!==null)btn(wrap,birth()?'返回今天':'返回产前准备',()=>dayNavigate(null)).dataset.dayMove='today';
+    const next=btn(wrap,'下一天',()=>dayNavigate(n+1,'[data-day-move=next]'));
+    next.disabled=n>=180;next.dataset.dayMove='next';
+    if(chosen!==null&&(!birth()||chosen!==relativeTo(today()))){
+      const actions=add(parent,'div','','t12-day-actions');
+      btn(actions,birth()?'返回今天':'返回产前准备',()=>dayNavigate(null)).dataset.dayMove='today';
+    }
     if(!birth()&&!offline){
       const label=add(parent,'label','预览分娩方式','t12-preview-mode');const choice=add(label,'select');choice.id='t12DeliveryMode';
       add(choice,'option','通用').value='';for(const name of Object.keys(modes))add(choice,'option',modes[name]).value=name;
@@ -165,6 +170,11 @@
     if(n===null)para(hero,offline?'离线可提前浏览产后内容，不读取家庭资料。':profile?'宝宝资料尚无已到的实际出生日期。可以先看看产后会用到什么。':'还没有读取到宝宝实际出生日期。可以先浏览，资料同步后会自动定位。');
     else if(!birth())para(hero,'产前预览 · 不代表当前恢复进度','t12-muted');
     else if(mode)para(hero,modes[mode],'t12-muted');
+    else if(profileDisclosure)btn(hero,'分娩方式未设置，可在妈妈健康档案补充',()=>{
+      profileDisclosure.open=true;
+      profileDisclosure.scrollIntoView({block:'start',behavior:'instant'});
+      profileDisclosure.querySelector('summary')?.focus({preventScroll:true});
+    },'t12-profile-hint');
     controls(hero,n);
     if(sel.kind==='day'||sel.kind==='week'){
       const body=card('身体恢复与注意事项');
@@ -195,11 +205,12 @@
   }
   function library(parent,sel,n){
     const menus=details(parent,'更多配餐与全部菜谱');
-    const label=add(menus,'label','换一组配餐 ','t12-preview-mode');
+    const label=add(menus,'label','查看其他配餐 ','t12-preview-mode');
     const list=add(label,'select');list.id='t12MenuChoice';
     const ids=[...pack.catalog.menus.keys()];
     ids.forEach((id,i)=>add(list,'option','第 '+(i+1)+' 组').value=id);
     list.value=dayMenu(sel,n).menu?.id??ids[0];
+    para(menus,'这里只浏览其他搭配，不会更改当天配餐。','t12-muted');
     const rotation=add(menus,'div');
     function showMenu(){rotation.replaceChildren();mealRows(pack.catalog.menus.get(list.value),rotation);}
     list.addEventListener('change',showMenu);showMenu();
@@ -297,6 +308,7 @@
     }
     refreshProfile();
     if(!visible){
+      if(!offline&&profileDisclosure&&doc.getElementById('maternalProfileForm')?.hidden)profileDisclosure.open=false;
       visible=true;chosen=null;screen='daily';stack=[];lastToday=today();render();
     }
     touchClock();void load();

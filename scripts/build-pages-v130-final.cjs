@@ -9,20 +9,21 @@ const root = path.resolve(__dirname, '..');
 const releaseDir = path.join(root, 'release-candidate');
 const args = process.argv.slice(2);
 const t12 = args.includes('--t12-candidate');
-const r43 = args.includes('--r43');
+const r431 = args.includes('--r431');
+const r43 = r431 || args.includes('--r43');
 const r42 = r43 || args.includes('--r42');
 const r4Patch = args.includes('--r4-patch');
 const r4 = r42 || r4Patch || args.includes('--r4');
-const r4Revision = r43 ? 'R4.3' : r42 ? 'R4.2' : r4Patch ? 'R4.1' : 'R4';
+const r4Revision = r431 ? 'R4.3.1' : r43 ? 'R4.3' : r42 ? 'R4.2' : r4Patch ? 'R4.1' : 'R4';
 const r4Label = 'V1.3.0 '+r4Revision;
 const withT12 = t12 || r4;
 const r3 = withT12 || args.includes('--r3');
 const check = args.includes('--check');
 const getArg = name => args[args.indexOf(name)+1];
 if(r3){
-  assert.ok(args.length === (check?6:5) && args[0]===(t12?'--t12-candidate':r43?'--r43':r42?'--r42':r4Patch?'--r4-patch':r4?'--r4':'--r3') && args[1]==='--source' && args[3]==='--output'
+  assert.ok(args.length === (check?6:5) && args[0]===(t12?'--t12-candidate':r431?'--r431':r43?'--r43':r42?'--r42':r4Patch?'--r4-patch':r4?'--r4':'--r3') && args[1]==='--source' && args[3]==='--output'
     && /^[a-f0-9]{40}$/.test(getArg('--source')) && path.isAbsolute(getArg('--output'))
-    && (!check||args[5]==='--check'), 'Usage: --r3|--r4|--r4-patch|--r42|--r43|--t12-candidate --source <commit SHA> --output <absolute temp directory> [--check]');
+    && (!check||args[5]==='--check'), 'Usage: --r3|--r4|--r4-patch|--r42|--r43|--r431|--t12-candidate --source <commit SHA> --output <absolute temp directory> [--check]');
 }else assert.ok(args.length===0||(args.length===1&&check),'Usage: [--check]');
 const output = r3?path.resolve(getArg('--output')):path.join(releaseDir,'pages-v1.3.0-final');
 // R3 preparation can only write outside the checkout, never the tracked R2 package.
@@ -218,14 +219,14 @@ function buildFiles() {
       const response = await cache.match(new URL(file,self.registration.scope).href);
       const digest = response && await crypto.subtle.digest('SHA-256',await response.arrayBuffer());
       if (!digest || Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('') !== expected)
-        throw Error('R4.3 app sources are not ready');
+        throw Error('${r4Revision} app sources are not ready');
     }
     const index = await cache.match(INDEX_URL);`);
   }
   files.set('sw.js', Buffer.from(sw));
   const version = JSON.parse(files.get('version.json'));
   files.set('version.json', Buffer.from(JSON.stringify({
-    ...version, source_sha: reviewedSha, revision: r4?r4Revision:t12?'T12-NO-DEPLOY':r3?'R3':'R2', revision_released: r42?'2026-12-15':r4?'2026-12-14':'2026-12-02', notes:r4?notes+' R4 新增只读产后恢复家庭参考、独立更新和离线阅读。'+(r43?' R4.3 优化妈妈健康档案和每日阅读，分娩方式随档案同步。':r42?' R4.2 产后恢复进入妈妈健康同级标签，按宝宝实际出生日期自动展示。':r4Patch?' R4.1 修复正式模式误拦产后恢复弹窗按键。':''):t12?'非部署 T12 研究候选；不连接正式数据库。':r3?notes+' R3 增加妈妈补剂管理、每日服用及历史统计。':notes,
+    ...version, source_sha: reviewedSha, revision: r4?r4Revision:t12?'T12-NO-DEPLOY':r3?'R3':'R2', revision_released: r42?'2026-12-15':r4?'2026-12-14':'2026-12-02', notes:r4?notes+' R4 新增只读产后恢复家庭参考、独立更新和离线阅读。'+(r431?' R4.3.1 优化产后日期导航、档案折叠和配餐浏览。':r43?' R4.3 优化妈妈健康档案和每日阅读，分娩方式随档案同步。':r42?' R4.2 产后恢复进入妈妈健康同级标签，按宝宝实际出生日期自动展示。':r4Patch?' R4.1 修复正式模式误拦产后恢复弹窗按键。':''):t12?'非部署 T12 研究候选；不连接正式数据库。':r3?notes+' R3 增加妈妈补剂管理、每日服用及历史统计。':notes,
   }, null, 2) + '\n'));
   return files;
 }

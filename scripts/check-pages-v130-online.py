@@ -18,7 +18,7 @@ if len(sys.argv) in (4, 5):
     root = pathlib.Path(sys.argv[1])
     deployment, source = sys.argv[2:4]
     revision = sys.argv[4] if len(sys.argv) == 5 else "R3"
-    assert revision in ("R3", "R4", "R4.1", "R4.2", "R4.3")
+    assert revision in ("R3", "R4", "R4.1", "R4.2", "R4.3", "R4.3.1")
     files = sorted(p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file())
     assert len(files) == 23 if revision == "R3" else len(files) >= 27
     git_files = subprocess.check_output(["git", "ls-tree", "-r", "--name-only", deployment], text=True).splitlines()
@@ -49,12 +49,14 @@ if len(sys.argv) in (4, 5):
         assert b't12-review.html' not in (root / "sw.js").read_bytes()
         assert b'data-t12-family-reference' in (root / "index.html").read_bytes()
         assert b'id="t12Research"' not in (root / "index.html").read_bytes()
-    if revision in ("R4.2", "R4.3"):
+    if revision in ("R4.2", "R4.3", "R4.3.1"):
         html = (root / "index.html").read_bytes()
         assert b'id="maternalRecoveryTab"' in html and b'id="t12Guide"' not in html
         assert b'./t12/product.js' in (root / "sw.js").read_bytes()
-    if revision == "R4.3":
+    if revision in ("R4.3", "R4.3.1"):
         assert b'id="maternalProfileMode"' in html and b'id="maternalProfileEdit"' in html
+    if revision == "R4.3.1":
+        assert b'id="maternalProfileDisclosure"' in html
     print(f"ONLINE_{revision}_PASS: {len(served)}/{len(served)} served files and root match", deployment, flush=True)
     sys.exit(0)
 raw = fetch("version.json")

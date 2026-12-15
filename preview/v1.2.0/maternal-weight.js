@@ -231,6 +231,8 @@ function mount({doc,host,controller,clientFactory,operationsFactory,refreshBabyD
  const profileStage=$('maternalProfileStage'),profileSave=$('maternalProfileSave'),profileStatus=$('maternalProfileStatus');
  const profileEdit=profileForm?.getAttribute?.('data-profile-editor')==='inline'?$('maternalProfileEdit'):null;
  const profileCancel=profileEdit?$('maternalProfileCancel'):null;
+ const profileDisclosure=profileEdit?$('maternalProfileDisclosure'):null;
+ const profileSummary=profileDisclosure?$('maternalProfileSummary'):null;
  const profileModeHelp=profileEdit?$('maternalProfileModeHelp'):null;
  const profileMode=$('maternalProfileMode'),profileModeRead=$('maternalProfileModeRead'),profileWeightRead=$('maternalProfileWeightRead');
  const profileModes={vaginal:'顺产（阴道分娩）',caesarean:'剖宫产'};
@@ -337,11 +339,21 @@ function mount({doc,host,controller,clientFactory,operationsFactory,refreshBabyD
   profileDue.textContent=validDate(dates?.dueDate)?dates.dueDate:'未填写';
   profileDelivery.textContent=validDate(dates?.birthDate)?dates.birthDate:'未填写';
   const nextBirthDate=postpartumButton&&validDate(dates?.birthDate)?dates.birthDate:'';
-  if(nextBirthDate===birthDate)return;
+  if(nextBirthDate===birthDate){if(profileDisclosure)renderProfileSummary();return;}
   if(!birthDate||!nextBirthDate)stageView=nextBirthDate?'postpartum':'pregnancy';
   birthDate=nextBirthDate;
+  if(profileDisclosure)renderProfileSummary();
   renderRecords();
   if(profileEdit)controls();
+ }
+ function renderProfileSummary(){
+  const profile=snapshot?.body.maternalProfile;
+  const mode=profileModeValue(profile?.deliveryMode);
+  const beforeBirth=!birthDate||birthDate>localDate(new Date());
+  const deliveryText=profileModes[mode]||(beforeBirth?'待分娩后设置':'未设置');
+  const weight=profile?.prePregnancyWeightKg?formatJin(profile.prePregnancyWeightKg):'';
+  profileModeRead.textContent=deliveryText;
+  profileSummary.textContent=[weight?'孕前体重 '+weight+' 斤':'','分娩方式：'+deliveryText].filter(Boolean).join(' · ');
  }
  function renderProfile(){
   if(!profileForm)return;
@@ -352,7 +364,7 @@ function mount({doc,host,controller,clientFactory,operationsFactory,refreshBabyD
   const mode=profileModeValue(profile?.deliveryMode);
   if(!profileDirty)profileMode.value=mode;
   profileWeightRead.textContent=weight?weight+' 斤':'未设置';
-  profileModeRead.textContent=profileModes[mode]||'未设置';
+  if(profileDisclosure)renderProfileSummary();else profileModeRead.textContent=profileModes[mode]||'未设置';
   const target=$('maternalRecoveryCategory');
   if(target&&target.xbVerifiedDeliveryMode!==mode){
    target.xbVerifiedDeliveryMode=mode;
@@ -632,9 +644,14 @@ function mount({doc,host,controller,clientFactory,operationsFactory,refreshBabyD
    await saveDocument(started,nextBody);
   });
  });
+ profileDisclosure?.querySelector('summary').addEventListener('click',event=>{
+  if(profileEditing)event.preventDefault();
+ });
  profileEdit?.addEventListener('click',()=>{
   if(!canWrite())return;
-  profileEditing=true;renderProfile();controls();
+  profileEditing=true;
+  if(profileDisclosure)profileDisclosure.open=true;
+  renderProfile();controls();
   profileJin.focus();
  });
  profileCancel?.addEventListener('click',()=>{
