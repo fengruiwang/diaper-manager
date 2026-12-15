@@ -1,0 +1,31 @@
+      <div id="maternalCommon" class="card maternal-card maternal-profile maternal-common">
+        <div>
+          <div class="maternal-profile-heading">
+            <h3 class="section-title">妈妈健康档案</h3>
+            <strong id="maternalProfileStage" aria-live="polite">未关联宝宝资料</strong>
+          </div>
+          <dl class="maternal-dates">
+            <div><dt>预产期</dt><dd><strong id="maternalProfileDue">未填写</strong></dd></div>
+            <div><dt>实际分娩日期</dt><dd><strong id="maternalProfileDelivery">未填写</strong></dd></div>
+            <div><dt>孕前体重</dt><dd><strong id="maternalProfileWeightRead">未设置</strong></dd></div>
+            <div><dt>实际分娩方式</dt><dd><strong id="maternalProfileModeRead">未设置</strong></dd></div>
+          </dl>
+          <button id="maternalProfileEdit" class="btn secondary sm" type="button" disabled>编辑档案</button>
+          <form id="maternalProfileForm" class="maternal-profile-form" data-profile-editor="inline" hidden novalidate>
+            <p class="maternal-help">日期在「个性设置 → 宝宝基本资料」修改。</p>
+            <label class="field">孕前体重<span class="maternal-measure">
+              <input id="maternalProfileJin" type="number" inputmode="decimal" step="0.01" min="0.01" aria-label="孕前体重（斤）" disabled>
+              <span class="maternal-unit" aria-hidden="true">斤</span>
+            </span></label>
+            <label class="field">实际分娩方式
+              <select id="maternalProfileMode" aria-describedby="maternalProfileModeHelp" disabled>
+                <option value="">未设置</option><option value="vaginal">顺产（阴道分娩）</option><option value="caesarean">剖宫产</option>
+              </select>
+            </label>
+            <p id="maternalProfileModeHelp" class="maternal-help">宝宝出生并填写实际出生日期后可设置。</p>
+            <div class="maternal-actions">
+              <button id="maternalProfileSave" class="btn secondary" type="submit" disabled>保存档案</button>
+              <button id="maternalProfileCancel" class="btn ghost" type="button">取消</button>
+            </div>
+          </form>
+          <p class="maternal-status" id="maternalProfileStatus" role="status" aria-live="polite"></p>

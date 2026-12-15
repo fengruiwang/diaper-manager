@@ -179,3 +179,38 @@ SELECT public.xb_test_assert(public.xb_read_maternal_health('f1300000-0000-4000-
  'primary replacement preserves the existing health document');
 RESET ROLE;
 \echo PASS T09-DB-01 family health authorization, CAS, idempotency and child independence
+
+-- R4.3: the existing SQL accepts the optional profile field as JSONB.
+-- Neither a migration nor replacement of existing records is required.
+SET ROLE authenticated;
+DO $$
+DECLARE
+ f constant uuid := 'f1300000-0000-4000-8000-000000000001';
+ before_doc jsonb;
+ after_doc jsonb;
+ req uuid;
+ rev bigint;
+ mode jsonb;
+ n integer := 0;
+BEGIN
+ PERFORM set_config('xb.test.uid','t09-health-a',true);
+ before_doc := public.xb_read_maternal_health(f)->'body';
+ PERFORM public.xb_test_assert(NOT ((before_doc->'maternalProfile') ? 'deliveryMode'),
+  'legacy profiles have no required delivery mode');
+ FOREACH mode IN ARRAY ARRAY['"caesarean"'::jsonb,'"vaginal"'::jsonb,'null'::jsonb] LOOP
+  n := n + 1;
+  PERFORM set_config('xb.test.uid',CASE WHEN n=2 THEN 't09-health-b' ELSE 't09-health-a' END,true);
+  req := ('a4300000-0000-4000-8000-00000000000' || n::text)::uuid;
+  rev := (public.xb_read_maternal_health(f)->>'revision')::bigint;
+  after_doc := jsonb_set(before_doc,'{maternalProfile,deliveryMode}',mode);
+  PERFORM public.xb_test_assert(public.xb_put_maternal_health(f,rev,req,after_doc)->>'saved' = 'true',
+   'delivery mode update uses existing CAS');
+  PERFORM public.xb_test_assert(public.xb_check_maternal_health_request(f,req)->>'status' = 'COMMITTED',
+   'delivery mode update uses existing device ACK');
+  PERFORM set_config('xb.test.uid',CASE WHEN n=2 THEN 't09-health-a' ELSE 't09-health-b' END,true);
+  PERFORM public.xb_test_assert(public.xb_read_maternal_health(f)->'body' = after_doc,
+   'second account receives exact updated document, including all previous records');
+ END LOOP;
+END $$;
+RESET ROLE;
+\echo PASS R4.3 delivery mode persisted across family accounts without SQL changes

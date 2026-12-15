@@ -28,3 +28,16 @@
 #t12OfflineHost{padding:1rem;max-width:49rem;margin:auto}
 body[data-t12-offline-reading=true] #formalGate{display:none!important}
 @media(max-width:360px){#maternal-health .maternal-category-tab:has(~#maternalRecoveryTab),#maternalRecoveryTab{font-size:12px}.t12-hero,.t12-card-product{padding:.72rem}.t12-product .t12-button{padding-inline:.48rem}}
+#maternalProfileEdit{margin-top:.65rem}
+#maternal-health #maternalProfileForm[hidden]{display:none}
+#maternal-health #maternalProfileForm{margin-top:.65rem;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+#maternalProfileForm>:is(p,.maternal-actions){grid-column:1/-1;margin:0}
+#maternalProfileStatus:empty{display:none}
+.t12-product .t12-date-row{margin:.15rem 0;gap:.3rem}
+.t12-product .t12-date-row input{flex:0 1 9.1rem;min-width:6.6rem;min-height:38px}
+.t12-preview-mode{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem;color:#625c76;font-size:.85rem}
+.t12-preview-mode select{max-width:100%}
+.t12-inline-detail{border-top:1px solid var(--t12-line);padding:.1rem 0 .28rem}
+.t12-inline-detail[open]{padding-bottom:.65rem}
+.t12-inline-detail>summary{min-height:36px;padding:.42rem .15rem;font-weight:650}
+#maternalProfileModeHelp[hidden]{display:none}
